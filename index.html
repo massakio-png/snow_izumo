@@ -158,6 +158,7 @@
         <option value="km">Distância</option>
         <option value="hour">Preço por hora</option>
         <option value="hrs">Horas de funcionamento (maior primeiro)</option>
+        <option value="snow">Neve acumulada (maior primeiro)</option>
         <option value="lifts">Número de lifts (maior primeiro)</option>
         <option value="top">Altitude máxima (maior primeiro)</option>
       </select>
@@ -343,7 +344,7 @@ function pass(r){
 
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
-  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, hrs:x=>-(x.c.hrs??0)}[state.sort];
+  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, hrs:x=>-(x.c.hrs??0), snow:x=>{const v=SNOW&&SNOW.spots[x.r.id]&&SNOW.spots[x.r.id].cm; return v==null?1e9:-v;}}[state.sort];
   list.sort((a,b)=>key(a)-key(b));
 
   const all = R.map(r=>({r,c:calc(r)}));
