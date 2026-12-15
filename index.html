@@ -154,11 +154,11 @@
     </div>
     <div class="ctl">Ordenar por
       <select id="sort">
+        <option value="snow">Neve acumulada</option>
         <option value="ticket">Passe de 1 dia</option>
         <option value="km">Distância</option>
         <option value="hour">Preço por hora</option>
         <option value="hrs">Horas de funcionamento (maior primeiro)</option>
-        <option value="snow">Neve acumulada (maior primeiro)</option>
         <option value="lifts">Número de lifts (maior primeiro)</option>
         <option value="top">Altitude máxima (maior primeiro)</option>
       </select>
@@ -289,7 +289,7 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
-let state = {day:"we", ppl:1, sort:"ticket", f:new Set(), pref:""};
+let state = {day:"we", ppl:1, sort:"snow", f:new Set(), pref:""};
 
 const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
 const span = p => p ? (toMin(p[1])-toMin(p[0]))/60 : null;
@@ -345,7 +345,7 @@ function pass(r){
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
   const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, hrs:x=>-(x.c.hrs??0), snow:x=>{const v=SNOW&&SNOW.spots[x.r.id]&&SNOW.spots[x.r.id].cm; return v==null?1e9:-v;}}[state.sort];
-  list.sort((a,b)=>key(a)-key(b));
+  list.sort((a,b)=>key(a)-key(b) || a.c.ticket-b.c.ticket);
 
   const all = R.map(r=>({r,c:calc(r)}));
 
