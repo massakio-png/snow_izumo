@@ -36,6 +36,9 @@
   .filters input{accent-color:var(--good)}
   .filters label:has(input:checked){outline:2px solid var(--good)}
   .filters input{margin:0 4px 0 0;width:12px;height:12px}
+  .filters label{position:relative}
+  .filters label::after{content:"";position:absolute;inset:-9px -4px}
+  .filters{row-gap:10px}
 
   .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
   .best div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
