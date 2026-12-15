@@ -419,6 +419,10 @@ function render(){
     <tr><td colspan="12" style="color:var(--muted);font-size:.75rem;white-space:normal">* Conforme o dia escolhido acima (1 adulto).</td></tr>`;
 }
 
+// Padrão: fim de semana se hoje (horário do Japão) for sábado ou domingo
+{ const wdJP = new Date(Date.now()+9*3600e3).getUTCDay();
+  state.day = (wdJP===0||wdJP===6) ? "we" : "wd";
+  document.querySelectorAll("#day button").forEach(x=>x.classList.toggle("on", x.dataset.v===state.day)); }
 document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#day button").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); state.day=b.dataset.v; render();});
