@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow em Izumo</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
+    --accent:#1f6feb; --good:#16794c; --goodbg:#e6f4ec; --warn:#9a5b00; --warnbg:#fff4e0;
+    --chip:#eef2f7; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f141a; --card:#171e26; --ink:#e7edf3; --muted:#9aa8b6; --line:#2a3440;
+      --accent:#5b9cff; --good:#5fd39a; --goodbg:#16301f; --warn:#f0b35a; --warnbg:#33260f; --chip:#222c37; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
+  h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px}
+  .sub{color:var(--muted);margin:0;font-size:.95rem}
+  main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
+
+  .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+  .ctl{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+  .seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
+  .seg button{border:0;background:transparent;color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;font-size:.9rem;cursor:pointer}
+  .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+  select,input[type=number]{font:inherit;font-size:.9rem;padding:7px 10px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink)}
+  input[type=number]{width:70px}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .filters label{background:var(--chip);border-radius:999px;padding:6px 11px;font-size:.85rem;color:var(--ink);cursor:pointer;user-select:none}
+  .filters input{margin:0 5px 0 0;vertical-align:-1px}
+
+  .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
+  .best div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .best small{color:var(--muted);display:block;font-size:.78rem}
+  .best b{display:block;font-size:1.02rem;margin-top:2px}
+  .best span{font-size:.85rem;color:var(--muted)}
+
+  .grid{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  @media (max-width:420px){ .grid{grid-template-columns:1fr} main,header{padding-left:12px;padding-right:12px} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px}
+  .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+  .rank{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+  .name{flex:1}
+  .name h2{font-size:1.1rem;margin:0}
+  .name .jp{color:var(--muted);font-size:.82rem}
+  .total{text-align:right}
+  .total b{font-size:1.35rem;display:block}
+  .total small{color:var(--muted);font-size:.75rem}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .stat{background:var(--chip);border-radius:10px;padding:8px}
+  .stat small{display:block;color:var(--muted);font-size:.72rem}
+  .stat b{font-size:.98rem}
+  .alt{background:var(--chip);border-radius:10px;padding:8px 10px}
+  .altlbl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:.85rem}
+  .altlbl span:first-child{color:var(--muted)}
+  .altlbl b{font-size:1rem}
+  .altlbl .dif{margin-left:auto;color:var(--muted);font-size:.78rem}
+  .track{position:relative;height:10px;border-radius:5px;background:var(--line);margin:6px 0 2px}
+  .track .fill{position:absolute;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#7fb3ff,#1f6feb)}
+  .track i{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--muted);opacity:.35}
+  .scale{position:relative;height:12px;font-size:.65rem;color:var(--muted)}
+  .scale span{position:absolute;transform:translateX(-50%)}
+  .scale span:nth-child(1){left:0;transform:none}.scale span:nth-child(2){left:30%}.scale span:nth-child(3){left:60%}.scale span:nth-child(4){left:90%}
+  .rows{font-size:.88rem;display:grid;gap:4px}
+  .rows div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+  .rows div span:first-child{color:var(--muted)}
+  .rows div span:last-child{text-align:right}
+  .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{font-size:.75rem;padding:3px 8px;border-radius:999px;background:var(--chip)}
+  .tag.g{background:var(--goodbg);color:var(--good)}
+  ul.feat{margin:0;padding-left:18px;font-size:.88rem}
+  ul.feat li{margin:2px 0}
+  .status{font-size:.75rem;padding:6px 9px;border-radius:8px}
+  .status.ok{background:var(--goodbg);color:var(--good)}
+  .status.chk{background:var(--warnbg);color:var(--warn)}
+  a{color:var(--accent)}
+  .links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media (max-width:420px){ .links{grid-template-columns:1fr} }
+  .maplink{display:block;text-align:center;padding:9px;border-radius:10px;background:var(--chip);text-decoration:none;font-weight:600;font-size:.9rem}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+
+  .roads{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .roads h2{font-size:1.1rem;margin:0 0 4px}
+  .roads p{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+  .roadgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .roadgrid a{display:block;background:var(--chip);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+  .roadgrid b{display:block;color:var(--accent);margin-bottom:2px}
+  .roadgrid span{font-size:.82rem;color:var(--muted)}
+  details.table{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  details.table summary{cursor:pointer;font-weight:600}
+  .scroll{overflow-x:auto;margin-top:10px}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:760px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:.78rem}
+  td.n{text-align:right}
+  .notes{margin-top:22px;font-size:.85rem;color:var(--muted)}
+  .notes li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏂 Snow em Izumo</h1>
+  <p class="sub">2026-27 · Preços sujeitos a alterações.</p>
+</header>
+<main>
+  <div class="controls">
+    <div class="ctl">Dia
+      <div class="seg" id="day">
+        <button data-v="we" class="on">Fim de semana</button>
+        <button data-v="wd">Dia útil</button>
+      </div>
+    </div>
+    <div class="ctl">Ordenar por
+      <select id="sort">
+        <option value="ticket">Passe de 1 dia</option>
+        <option value="km">Distância</option>
+        <option value="hour">Preço por hora</option>
+        <option value="top">Altitude máxima (maior primeiro)</option>
+      </select>
+    </div>
+    <div class="ctl">Filtros
+      <div class="filters">
+        <label><input type="checkbox" data-f="freepark">Estacionamento grátis</label>
+        <label><input type="checkbox" data-f="kids">Área infantil</label>
+        <label><input type="checkbox" data-f="vest">Vestiário</label>
+        <label><input type="checkbox" data-f="big">Estação grande</label>
+      </div>
+    </div>
+    <div class="ctl">Província
+      <select id="pref">
+        <option value="">Todas</option>
+        <option>Shimane</option>
+        <option>Tottori</option>
+        <option>Hiroshima</option>
+        <option>Hyogo</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="roads">
+    <h2>🚗 Câmeras ao vivo das estradas</h2>
+    <p>Imagens atualizadas das estradas, com neve na pista e temperatura. São sites oficiais, em japonês: toque no ícone de câmera no mapa para ver a imagem.</p>
+    <div class="roadgrid">
+      <a href="https://www.pref.shimane.lg.jp/infra/road/joho/camera/" target="_blank" rel="noopener"><b>Shimane</b><span>Câmeras do governo de Shimane: Rota 54, Matsue Expwy, Hamada Expwy, Unnan/Nita, Ōchi. Também tem links para Hiroshima e Tottori.</span></a>
+      <a href="https://yukinavi.net/index.html" target="_blank" rel="noopener"><b>Tottori · Yuki-michi Navi</b><span>Passagens de montanha de Tottori, incluindo a região do Daisen e a Rota 29 (Wakasa).</span></a>
+      <a href="https://ihighway.jp/pcsite/" target="_blank" rel="noopener"><b>Autoestradas · NEXCO West (iHighway)</b><span>Interdições, exigência de pneu de neve e trânsito nas autoestradas Chūgoku, Yonago, Hamada e Matsue.</span></a>
+      <a href="https://www.kkr.mlit.go.jp/toyooka/index.html" target="_blank" rel="noopener"><b>Hyogo · Rota 9 (Toyooka)</b><span>Avisos de interdição na Rota 9, que leva a Hachi Kita.</span></a>
+    </div>
+  </section>
+
+  <details class="table">
+    <summary>Tabela completa (todas as estações)</summary>
+    <div class="scroll"><table id="tbl"></table></div>
+  </details>
+
+  <ul class="notes">
+    <li><b>Altitude</b>: base e topo das pistas, em metros. A barra usa a mesma escala (400 a 1.400 m) em todas as estações para facilitar a comparação; quanto mais à direita, mais alta a estação e, em geral, melhor a neve. Valores de Hachi Kita são aproximados.</li>
+    <li><b>Preços</b> são de bilheteria, para adultos, em ienes.</li>
+    <li><b>Preço por hora</b> = passe de 1 dia ÷ horas de funcionamento das pistas naquele dia.</li>
+    <li><b>Distância e tempo</b> são calculados a partir da estação JR Izumo-shi (estação de trem de Izumo). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
+    <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
+    <li><b>Vestiário</b>: o filtro mostra só as estações em que um vestiário foi confirmado em alguma fonte. "Não confirmado" quer dizer que nada foi encontrado, não que a estação não tenha.</li>
+    <li><b>Tempo e neve</b> abre a página da estação na Weathernews ou na tenki.jp (em japonês), com previsão do tempo e neve acumulada atualizadas diariamente.</li>
+    <li><b>Câmeras da estrada</b> abre a câmera oficial mais próxima da estação no caminho da rota sugerida, que prioriza autoestradas e rodovias nacionais com limpeza de neve (rota sugerida, confirme no navegador do carro). Confira antes de sair: com neve forte, autoestradas e passagens de montanha podem ser fechadas preventivamente.</li>
+    <li>Várias estações cobram um depósito de ¥500 pelo cartão IC do passe, devolvido no fim do dia. Ele não entra no cálculo.</li>
+    <li>Pesquisa feita em 15/12/2026. Preços e datas podem mudar conforme a neve.</li>
+  </ul>
+</main>
+
+<script>
+const R = [
+ {id:"kotobiki", top:720, base:540, road:"https://www.cgr.mlit.go.jp/matsukoku/tonbara-iji/route54/detail.html?no=08010003200122", rota:"San'in Expwy → Matsue Expwy até Yoshida-Kakeya IC → Rota 54", cam:"Rota 54, túnel Seiun (Iinan)", wx:"https://weathernews.jp/ski/spot/36804/", map:"琴引フォレストパークスキー場", vest:null, name:"Kotobiki Forest Park", jp:"琴引フォレストパーク (飯南町, Shimane)",
+  km:65, min:65, wd:4000, we:4500, hrs:8, hoursTxt:"8:30–16:30",
+  short:[["4 horas",4000,4]], park:0, parkTxt:"Grátis (~500–800 vagas)",
+  night:false, big:false, kids:true, snow:"Neve artificial (canhões)",
+  feat:["A mais perto de Izumo, ao lado da Rota 54","Neve artificial garante pista mesmo em inverno fraco","Family Park com esteira rolante e área de trenó","7 pistas, 3 teleféricos (altitude 540–720 m)"],
+  status:"chk", statusTxt:"Preço de 2025-26: confirme o valor de 2026-27", url:"https://ski.kotobiki.co.jp/time-price/"},
+ {id:"daisen", top:1120, base:655, road:"https://yukinavi.net/data/051/index.html", rota:"San'in Expwy até Yonago IC → estrada provincial 24 (Yonago–Daisen)", cam:"Daisen-ji (vila da estação)", wx:"https://weathernews.jp/ski/spot/36904/", map:"だいせんホワイトリゾート 鳥取県西伯郡大山町", vest:"Sim, no 1º andar do Daisen Jōhōkan (centro de informações), a ~3 min a pé da pista", name:"Daisen Mountain Resort", jp:"大山マウンテンリゾート (ex-だいせんホワイトリゾート, Tottori)",
+  km:95, min:85, wd:6300, we:6300, hrs:8, hoursTxt:"8:30–16:30",
+  short:[["Tarde 3h (a partir das 13h)",4000,3.5],["5 horas",5800,5]], park:1000, parkTxt:"¥1.000 no inverno (~1.500 vagas)",
+  night:false, big:true, kids:true, snow:"Natural",
+  feat:["Mudou de administração em 2026 e passou a se chamar Daisen Mountain Resort","4 áreas e 8 pistas, com vista para o Mar do Japão","Área Gōenzan para iniciantes e Kids Land com trenó","Sem diferença de preço entre dia útil e fim de semana; online sai mais barato"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12", url:"https://tabi.torisetsu-shimane.com/daisen-ski/"},
+ {id:"masumizu", top:950, base:740, road:"https://yukinavi.net/data/060/index.html", rota:"San'in Expwy → Yonago Expwy até Mizoguchi IC → estrada provincial 45", cam:"Iwadachi, estrada provincial 45", wx:"https://weathernews.jp/ski/spot/36907/", map:"大山ますみず高原スキー場", vest:null, name:"Daisen Masumizu Kōgen", jp:"大山ますみず高原スノーパーク (伯耆町, Tottori)",
+  km:90, min:80, wd:4700, we:4700, hrs:8, hoursTxt:"9:00–17:00",
+  short:[["Manhã ou tarde (4h)",3700,4],["1 hora (só em dias úteis)",1500,1]], park:0, parkTxt:"Grátis, a 1 min da pista",
+  night:true, big:false, kids:true, snow:"Natural",
+  feat:["Pequena: 1 teleférico e uma pista larga de ~700 m","Passe de 1 hora por ¥1.500 em dias úteis, ótimo para treinar","Sexta é Ladies' Day (¥2.000); área de brincar na neve por ¥500"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 19/12", url:"https://tabi.torisetsu-shimane.com/daisen-ski/"},
+ {id:"kenmin", top:1080, base:930, road:"https://www.roadnavi.pref.hiroshima.lg.jp/camera_detail.php?id=45", rota:"Matsue Expwy → Chūgoku Expwy até Shōbara IC → Rota 183 → Rota 314 (evita o passo Mitsuino-hara)", cam:"Rota 314, Saijō-Yuki (junto à estação)", wx:"https://weathernews.jp/ski/spot/36713/", map:"ひろしま県民の森スキー場", vest:null, name:"Hiroshima Kenmin no Mori", jp:"ひろしま県民の森スキー場 (庄原市, Hiroshima)",
+  km:90, min:100, wd:4900, we:4900, hrs:8, hoursTxt:"Fim de semana 8:30–16:30 · útil 9:00–16:00",
+  short:[["Manhã ou tarde",3500,4]], park:0, parkTxt:"Grátis (~500–700 vagas)",
+  night:false, big:false, kids:true, snow:"100% natural",
+  feat:["Estação pública, simples e barata, com 4 pistas no meio da floresta","Neve 100% natural: excelente quando neva bem, fraca em inverno seco","Pagamento só em dinheiro","Estrada de montanha (R314) que exige cuidado com neve"],
+  status:"chk", statusTxt:"Preço de 2025-26: confirme o valor de 2026-27", url:"https://weathernews.jp/ski/spot/36713/"},
+ {id:"mizuho", top:1212, base:491, road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"Matsue Expwy → Chūgoku Expwy → Hamada Expwy até Mizuho IC", cam:"Ichigi (vila da estação), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/35/18024/", map:"瑞穂ハイランド", vest:"Sim, na Service Center da Highland Side, com espelho grande e cabines individuais", name:"Mizuho Highland", jp:"瑞穂ハイランド (邑南町, Shimane)",
+  km:120, min:120, wd:5600, we:6800, hrs:8, hoursTxt:"8:30–16:30 (útil até 16:00)",
+  short:[["3 horas",3900,3,4600],["5 horas",5400,5,6600]], park:1000, parkTxt:"¥1.000/dia (2.000 vagas)",
+  night:false, big:true, kids:true, snow:"Natural + artificial",
+  feat:["Maior estação de Shimane, com gôndola saindo direto do estacionamento","Descida de 3.600 m e 721 m de desnível","Snow park com kickers; a 5 min do Mizuho IC","Registrando no LINE oficial, o passe de 1 dia sai ¥500 mais barato"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 24/12", url:"https://mizuhohighland.com/price/"},
+ {id:"saioto", top:1150, base:736, road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/37/18025/", map:"ユートピアサイオト", vest:"Sim, separado por sexo; o feminino tem powder room e secadores", name:"Utopia Saioto", jp:"ユートピアサイオト (北広島町, Hiroshima)",
+  km:160, min:160, wd:4800, we:4800, hrs:9, hoursTxt:"Fim de semana 8:00–17:00 · útil 8:30–17:00",
+  short:[["4 horas",4000,4],["7 horas",4500,7]], park:1000, parkTxt:"~¥1.000 (grátis em alguns dias)",
+  night:false, big:false, kids:true, snow:"Artificial + natural",
+  feat:["Um dos maiores snow parks do oeste do Japão, popular entre snowboarders","Kids Kingdom com trenós variados (pago)","Muitas promoções: dias de passe a ¥3.000, desconto para estudante e pacote pai e filho","Pistas fáceis e médias, boa para quem está evoluindo"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://www.saioto.co.jp/price/"},
+ {id:"osorakan", top:1346, base:845, road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11 em direção a Osorakan", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://weathernews.jp/ski/spot/36706/", map:"恐羅漢スノーパーク", vest:"Sim, no Osorakan Lodge, na Rest House e no restaurante Bunazaka", name:"Osorakan Snow Park", jp:"恐羅漢スノーパーク (安芸太田町, Hiroshima)",
+  km:200, min:180, wd:5500, we:6200, hrs:9, hoursTxt:"8:00–17:00",
+  short:[["3 horas (online)",4400,3,5100],["5 horas",4900,5,5600]], park:0, parkTxt:"Grátis (~1.700 vagas)",
+  night:false, big:true, kids:true, snow:"100% natural",
+  feat:["Fica na montanha mais alta de Hiroshima, com a melhor neve natural da região","Passe de criança (dos 4 anos ao ensino médio) por só ¥2.000","Comprando antes, o passe de 1 dia sai por ~¥4.900","Acesso final por estrada estreita e íngreme; cheque a neve na pista"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://osorakan.co.jp/winter/lift-ticket/"},
+ {id:"megahira", top:1066, base:592, road:"https://www.roadnavi.pref.hiroshima.lg.jp/camera_detail.php?id=33", rota:"Matsue Expwy → Chūgoku Expwy até Yoshiwa IC (3 min da estação)", cam:"Rota 186, Yoshiwa", wx:"https://weathernews.jp/ski/spot/36720/", map:"女鹿平温泉めがひらスキー場", vest:"Sim, na Center House (das 7h até 1h depois do fim das pistas); armários de ¥300/¥500", name:"Megahira (Megahira Onsen)", jp:"女鹿平温泉めがひらスキー場 (廿日市市, Hiroshima)",
+  km:210, min:160, wd:6300, we:6800, hrs:9, hoursTxt:"8:00–17:00 (útil 8:30–16:30)",
+  short:[["3 horas",4900,3,5300],["4 horas",5400,4,5800],["6 horas",5900,6,6300]], park:0, parkTxt:"Grátis (~1.300 vagas)",
+  night:true, big:false, kids:true, snow:"Artificial + natural",
+  feat:["Onsen colado na pista (Quelle Yoshiwa), perfeito para o pós-esqui","A 3 min do Yoshiwa IC, com acesso todo por autoestrada","Descida de 2.300 m do topo à base","Já foi fechada às terças em temporadas anteriores (confirme)"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 (já inclui a entrada de ¥600)", url:"https://www.megahira.co.jp/ski/price/"},
+ {id:"wakasa", top:1200, base:770, road:"https://yukinavi.net/data/105/index.html", rota:"San'in Expwy até Tottori → Rota 29 → Wakasa", cam:"Yuki-michi Navi nº 105 (Wakasa)", wx:"https://weathernews.jp/ski/spot/36805/", map:"わかさ氷ノ山スキー場", vest:null, name:"Wakasa Hyōnosen", jp:"わかさ氷ノ山スキー場 (若桜町, Tottori)",
+  km:195, min:165, wd:3500, we:4500, hrs:9, hoursTxt:"Fim de semana 8:00–17:00 · útil 9:00–16:00",
+  short:[["Manhã ou tarde (fim de semana)",3500,5]], park:600, parkTxt:"¥600 no fim de semana · grátis em dia útil",
+  night:false, big:false, kids:false, snow:"Natural, abundante",
+  feat:["Passe de dia útil mais barato da lista: ¥3.500, ou ¥3.000 com o LINE","Neve farta a 1.200 m, onde dá para ver árvores congeladas (juhyō)","5 pistas; costuma ser menos lotada que Hachi Kita","Entre 26/12 e 3/1 vale o preço de fim de semana todos os dias"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://hyounosen-ski.jp/price"},
+ {id:"hachikita", top:1221, base:580, road:"https://www.kkr.mlit.go.jp/toyooka/index.html", rota:"San'in Expwy até Tottori → Rota 9 (passo Gamō) → Murooka", cam:"Sem câmera específica: avisos da Rota 9", wx:"https://weathernews.jp/ski/spot/36301/", map:"ハチ北高原スキー場", vest:"Sim, ao lado do estacionamento da pista", name:"Hachi Kita Kōgen", jp:"ハチ北高原スキー場 (香美町, Hyogo)",
+  km:235, min:200, wd:5000, we:6000, hrs:8.5, hoursTxt:"8:00–16:40",
+  short:[["Tarde (a partir das 12h)",4500,4.5,5000]], park:1800, parkWd:1500, parkTxt:"¥1.500 (útil) / ¥1.800 (fim de semana); vila de pousadas a partir de ¥1.000",
+  night:false, big:true, kids:true, snow:"Natural + artificial",
+  feat:["A maior da lista: 25 pistas com o passe compartilhado com Hachi Kōgen","Descida de 4 km do topo do monte Hachibuse","Dias promocionais a ¥3.000 para todos: 20/1, 3/2, 17/2 e 3/3","Lota muito no fim de semana; chegue antes das 9h"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://www.hachi-hachikita.co.jp/hachi/rate.html"}
+];
+
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
+let state = {day:"we", ppl:1, sort:"ticket", f:new Set(), pref:""};
+
+function calc(r){
+  const t = state.day==="we" ? r.we : r.wd;
+  const park = state.day==="we" ? r.park : (r.parkWd ?? (r.id==="wakasa"?0:r.park));
+  const shortList = r.short.map(([n,wd,h,we]) => ({n, p: state.day==="we" ? (we ?? wd) : wd, h}))
+    .filter(s => !(state.day==="wd" && /fim de semana/.test(s.n)))
+    .filter(s => !(state.day==="we" && /só em dias úteis/.test(s.n)));
+  const cheapest = shortList.reduce((a,b)=> !a || b.p<a.p ? b : a, null);
+  return {ticket:t, park, total:t*state.ppl+park, hour:t/r.hrs, shortList, cheapest};
+}
+
+function pass(r){
+  const f=state.f;
+  const c=calc(r);
+  if(f.has("freepark") && c.park>0) return false;
+  if(f.has("kids") && !r.kids) return false;
+  if(f.has("vest") && !r.vest) return false;
+  if(f.has("big") && !r.big) return false;
+  if(state.pref && !r.jp.includes(state.pref)) return false;
+  return true;
+}
+
+function render(){
+  const list = R.filter(pass).map(r=>({r,c:calc(r)}));
+  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour, top:x=>-x.r.top}[state.sort];
+  list.sort((a,b)=>key(a)-key(b));
+
+  const all = R.map(r=>({r,c:calc(r)}));
+
+  document.getElementById("grid").innerHTML = list.length ? list.map(({r,c},i)=>`
+    <article class="card">
+      <div class="top">
+        <div class="rank">${i+1}</div>
+        <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp}</div></div>
+        <div class="total"><b>${yen(c.ticket)}</b><small>passe de 1 dia</small></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><small>Estacionamento</small><b>${c.park?yen(c.park):"Grátis"}</b></div>
+        <div class="stat"><small>Por hora</small><b>${yen(c.hour)}</b></div>
+        <div class="stat"><small>Viagem</small><b>~${hm(r.min)}</b></div>
+      </div>
+      <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
+        <div class="altlbl"><span>⛰️ Altitude</span><b>${r.base} m → ${r.top} m</b><span class="dif">desnível ${r.top-r.base} m</span></div>
+        <div class="track"><div class="fill" style="left:${(r.base-400)/10}%;width:${(r.top-r.base)/10}%"></div>
+          <i style="left:30%"></i><i style="left:60%"></i><i style="left:90%"></i></div>
+        <div class="scale"><span>400</span><span>700</span><span>1000</span><span>1300 m</span></div>
+      </div>
+      <div class="rows">
+        <div><span>Distância</span><span>~${r.km} km</span></div>
+        <div><span>Dia útil / fim de semana</span><span>${yen(r.wd)} / ${yen(r.we)}</span></div>
+        ${c.shortList.map(s=>`<div><span>${s.n}</span><span>${yen(s.p)}</span></div>`).join("")}
+        <div><span>Estacionamento</span><span>${r.parkTxt}</span></div>
+        <div><span>Horário</span><span>${r.hoursTxt}</span></div>
+        <div><span>Rota sugerida (inverno)</span><span>${r.rota}</span></div>
+        <div><span>Câmera da estrada</span><span>${r.cam}</span></div>
+        <div><span>Vestiário</span><span>${r.vest ?? "Não confirmado"}</span></div>
+      </div>
+      <div class="tags">
+        ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
+        ${r.big?'<span class="tag">Estação grande</span>':''}
+        ${r.kids?'<span class="tag">Área infantil</span>':''}
+        ${r.vest?'<span class="tag g">Vestiário</span>':''}
+        <span class="tag">${r.snow}</span>
+      </div>
+      <ul class="feat">${r.feat.map(f=>`<li>${f}</li>`).join("")}</ul>
+      <div class="links">
+        <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
+        <a class="maplink" href="${r.wx}" target="_blank" rel="noopener">❄️ Tempo e neve</a>
+        <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Câmeras da estrada</a>
+      </div>
+      <div class="status ${r.status}">${r.status==="ok"?"✔":"⚠"} ${r.statusTxt} · <a href="${r.url}" target="_blank" rel="noopener">fonte</a></div>
+    </article>`).join("") : `<div class="empty">Nenhuma estação atende a esses filtros.</div>`;
+
+  document.getElementById("tbl").innerHTML = `
+    <tr><th>Estação</th><th>km</th><th>Tempo</th><th>Altitude</th><th>Útil</th><th>Fim de sem.</th><th>Por hora*</th><th>Passe curto</th><th>Estac.*</th></tr>
+    ${all.sort((a,b)=>a.r.min-b.r.min).map(({r,c})=>`<tr>
+      <td>${r.name}</td><td class="n">${r.km}</td><td>${hm(r.min)}</td><td>${r.base}–${r.top} m</td>
+      <td class="n">${yen(r.wd)}</td><td class="n">${yen(r.we)}</td><td class="n">${yen(c.hour)}</td>
+      <td>${c.cheapest?`${c.cheapest.n} ${yen(c.cheapest.p)}`:"—"}</td>
+      <td class="n">${c.park?yen(c.park):"grátis"}</td></tr>`).join("")}
+    <tr><td colspan="9" style="color:var(--muted);font-size:.75rem;white-space:normal">* Conforme o dia escolhido acima (1 adulto).</td></tr>`;
+}
+
+document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#day button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); state.day=b.dataset.v; render();});
+document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
+document.getElementById("pref").onchange=e=>{state.pref=e.target.value; render();};
+document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
+  i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
+render();
+</script>
+</body>
+</html>
