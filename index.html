@@ -111,6 +111,7 @@
   .hosp .hi .l1{display:flex;justify-content:space-between;gap:8px}
   .hosp .hi .l2{font-size:.76rem;color:var(--muted)}
   .hosp .hh + .hi{border-top:0}
+  .hosp .hh.alt{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:.78rem}
   .hosp .hi a{color:var(--ink);text-decoration:none;font-weight:600}
   .hosp .hi .l1 span{white-space:nowrap;color:var(--muted)}
   .hosp .hi b{color:#f5a623}
@@ -235,7 +236,7 @@
   <ul class="notes">
     <li><b>Instagram</b>: o botão abre o perfil oficial de cada estação (@perfil), útil para ver avisos e fotos recentes da neve.</li>
     <li><b>Lifts</b>: total de teleféricos, cadeirinhas e gôndolas de cada estação (esteiras rolantes não contam). Hachi Kita conta só os lifts dela; com a Hachi Kōgen, que usa o mesmo passe, o total passa de 20.</li>
-    <li><b>Onde ficar</b>: só nas estações a mais de 2 h de Izumo. As 3 hospedagens mais bem avaliadas no Google Maps (com pelo menos 20 avaliações, a até ~25 min de carro), conferidas em 16/12/2026. Em Wakasa há poucas opções, por isso entra uma com só 7 avaliações. O preço é por noite para 2 pessoas, conforme o Google em dez./jan., e muda com a data e o tipo de plano; "consultar" quando o Google não mostra preço.</li>
+    <li><b>Onde ficar</b>: só nas estações a mais de 2 h de Izumo. As 3 hospedagens mais bem avaliadas no Google Maps (com pelo menos 20 avaliações, a até ~25 min de carro), conferidas em 16/12/2026. Em Wakasa há poucas opções perto da pista (por isso entra uma com só 7 avaliações), então mostramos também 3 hotéis perto da estação de Tottori, no caminho de quem vem de Izumo. O preço é por noite para 2 pessoas, conforme o Google em dez./jan., e muda com a data e o tipo de plano; "consultar" quando o Google não mostra preço.</li>
     <li><b>Aberto / fechado</b>: calculado na hora (horário do Japão) com o horário oficial de 2026-27 de cada estação, considerando dia útil, fim de semana, feriado e fim de ano. A situação da temporada (antes da abertura, parte das pistas abertas, temporada encerrada) vem do Weathernews e é atualizada pelo robô 2 vezes por dia; em Yawata e Saioto usamos a data oficial de abertura. Neve, tempo ruim ou manutenção podem mudar o funcionamento no dia.</li>
     <li><b>Avaliação no Google</b>: nota média (de 1 a 5 estrelas) e número de avaliações dos frequentadores no Google Maps, conferidas em 16/12/2026. Toque na nota para ver as avaliações. Em Daisen, usamos o cadastro "Daisen White Resort", que é o mais avaliado.</li>
     <li><b>Comprimento das pistas</b>: soma do comprimento de cada pista, segundo o guia ski-gelende.com. "+" indica que algumas pistas não têm comprimento informado e ficaram fora da soma. É um valor aproximado, porque cada estação mede de um jeito. Em Megahira, "≈ … (est.)" = estimado: 4 pistas pelo bosque não têm comprimento oficial, então o total foi medido no mapa (traçado das pistas no OpenStreetMap sobre a foto aérea do GSI, com o desnível do relevo do GSI).</li>
@@ -314,7 +315,7 @@ const R = [
   night:true, big:true, kids:true, sg:true, ic:true, art:"Ice crusher + Snow gun",
   feat:["A 3 min do Yoshiwa IC, com acesso todo por autoestrada", "Descida de 2.300 m", "Fecha às terças (abre em 29/12 e 23/2)", "Noturno aos sábados de 16/1 a 13/2, até 21h; o onsen da estação está fechado nesta temporada"],
   status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12 (já inclui a entrada de ¥600)", url:"https://www.megahira.co.jp/ski/price/"},
- {id:"wakasa", hosp:[{n:"Alpine Hütte",q:"アルパインヒュッテ 若桜",r:4.3,c:50,p:null},{n:"Hyōnosen Kōgen no Yado Hyōta-kun",q:"氷ノ山高原の宿氷太くん",r:3.8,c:113,p:null},{n:"Tsukuyone Sansō",q:"つくよね山荘",r:4.9,c:7,p:null}], gr:4.3, gn:278, nc:5, tl:3300, tlp:false, kidsTxt:null, spTxt:"Dentro da pista Alpine", food:"Katsudon do Alpine Hütte; pratos fartos por ~¥1.000 no Snowpia", sp:true, ig:"https://www.instagram.com/hyounosenski_tottori/", igl:"@hyounosenski_tottori", site:"https://hyounosen-ski.jp/", lifts:5, top:1200, base:770, lv:[30,50,20], road:"https://yukinavi.net/data/105/index.html", rota:"San'in Expwy até Tottori → Rota 29 → Wakasa", cam:"Yuki-michi Navi nº 105 (Wakasa)", wx:"https://weathernews.jp/ski/spot/36805/", map:"わかさ氷ノ山スキー場", vest:"Sim, com armários", name:"Wakasa Hyōnosen", jp:"わかさ氷ノ山スキー場 (若桜町, Tottori)",
+ {id:"wakasa", hospAlt:{t:"Ou fique em Tottori, perto da estação de trem: ≈ 46 min até a pista (sem neve; com neve ≈ 60 min)", l:[{n:"Tottori Green Hotel Morris",q:"鳥取グリーンホテルモーリス",r:4.4,c:1545,p:"¥11,000–15,400"},{n:"Kansuitei Kozeniya (onsen ryokan)",q:"観水庭 こぜにや",r:4.4,c:766,p:"¥13,600–14,200"},{n:"Toyoko Inn Tottori Ekimae Kitaguchi",q:"東横INN鳥取駅北口",r:4.4,c:266,p:"¥9,500–13,800"}]}, hosp:[{n:"Alpine Hütte",q:"アルパインヒュッテ 若桜",r:4.3,c:50,p:null},{n:"Hyōnosen Kōgen no Yado Hyōta-kun",q:"氷ノ山高原の宿氷太くん",r:3.8,c:113,p:null},{n:"Tsukuyone Sansō",q:"つくよね山荘",r:4.9,c:7,p:null}], gr:4.3, gn:278, nc:5, tl:3300, tlp:false, kidsTxt:null, spTxt:"Dentro da pista Alpine", food:"Katsudon do Alpine Hütte; pratos fartos por ~¥1.000 no Snowpia", sp:true, ig:"https://www.instagram.com/hyounosenski_tottori/", igl:"@hyounosenski_tottori", site:"https://hyounosen-ski.jp/", lifts:5, top:1200, base:770, lv:[30,50,20], road:"https://yukinavi.net/data/105/index.html", rota:"San'in Expwy até Tottori → Rota 29 → Wakasa", cam:"Yuki-michi Navi nº 105 (Wakasa)", wx:"https://weathernews.jp/ski/spot/36805/", map:"わかさ氷ノ山スキー場", vest:"Sim, com armários", name:"Wakasa Hyōnosen", jp:"わかさ氷ノ山スキー場 (若桜町, Tottori)",
   km:195, min:165, wd:3500, we:4500, hw:["9:00", "16:00"], he:["8:00", "17:00"], hNote:"horário da bilheteria",
   short:[["Manhã ou tarde (fim de semana)",3500,5]], park:800, parkTxt:"¥800 no fim de semana · grátis em dia útil (870 vagas)",
   night:false, big:false, kids:false, sg:false, ic:false, art:null,
@@ -395,6 +396,7 @@ function render(){
   const all = R.map(r=>({r,c:calc(r)}));
 
   function openStatus(r){return OPEN.status(r)}
+  const hostItem = h=>`<div class="hi"><div class="l1"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.q)}" target="_blank" rel="noopener">${h.n}</a><span><b>★ ${h.r.toFixed(1).replace(".",",")}</b> <em>(${h.c})</em></span></div><div class="l2">💴 ${h.p?h.p+" por noite (2 pessoas)":"preço: consultar"}</div></div>`;
   function stars(g){const f=Math.round(g);return "★".repeat(f)+"☆".repeat(5-f)}
   document.getElementById("grid").innerHTML = list.length ? list.map(({r,c},i)=>`
     <article class="card">
@@ -438,7 +440,7 @@ function render(){
         <div><span>Snow park</span><span>${r.spTxt ?? (r.sp?"Sim":"Não tem")}</span></div>
         <div><span>O que comer</span><span>${r.food ?? "Não divulgado"}</span></div>
       </div>
-      ${r.hosp?`<div class="hosp"><div class="hh">🏨 Onde ficar <small>· 3 mais bem avaliadas no Google</small></div>${r.hosp.map(h=>`<div class="hi"><div class="l1"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.q)}" target="_blank" rel="noopener">${h.n}</a><span><b>★ ${h.r.toFixed(1).replace(".",",")}</b> <em>(${h.c})</em></span></div><div class="l2">💴 ${h.p?h.p+" por noite (2 pessoas)":"preço: consultar"}</div></div>`).join("")}</div>`:""}
+      ${r.hosp?`<div class="hosp"><div class="hh">🏨 Onde ficar <small>· 3 mais bem avaliadas no Google</small></div>${r.hosp.map(hostItem).join("")}${r.hospAlt?`<div class="hh alt">🏙️ ${r.hospAlt.t}</div>${r.hospAlt.l.map(hostItem).join("")}`:""}</div>`:""}
       <div class="tags">
         ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
         ${r.big?'<span class="tag g">Estação grande</span>':''}
