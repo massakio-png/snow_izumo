@@ -104,6 +104,11 @@
   .gr .st{color:#f5a623;letter-spacing:1px}
   .gr b{color:var(--ink)}
   .gr .gn{font-size:.75rem}
+  .ost{margin-top:3px;font-size:.78rem;font-weight:600;color:var(--muted)}
+  .ost.on{color:#1a8f3c}
+  .ost.off{color:#c0392b}
+  .ost.pre{color:#8a6d00}
+  .ost.unk{color:#8a6d00}
   .lvbar{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:.75rem;font-weight:700;color:#fff}
   .lvbar div{display:flex;align-items:center;justify-content:center;min-width:28px}
   .lvbar .b,.lvleg .b{background:#2e9e5b}
@@ -219,6 +224,7 @@
   <ul class="notes">
     <li><b>Instagram</b>: o botão abre o perfil oficial de cada estação (@perfil), útil para ver avisos e fotos recentes da neve.</li>
     <li><b>Lifts</b>: total de teleféricos, cadeirinhas e gôndolas de cada estação (esteiras rolantes não contam). Hachi Kita conta só os lifts dela; com a Hachi Kōgen, que usa o mesmo passe, o total passa de 20.</li>
+    <li><b>Aberto / fechado</b>: calculado na hora (horário do Japão) com o horário oficial de 2026-27 de cada estação, considerando dia útil, fim de semana, feriado e fim de ano. A situação da temporada (antes da abertura, parte das pistas abertas, temporada encerrada) vem do Weathernews e é atualizada pelo robô 2 vezes por dia; em Yawata e Saioto usamos a data oficial de abertura. Neve, tempo ruim ou manutenção podem mudar o funcionamento no dia.</li>
     <li><b>Avaliação no Google</b>: nota média (de 1 a 5 estrelas) e número de avaliações dos frequentadores no Google Maps, conferidas em 16/12/2026. Toque na nota para ver as avaliações. Em Daisen, usamos o cadastro "Daisen White Resort", que é o mais avaliado.</li>
     <li><b>Comprimento das pistas</b>: soma do comprimento de cada pista, segundo o guia ski-gelende.com. "+" indica que algumas pistas não têm comprimento informado e ficaram fora da soma. É um valor aproximado, porque cada estação mede de um jeito. Em Megahira, "≈ … (est.)" = estimado: 4 pistas pelo bosque não têm comprimento oficial, então o total foi medido no mapa (traçado das pistas no OpenStreetMap sobre a foto aérea do GSI, com o desnível do relevo do GSI).</li>
     <li><b>Pistas por nível</b>: proporção de pistas para iniciante (verde), intermediário (azul) e avançado (preto), conforme informado pelas estações e guias de neve.</li>
@@ -376,12 +382,13 @@ function render(){
 
   const all = R.map(r=>({r,c:calc(r)}));
 
+  function openStatus(r){return OPEN.status(r)}
   function stars(g){const f=Math.round(g);return "★".repeat(f)+"☆".repeat(5-f)}
   document.getElementById("grid").innerHTML = list.length ? list.map(({r,c},i)=>`
     <article class="card">
       <div class="top">
         <div class="rank">${i+1}</div>
-        <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a></div>
+        <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total"><b>${yen(c.ticket)}</b><small>passe de 1 dia</small></div>
       </div>
       <div class="stats">
@@ -448,6 +455,55 @@ function render(){
       <td class="n">${c.park==null?"—":c.park?yen(c.park):"grátis"}</td></tr>`).join("")}
     <tr><td colspan="12" style="color:var(--muted);font-size:.75rem;white-space:normal">* Conforme o dia escolhido acima (1 adulto).</td></tr>`;
 }
+
+// Aberto agora / fechado (horário do Japão), com a situação da temporada do robô (Weathernews)
+const OPEN = (()=>{
+  const FER = ["2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-22"];
+  // Abertura oficial da temporada, para quando o Weathernews não informa
+  const OP = {kotobiki:"2026-12-18", daisen:"2026-12-18", masumizu:"2026-12-19", mizuho:"2026-12-24", yawata:"2026-12-19", saioto:"2026-12-18", megahira:"2026-12-18"};
+  const DIAS = ["dom.","seg.","ter.","qua.","qui.","sex.","sáb."];
+  const m = t=>{const [h,mi]=t.split(":").map(Number);return h*60+mi};
+  const hh = x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,"0")}`;
+  const dm = ymd=>`${+ymd.slice(8)}/${+ymd.slice(5,7)}`;
+  const day = off=>{const n=new Date(Date.now()+9*3600e3+off*864e5);return {ymd:n.toISOString().slice(0,10), wd:n.getUTCDay(), min:n.getUTCHours()*60+n.getUTCMinutes()}};
+  const isWE = d=>{const md=d.ymd.slice(5);return d.wd===0||d.wd===6||FER.includes(d.ymd)||md>="12-29"||md<="01-03"};
+  function sessions(r,d){
+    const p = isWE(d)?r.he:r.hw; if(!p) return null;
+    if(r.id==="megahira" && d.wd===2 && !["2026-12-29","2027-02-23"].includes(d.ymd)) return [];
+    let s=[[m(p[0]),m(p[1])]];
+    if(r.id==="yawata" && !isWE(d) && d.ymd.slice(5,7)==="12") s[0][1]=m("16:45");
+    if(r.id==="megahira" && d.wd===6 && d.ymd>="2027-01-16" && d.ymd<="2027-02-13") s[0][1]=m("21:00");
+    if(r.id==="masumizu" && (d.wd===5||d.wd===6)) s.push([m("17:30"),m("22:00")]);
+    return s;
+  }
+  const vago = t=>{ if(!t) return null; const x=t.match(/(\d+)月(上旬|中旬|下旬)/); if(!x) return null;
+    const mes=["","jan.","fev.","mar.","abr.","mai.","jun.","jul.","ago.","set.","out.","nov.","dez."][+x[1]];
+    return {"上旬":"início de ","中旬":"meados de ","下旬":"fim de "}[x[2]]+mes; };
+  function status(r){
+    const se = (typeof SNOW!=="undefined" && SNOW && SNOW.spots[r.id] && SNOW.spots[r.id].season) || {};
+    const today = day(0), op = se.open || OP[r.id];
+    const pre = se.st==="オープン前" ? !(op && today.ymd>=op) : (!se.st && (!op || today.ymd<op));
+    if(pre){
+      const q = op ? `abre em ${dm(op)}` : (vago(se.openTxt) ? `abre em ${vago(se.openTxt)}` : "abertura não anunciada");
+      return {cls:"pre", html:`⏳ Temporada ${q}`};
+    }
+    if(se.st==="営業終了" || (se.close && today.ymd>se.close)) return {cls:"off", html:"Temporada encerrada"};
+    if(se.st==="滑走不可") return {cls:"off", html:"🔴 Pistas fechadas hoje"};
+    const parcial = se.st==="一部滑走可" ? " · parte das pistas" : "";
+    const s0 = sessions(r,today);
+    if(s0===null) return {cls:"unk", html:`🟡 Temporada aberta · horário não divulgado${parcial}`};
+    const agora = s0.find(([a,b])=>today.min>=a && today.min<b);
+    if(agora) return {cls:"on", html:`🟢 Aberto agora · até ${hh(agora[1])}${parcial}`};
+    const prox = s0.find(([a])=>a>today.min);
+    if(prox) return {cls:"off", html:`🔴 Fechado · abre às ${hh(prox[0])}`};
+    for(let k=1;k<=7;k++){const d=day(k), sk=sessions(r,d); if(sk&&sk.length)
+      return {cls:"off", html:`🔴 Fechado · abre ${k===1?"amanhã":DIAS[d.wd]} às ${hh(sk[0][0])}`};}
+    return {cls:"off", html:"🔴 Fechado"};
+  }
+  return {status};
+})();
+setInterval(()=>document.querySelectorAll(".ost[data-id]").forEach(el=>{
+  const r=R.find(x=>x.id===el.dataset.id); if(r){const st=OPEN.status(r); el.className="ost "+st.cls; el.innerHTML=st.html;}}), 60000);
 
 // Padrão: fim de semana se hoje (horário do Japão) for sábado, domingo, feriado ou fim de ano
 { const nowJP = new Date(Date.now()+9*3600e3), wdJP = nowJP.getUTCDay();

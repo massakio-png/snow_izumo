@@ -66,6 +66,21 @@ def main():
             print("Previsão falhou:", key, e)
             spots.setdefault(key, {})["fc"] = old.get(key, {}).get("fc", [])
 
+    # Situação da temporada (オープン前, 全面滑走可, 一部滑走可...) e datas de abertura/fim
+    def iso(txt):
+        m = re.match(r"(\d{4})年(\d{1,2})月(\d{1,2})日", txt or "")
+        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
+    for key, wid in WN.items():
+        try:
+            o = json.loads(get(f"https://site.weathernews.jp/site/ski/json/spotobs/{wid}.json"))
+            spots.setdefault(key, {})["season"] = {
+                "st": o.get("rank_text"), "open": iso(o.get("open_str")), "openTxt": o.get("open_str"),
+                "close": iso(o.get("close_str")), "closeTxt": o.get("close_str")}
+        except Exception as e:
+            print("Situação falhou:", key, e)
+            if old.get(key, {}).get("season"):
+                spots.setdefault(key, {})["season"] = old[key]["season"]
+
     try:
         html = get("https://www.saioto.co.jp/")
         m = re.search(r"<dt>積雪</dt>\s*<dd>\s*(\d+)\s*cm", html)
