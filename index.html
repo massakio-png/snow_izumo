@@ -211,7 +211,7 @@
     <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
     <li><b>Distância e tempo</b> são calculados a partir da estação JR Izumo-shi (estação de trem de Izumo). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
-    <li><b>Previsão 5 dias</b>: tempo, temperatura máxima e mínima e qualidade da neve prevista (Normal, Neve fresca, Powder, Excelente), do Weathernews, atualizada 2 vezes por dia. Fins de semana ficam com borda azul. Saioto não está no Weathernews.</li>
+    <li><b>Previsão 5 dias</b>: tempo, temperatura mínima e máxima e qualidade da neve prevista (Normal, Neve fresca, Powder, Excelente), do Weathernews, atualizada 2 vezes por dia. Fins de semana ficam com borda azul. Saioto não está no Weathernews.</li>
     <li><b>Neve</b>: neve acumulada em cm e o dia da medição, atualizada automaticamente 2 vezes por dia (Weathernews; Saioto pelo site oficial). "Sem medição" aparece antes da abertura ou quando a estação não informa.</li>
     <li><b>Snow park</b>: área com kickers, rails ou boxes confirmada para 2026-27 (site oficial ou Weathernews). Em Megahira a park não é fixa e depende da quantidade de neve.</li>
     <li><b>Vestiário</b>: o filtro mostra só as estações em que um vestiário foi confirmado em alguma fonte. "Não confirmado" quer dizer que nada foi encontrado, não que a estação não tenha.</li>
@@ -316,9 +316,9 @@ const fcBlock = r => {
   if(!SNOW) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>carregando…</span></div></div>`;
   const fc = (SNOW.spots[r.id]||{}).fc;
   if(!fc || !fc.length) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>não disponível · <a href="${r.wx}" target="_blank" rel="noopener">ver tempo</a></span></div></div>`;
-  return `<div class="fc"><div class="fct"><span>🌤️ <b>Previsão 5 dias</b></span><span>máx / mín · neve</span></div><div class="fcrow">${fc.slice(0,5).map(d=>{
+  return `<div class="fc"><div class="fct"><span>🌤️ <b>Previsão 5 dias</b></span><span>mín / máx · neve</span></div><div class="fcrow">${fc.slice(0,5).map(d=>{
     const dt=new Date(d.d+"T12:00:00+09:00"), wd=dt.getDay(), g=GRADE[d.g];
-    return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${d.d.slice(8,10)}/${d.d.slice(5,7)}</div><div class="ic">${wxIcon(d.wx)}</div><div><span class="hi">${d.max}°</span> <span class="lo">${d.min}°</span></div><div class="g g${g?d.g:""}">${g||"—"}</div></div>`;}).join("")}</div></div>`;
+    return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${d.d.slice(8,10)}/${d.d.slice(5,7)}</div><div class="ic">${wxIcon(d.wx)}</div><div><span class="lo">${d.min}°</span> <span class="hi">${d.max}°</span></div><div class="g g${g?d.g:""}">${g||"—"}</div></div>`;}).join("")}</div></div>`;
 };
 function calc(r){
   const t = state.day==="we" ? r.we : r.wd;
