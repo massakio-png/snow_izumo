@@ -316,8 +316,9 @@ const fcBlock = r => {
   if(!SNOW) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>carregando…</span></div></div>`;
   const fc = (SNOW.spots[r.id]||{}).fc;
   if(!fc || !fc.length) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>não disponível · <a href="${r.wx}" target="_blank" rel="noopener">ver tempo</a></span></div></div>`;
+  const sn=(SNOW.spots[r.id]||{}), hasSnow = sn.cm!=null && sn.cm>0;
   return `<div class="fc"><div class="fct"><span>🌤️ <b>Previsão 5 dias</b></span><span>mín / máx · neve</span></div><div class="fcrow">${fc.slice(0,5).map(d=>{
-    const dt=new Date(d.d+"T12:00:00+09:00"), wd=dt.getDay(), g=GRADE[d.g];
+    const dt=new Date(d.d+"T12:00:00+09:00"), wd=dt.getDay(), g=(d.g===0 && !hasSnow) ? null : GRADE[d.g];
     return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${d.d.slice(8,10)}/${d.d.slice(5,7)}</div><div class="ic">${wxIcon(d.wx)}</div><div><span class="lo">${d.min}°</span> <span class="hi">${d.max}°</span></div>${g?`<div class="g g${d.g}">${g}</div>`:""}</div>`;}).join("")}</div></div>`;
 };
 function calc(r){
