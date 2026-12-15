@@ -182,6 +182,7 @@
     <li><b>Altitude</b>: base e topo das pistas, em metros. A barra usa a mesma escala (400 a 1.400 m) em todas as estações para facilitar a comparação; quanto mais à direita, mais alta a estação e, em geral, melhor a neve.</li>
     <li><b>Preços</b> são de bilheteria, para adultos, em ienes.</li>
     <li><b>Preço por hora</b> = passe de 1 dia ÷ horas de funcionamento das pistas naquele dia.</li>
+    <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
     <li><b>Distância e tempo</b> são calculados a partir da estação JR Izumo-shi (estação de trem de Izumo). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
     <li><b>Vestiário</b>: o filtro mostra só as estações em que um vestiário foi confirmado em alguma fonte. "Não confirmado" quer dizer que nada foi encontrado, não que a estação não tenha.</li>
@@ -196,64 +197,64 @@
 const R = [
  {id:"kotobiki", ig:"https://www.instagram.com/kotobikikotoru/", igl:"@kotobikikotoru", site:"https://ski.kotobiki.co.jp/", lifts:3, top:720, base:540, lv:[20,60,20], road:"https://www.cgr.mlit.go.jp/matsukoku/tonbara-iji/route54/detail.html?no=08010003200122", rota:"San'in Expwy → Matsue Expwy até Yoshida-Kakeya IC → Rota 54", cam:"Rota 54, túnel Seiun (Iinan)", wx:"https://weathernews.jp/ski/spot/36804/", map:"琴引フォレストパークスキー場", vest:null, name:"Kotobiki Forest Park", jp:"琴引フォレストパーク (飯南町, Shimane)",
   km:65, min:65, wd:4000, we:4500, hrs:8, hoursTxt:"8:30–16:30",
-  short:[["4 horas",4000,4]], park:0, parkTxt:"Grátis (~500–800 vagas)",
+  short:[["4 horas",3600,4,4000]], park:0, parkTxt:"Grátis",
   night:false, big:false, kids:true, snow:"Neve artificial (canhões)",
-  feat:["A mais perto de Izumo, ao lado da Rota 54","Neve artificial garante pista mesmo em inverno fraco","Family Park com esteira rolante e área de trenó","7 pistas, 3 teleféricos (altitude 540–720 m)"],
-  status:"chk", statusTxt:"Preço de 2025-26: confirme o valor de 2026-27", url:"https://ski.kotobiki.co.jp/time-price/"},
- {id:"daisen", ig:"https://www.instagram.com/daisen_resort/", igl:"@daisen_resort", site:"https://daisen-mountain.jp/", lifts:10, top:1120, base:655, lv:[30,50,20], road:"https://yukinavi.net/data/051/index.html", rota:"San'in Expwy até Yonago IC → estrada provincial 24 (Yonago–Daisen)", cam:"Daisen-ji (vila da estação)", wx:"https://weathernews.jp/ski/spot/36904/", map:"だいせんホワイトリゾート 鳥取県西伯郡大山町", vest:"Sim, no 1º andar do Daisen Jōhōkan (centro de informações), a ~3 min a pé da pista", name:"Daisen Mountain Resort", jp:"大山マウンテンリゾート (ex-だいせんホワイトリゾート, Tottori)",
+  feat:["A mais perto de Izumo, ao lado da Rota 54", "Neve artificial: pode abrir mesmo sem neve natural", "Family Park com esteira rolante, pista de trenó e pista para iniciantes", "7 pistas no total"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12", url:"https://ski.kotobiki.co.jp/time-price/"},
+ {id:"daisen", ig:"https://www.instagram.com/daisen_resort/", igl:"@daisen_resort", site:"https://daisen-mountain.jp/", lifts:10, top:1120, base:655, lv:[30,50,20], road:"https://yukinavi.net/data/051/index.html", rota:"San'in Expwy até Yonago IC → estrada provincial 24 (Yonago–Daisen)", cam:"Daisen-ji (vila da estação)", wx:"https://weathernews.jp/ski/spot/36904/", map:"だいせんホワイトリゾート 鳥取県西伯郡大山町", vest:null, name:"Daisen Mountain Resort", jp:"大山マウンテンリゾート (ex-だいせんホワイトリゾート, Tottori)",
   km:95, min:85, wd:6300, we:6300, hrs:8, hoursTxt:"8:30–16:30",
   short:[["Tarde 3h (a partir das 13h)",4000,3.5],["5 horas",5800,5]], park:1000, parkTxt:"¥1.000 no inverno (~1.500 vagas)",
   night:false, big:true, kids:true, snow:"Natural",
-  feat:["Mudou de administração em 2026 e passou a se chamar Daisen Mountain Resort","4 áreas e 8 pistas, com vista para o Mar do Japão","Área Gōenzan para iniciantes e Kids Land com trenó","Sem diferença de preço entre dia útil e fim de semana; online sai mais barato"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12", url:"https://tabi.torisetsu-shimane.com/daisen-ski/"},
+  feat:["Mudou de administração em 2026 e passou a se chamar Daisen Mountain Resort", "4 áreas e 8 pistas, com vista para o Mar do Japão", "Área Gōenzan para iniciantes e crianças, com Kids Land de trenó (pago)", "Sem diferença de preço entre dia útil e fim de semana"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12", url:"https://daisen-mountain.jp/lift-pricing"},
  {id:"masumizu", ig:"https://www.instagram.com/masumizutenkuu/", igl:"@masumizutenkuu", site:"https://www.masumizu.net/ski.html", lifts:1, top:950, base:740, lv:[40,40,20], road:"https://yukinavi.net/data/060/index.html", rota:"San'in Expwy → Yonago Expwy até Mizoguchi IC → estrada provincial 45", cam:"Iwadachi, estrada provincial 45", wx:"https://weathernews.jp/ski/spot/36907/", map:"大山ますみず高原スキー場", vest:null, name:"Daisen Masumizu Kōgen", jp:"大山ますみず高原スノーパーク (伯耆町, Tottori)",
-  km:90, min:80, wd:4700, we:4700, hrs:8, hoursTxt:"9:00–17:00",
-  short:[["Manhã ou tarde (4h)",3700,4],["1 hora (só em dias úteis)",1500,1]], park:0, parkTxt:"Grátis, a 1 min da pista",
+  km:90, min:80, wd:5000, we:5000, hrs:8, hoursTxt:"9:00–17:00 · noturno sex/sáb 17:30–22:00",
+  short:[["Manhã ou tarde (4h)", 4000, 4], ["1 hora (só em dias úteis)", 1500, 1]], park:0, parkTxt:"Grátis, 230 vagas em frente à pista",
   night:true, big:false, kids:true, snow:"Natural",
-  feat:["Pequena: 1 teleférico e uma pista larga de ~700 m","Passe de 1 hora por ¥1.500 em dias úteis, ótimo para treinar","Sexta é Ladies' Day (¥2.000); área de brincar na neve por ¥500"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 19/12", url:"https://tabi.torisetsu-shimane.com/daisen-ski/"},
+  feat:["Pequena: 1 lift e pista principal de 700 m", "Passe de 1 hora por ¥1.500 em dias úteis, ótimo para treinar", "Sexta é Ladies' Day (¥2.500); área de brincar na neve por ¥500"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 19/12", url:"https://www.masumizu.net/ski/"},
  {id:"kenmin", ig:"https://www.instagram.com/hiba__stagram/", igl:"@hiba__stagram", site:"https://hiroshima-kenmori.com/", lifts:2, top:1080, base:930, lv:[30,40,30], road:"https://www.roadnavi.pref.hiroshima.lg.jp/camera_detail.php?id=45", rota:"Matsue Expwy → Chūgoku Expwy até Shōbara IC → Rota 183 → Rota 314 (evita o passo Mitsuino-hara)", cam:"Rota 314, Saijō-Yuki (junto à estação)", wx:"https://weathernews.jp/ski/spot/36713/", map:"ひろしま県民の森スキー場", vest:null, name:"Hiroshima Kenmin no Mori", jp:"ひろしま県民の森スキー場 (庄原市, Hiroshima)",
-  km:90, min:100, wd:4900, we:4900, hrs:8, hoursTxt:"Fim de semana 8:30–16:30 · útil 9:00–16:00",
-  short:[["Manhã ou tarde",3500,4]], park:0, parkTxt:"Grátis (~500–700 vagas)",
+  km:90, min:100, wd:5400, we:5400, hrs:null, hoursTxt:"Não divulgado p/ 2026-27",
+  short:[["Manhã (até 13h) ou tarde (a partir das 12h)",3900,4]], park:null, parkTxt:"Não divulgado p/ 2026-27",
   night:false, big:false, kids:true, snow:"100% natural",
-  feat:["Estação pública, simples e barata, com 4 pistas no meio da floresta","Neve 100% natural: excelente quando neva bem, fraca em inverno seco","Pagamento só em dinheiro","Estrada de montanha (R314) que exige cuidado com neve"],
-  status:"chk", statusTxt:"Preço de 2025-26: confirme o valor de 2026-27", url:"https://weathernews.jp/ski/spot/36713/"},
- {id:"mizuho", ig:"https://www.instagram.com/mizuho_highland/", igl:"@mizuho_highland", site:"https://mizuhohighland.com/", lifts:3, top:1212, base:491, lv:[30,50,20], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"Matsue Expwy → Chūgoku Expwy → Hamada Expwy até Mizuho IC", cam:"Ichigi (vila da estação), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/35/18024/", map:"瑞穂ハイランド", vest:"Sim, na Service Center da Highland Side, com espelho grande e cabines individuais", name:"Mizuho Highland", jp:"瑞穂ハイランド (邑南町, Shimane)",
-  km:120, min:120, wd:5600, we:6800, hrs:8, hoursTxt:"8:30–16:30 (útil até 16:00)",
-  short:[["3 horas",3900,3,4600],["5 horas",5400,5,6600]], park:1000, parkTxt:"¥1.000/dia (2.000 vagas)",
+  feat:["Estação pública e simples, com 4 pistas no meio da floresta","Neve 100% natural: excelente quando neva bem, fraca em inverno seco","Pagamento só em dinheiro","Estrada de montanha (R314) que exige cuidado com neve"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · só dinheiro", url:"https://hiroshima-kenmori.com/archives/2253"},
+ {id:"mizuho", ig:"https://www.instagram.com/mizuho_highland/", igl:"@mizuho_highland", site:"https://mizuhohighland.com/", lifts:3, top:1212, base:491, lv:[30,50,20], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"Matsue Expwy → Chūgoku Expwy → Hamada Expwy até Mizuho IC", cam:"Ichigi (vila da estação), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/35/18024/", map:"瑞穂ハイランド", vest:"Sim, na Highland Side", name:"Mizuho Highland", jp:"瑞穂ハイランド (邑南町, Shimane)",
+  km:120, min:120, wd:5600, we:6800, hrs:null, hoursTxt:"Não divulgado p/ 2026-27",
+  short:[["3 horas",3900,3,4600],["5 horas",5400,5,6600]], park:1000, parkTxt:"¥1.000/dia",
   night:false, big:true, kids:true, snow:"Natural + artificial",
-  feat:["Maior estação de Shimane, com gôndola saindo direto do estacionamento","Descida de 3.600 m e 721 m de desnível","Snow park com kickers; a 5 min do Mizuho IC","Registrando no LINE oficial, o passe de 1 dia sai ¥500 mais barato"],
+  feat:["Maior estação de Shimane, com gôndola saindo direto do estacionamento", "Descida de 3.600 m e 721 m de desnível", "Snow park de 1.000 m; a 5 min do Mizuho IC", "Registrando no LINE oficial, o passe de 1 dia sai ¥500 mais barato"],
   status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 24/12", url:"https://mizuhohighland.com/price/"},
- {id:"saioto", ig:"https://www.instagram.com/utopiasaioto/", igl:"@utopiasaioto", site:"https://www.saioto.co.jp/", lifts:6, top:1150, base:736, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/37/18025/", map:"ユートピアサイオト", vest:"Sim, separado por sexo; o feminino tem powder room e secadores", name:"Utopia Saioto", jp:"ユートピアサイオト (北広島町, Hiroshima)",
+ {id:"saioto", ig:"https://www.instagram.com/utopiasaioto/", igl:"@utopiasaioto", site:"https://www.saioto.co.jp/", lifts:6, top:1150, base:736, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/37/18025/", map:"ユートピアサイオト", vest:null, name:"Utopia Saioto", jp:"ユートピアサイオト (北広島町, Hiroshima)",
   km:160, min:160, wd:4800, we:4800, hrs:9, hoursTxt:"Fim de semana 8:00–17:00 · útil 8:30–17:00",
   short:[["4 horas",4000,4],["7 horas",4500,7]], park:1000, parkTxt:"~¥1.000 (grátis em alguns dias)",
   night:false, big:false, kids:true, snow:"Artificial + natural",
-  feat:["Um dos maiores snow parks do oeste do Japão, popular entre snowboarders","Kids Kingdom com trenós variados (pago)","Muitas promoções: dias de passe a ¥3.000, desconto para estudante e pacote pai e filho","Pistas fáceis e médias, boa para quem está evoluindo"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://www.saioto.co.jp/price/"},
- {id:"osorakan", ig:"https://www.instagram.com/osorakan/", igl:"@osorakan", site:"https://osorakan.co.jp/winter/", lifts:8, top:1346, base:845, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11 em direção a Osorakan", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://weathernews.jp/ski/spot/36706/", map:"恐羅漢スノーパーク", vest:"Sim, no Osorakan Lodge, na Rest House e no restaurante Bunazaka", name:"Osorakan Snow Park", jp:"恐羅漢スノーパーク (安芸太田町, Hiroshima)",
+  feat:["Snow park (SAIOTO SNOW PARK) e Debut Park, populares entre snowboarders", "Kids Kingdom com trenós (pago: adulto ¥500, criança ¥1.000, fim de semana)", "Estacionamento grátis em alguns dias do calendário"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12", url:"https://www.saioto.co.jp/price/"},
+ {id:"osorakan", ig:"https://www.instagram.com/osorakan/", igl:"@osorakan", site:"https://osorakan.co.jp/winter/", lifts:8, top:1346, base:845, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11 em direção a Osorakan", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://weathernews.jp/ski/spot/36706/", map:"恐羅漢スノーパーク", vest:"Sim, no Osorakan Lodge", name:"Osorakan Snow Park", jp:"恐羅漢スノーパーク (安芸太田町, Hiroshima)",
   km:200, min:180, wd:5500, we:6200, hrs:9, hoursTxt:"8:00–17:00",
-  short:[["3 horas (online)",4400,3,5100],["5 horas",4900,5,5600]], park:0, parkTxt:"Grátis (~1.700 vagas)",
-  night:false, big:true, kids:true, snow:"100% natural",
-  feat:["Fica na montanha mais alta de Hiroshima, com a melhor neve natural da região","Passe de criança (dos 4 anos ao ensino médio) por só ¥2.000","Comprando antes, o passe de 1 dia sai por ~¥4.900","Acesso final por estrada estreita e íngreme; cheque a neve na pista"],
+  short:[["3 horas (online)", 4400, 3, 5100], ["5 horas", 4900, 5, 5600], ["7 horas (online)", 5300, 7, 6000]], park:0, parkTxt:"Grátis (~1.700 vagas)",
+  night:false, big:true, kids:true, snow:"Natural",
+  feat:["Fica na montanha mais alta de Hiroshima", "Passe de criança (dos 4 anos ao ensino médio) por só ¥2.000", "Pneu comum não passa; carro 2WD com pneu de neve deve levar correntes"],
   status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://osorakan.co.jp/winter/lift-ticket/"},
- {id:"megahira", ig:"https://www.instagram.com/megahira_ski/", igl:"@megahira_ski", site:"https://www.megahira.co.jp/", lifts:5, top:1066, base:592, lv:[30,60,10], road:"https://www.roadnavi.pref.hiroshima.lg.jp/camera_detail.php?id=33", rota:"Matsue Expwy → Chūgoku Expwy até Yoshiwa IC (3 min da estação)", cam:"Rota 186, Yoshiwa", wx:"https://weathernews.jp/ski/spot/36720/", map:"女鹿平温泉めがひらスキー場", vest:"Sim, na Center House (das 7h até 1h depois do fim das pistas); armários de ¥300/¥500", name:"Megahira (Megahira Onsen)", jp:"女鹿平温泉めがひらスキー場 (廿日市市, Hiroshima)",
+ {id:"megahira", ig:"https://www.instagram.com/megahira_ski/", igl:"@megahira_ski", site:"https://www.megahira.co.jp/", lifts:5, top:1066, base:592, lv:[30,60,10], road:"https://www.roadnavi.pref.hiroshima.lg.jp/camera_detail.php?id=33", rota:"Matsue Expwy → Chūgoku Expwy até Yoshiwa IC (3 min da estação)", cam:"Rota 186, Yoshiwa", wx:"https://weathernews.jp/ski/spot/36720/", map:"女鹿平温泉めがひらスキー場", vest:"Sim, perto do estacionamento (e outro só para quem aluga roupa)", name:"Megahira (Megahira Onsen)", jp:"女鹿平温泉めがひらスキー場 (廿日市市, Hiroshima)",
   km:210, min:160, wd:6300, we:6800, hrs:9, hoursTxt:"8:00–17:00 (útil 8:30–16:30)",
-  short:[["3 horas",4900,3,5300],["4 horas",5400,4,5800],["6 horas",5900,6,6300]], park:0, parkTxt:"Grátis (~1.300 vagas)",
+  short:[["3 horas",4900,3,5300],["4 horas",5400,4,5800],["6 horas",5900,6,6300]], park:0, parkTxt:"Grátis (1.300 vagas)",
   night:true, big:false, kids:true, snow:"Artificial + natural",
-  feat:["Onsen colado na pista (Quelle Yoshiwa), perfeito para o pós-esqui","A 3 min do Yoshiwa IC, com acesso todo por autoestrada","Descida de 2.300 m do topo à base","Já foi fechada às terças em temporadas anteriores (confirme)"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27 (já inclui a entrada de ¥600)", url:"https://www.megahira.co.jp/ski/price/"},
- {id:"wakasa", ig:"https://www.instagram.com/hyounosenski_tottori/", igl:"@hyounosenski_tottori", site:"https://hyounosen-ski.jp/", lifts:5, top:1200, base:770, lv:[30,50,20], road:"https://yukinavi.net/data/105/index.html", rota:"San'in Expwy até Tottori → Rota 29 → Wakasa", cam:"Yuki-michi Navi nº 105 (Wakasa)", wx:"https://weathernews.jp/ski/spot/36805/", map:"わかさ氷ノ山スキー場", vest:null, name:"Wakasa Hyōnosen", jp:"わかさ氷ノ山スキー場 (若桜町, Tottori)",
-  km:195, min:165, wd:3500, we:4500, hrs:9, hoursTxt:"Fim de semana 8:00–17:00 · útil 9:00–16:00",
-  short:[["Manhã ou tarde (fim de semana)",3500,5]], park:600, parkTxt:"¥600 no fim de semana · grátis em dia útil",
+  feat:["A 3 min do Yoshiwa IC, com acesso todo por autoestrada", "Descida de 2.300 m", "Fecha às terças (abre em 29/12 e 23/2)", "Noturno aos sábados de 16/1 a 13/2, até 21h; o onsen da estação está fechado nesta temporada"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 18/12 (já inclui a entrada de ¥600)", url:"https://www.megahira.co.jp/ski/price/"},
+ {id:"wakasa", ig:"https://www.instagram.com/hyounosenski_tottori/", igl:"@hyounosenski_tottori", site:"https://hyounosen-ski.jp/", lifts:5, top:1200, base:770, lv:[30,50,20], road:"https://yukinavi.net/data/105/index.html", rota:"San'in Expwy até Tottori → Rota 29 → Wakasa", cam:"Yuki-michi Navi nº 105 (Wakasa)", wx:"https://weathernews.jp/ski/spot/36805/", map:"わかさ氷ノ山スキー場", vest:"Sim, com armários", name:"Wakasa Hyōnosen", jp:"わかさ氷ノ山スキー場 (若桜町, Tottori)",
+  km:195, min:165, wd:3500, we:4500, hrs:9, hoursTxt:"Bilheteria: fim de semana 8:00–17:00 · útil 9:00–16:00",
+  short:[["Manhã ou tarde (fim de semana)",3500,5]], park:800, parkTxt:"¥800 no fim de semana · grátis em dia útil (870 vagas)",
   night:false, big:false, kids:false, snow:"Natural, abundante",
-  feat:["Passe de dia útil mais barato da lista: ¥3.500, ou ¥3.000 com o LINE","Neve farta a 1.200 m, onde dá para ver árvores congeladas (juhyō)","5 pistas; costuma ser menos lotada que Hachi Kita","Entre 26/12 e 3/1 vale o preço de fim de semana todos os dias"],
+  feat:["Passe de dia útil mais barato da lista: ¥3.500, ou ¥3.000 com o LINE", "5 pistas e 5 lifts, de 770 m a 1.200 m", "Entre 26/12 e 3/1 vale o preço de fim de semana todos os dias"],
   status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://hyounosen-ski.jp/price"},
- {id:"hachikita", ig:"https://www.instagram.com/hachihachikita/", igl:"@hachihachikita", site:"https://www.hachi-hachikita.co.jp/", lifts:9, top:1221, base:560, lv:[30,40,30], road:"https://www.kkr.mlit.go.jp/toyooka/index.html", rota:"San'in Expwy até Tottori → Rota 9 (passo Gamō) → Murooka", cam:"Sem câmera específica: avisos da Rota 9", wx:"https://weathernews.jp/ski/spot/36301/", map:"ハチ北高原スキー場", vest:"Sim, ao lado do estacionamento da pista", name:"Hachi Kita Kōgen", jp:"ハチ北高原スキー場 (香美町, Hyogo)",
-  km:235, min:200, wd:5000, we:6000, hrs:8.5, hoursTxt:"8:00–16:40",
-  short:[["Tarde (a partir das 12h)",4500,4.5,5000]], park:1800, parkWd:1500, parkTxt:"¥1.500 (útil) / ¥1.800 (fim de semana); vila de pousadas a partir de ¥1.000",
+ {id:"hachikita", ig:"https://www.instagram.com/hachihachikita/", igl:"@hachihachikita", site:"https://www.hachi-hachikita.co.jp/", lifts:9, top:1221, base:560, lv:[30,40,30], road:"https://www.kkr.mlit.go.jp/toyooka/index.html", rota:"San'in Expwy até Tottori → Rota 9 (passo Gamō) → Murooka", cam:"Sem câmera específica: avisos da Rota 9", wx:"https://weathernews.jp/ski/spot/36301/", map:"ハチ北高原スキー場", vest:null, name:"Hachi Kita Kōgen", jp:"ハチ北高原スキー場 (香美町, Hyogo)",
+  km:235, min:200, wd:5000, we:6000, hrs:null, hoursTxt:"Não divulgado p/ 2026-27",
+  short:[["Tarde (a partir das 12h)",4500,4.5,5000]], park:1800, parkWd:1500, parkTxt:"Pista: ¥1.500 (útil) / ¥1.800 (fim de semana); vila de pousadas ¥1.000 / ¥1.500; ¥500 a menos à tarde",
   night:false, big:true, kids:true, snow:"Natural + artificial",
-  feat:["A maior da lista: 25 pistas com o passe compartilhado com Hachi Kōgen","Descida de 4 km do topo do monte Hachibuse","Dias promocionais a ¥3.000 para todos: 20/1, 3/2, 17/2 e 3/3","Lota muito no fim de semana; chegue antes das 9h"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://www.hachi-hachikita.co.jp/hachi/rate.html"}
+  feat:["A maior da lista: 25 pistas com o passe compartilhado com Hachi Kōgen", "Descida de 4 km", "Passe de tarde vale a partir das 12h"],
+  status:"ok", statusTxt:"Preço oficial de 2026-27", url:"https://www.hachi-hachikita.co.jp/hachikita/rate.html"}
 ];
 
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -267,13 +268,13 @@ function calc(r){
     .filter(s => !(state.day==="wd" && /fim de semana/.test(s.n)))
     .filter(s => !(state.day==="we" && /só em dias úteis/.test(s.n)));
   const cheapest = shortList.reduce((a,b)=> !a || b.p<a.p ? b : a, null);
-  return {ticket:t, park, total:t*state.ppl+park, hour:t/r.hrs, shortList, cheapest};
+  return {ticket:t, park, total:t*state.ppl+park, hour:r.hrs?t/r.hrs:null, shortList, cheapest};
 }
 
 function pass(r){
   const f=state.f;
   const c=calc(r);
-  if(f.has("freepark") && c.park>0) return false;
+  if(f.has("freepark") && c.park!==0) return false;
   if(f.has("kids") && !r.kids) return false;
   if(f.has("vest") && !r.vest) return false;
   if(f.has("big") && !r.big) return false;
@@ -283,7 +284,7 @@ function pass(r){
 
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
-  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour, top:x=>-x.r.top, lifts:x=>-x.r.lifts}[state.sort];
+  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts}[state.sort];
   list.sort((a,b)=>key(a)-key(b));
 
   const all = R.map(r=>({r,c:calc(r)}));
@@ -296,8 +297,8 @@ function render(){
         <div class="total"><b>${yen(c.ticket)}</b><small>passe de 1 dia</small></div>
       </div>
       <div class="stats">
-        <div class="stat"><small>Estacionamento</small><b>${c.park?yen(c.park):"Grátis"}</b></div>
-        <div class="stat"><small>Por hora</small><b>${yen(c.hour)}</b></div>
+        <div class="stat"><small>Estacionamento</small><b>${c.park==null?"—":c.park?yen(c.park):"Grátis"}</b></div>
+        <div class="stat"><small>Por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
         <div class="stat"><small>Lifts</small><b>🚡 ${r.lifts}</b></div>
       </div>
@@ -345,9 +346,9 @@ function render(){
     <tr><th>Estação</th><th>km</th><th>Tempo</th><th>Altitude</th><th>Inic./Interm./Avanç.</th><th>Lifts</th><th>Útil</th><th>Fim de sem.</th><th>Por hora*</th><th>Passe curto</th><th>Estac.*</th></tr>
     ${all.sort((a,b)=>a.r.min-b.r.min).map(({r,c})=>`<tr>
       <td>${r.name}</td><td class="n">${r.km}</td><td>${hm(r.min)}</td><td>${r.base}–${r.top} m</td><td>${r.lv.join(" / ")}%</td><td class="n">${r.lifts}</td>
-      <td class="n">${yen(r.wd)}</td><td class="n">${yen(r.we)}</td><td class="n">${yen(c.hour)}</td>
+      <td class="n">${yen(r.wd)}</td><td class="n">${yen(r.we)}</td><td class="n">${c.hour==null?"—":yen(c.hour)}</td>
       <td>${c.cheapest?`${c.cheapest.n} ${yen(c.cheapest.p)}`:"—"}</td>
-      <td class="n">${c.park?yen(c.park):"grátis"}</td></tr>`).join("")}
+      <td class="n">${c.park==null?"—":c.park?yen(c.park):"grátis"}</td></tr>`).join("")}
     <tr><td colspan="11" style="color:var(--muted);font-size:.75rem;white-space:normal">* Conforme o dia escolhido acima (1 adulto).</td></tr>`;
 }
 
