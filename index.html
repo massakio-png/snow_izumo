@@ -419,9 +419,13 @@ function render(){
     <tr><td colspan="12" style="color:var(--muted);font-size:.75rem;white-space:normal">* Conforme o dia escolhido acima (1 adulto).</td></tr>`;
 }
 
-// Padrão: fim de semana se hoje (horário do Japão) for sábado ou domingo
-{ const wdJP = new Date(Date.now()+9*3600e3).getUTCDay();
-  state.day = (wdJP===0||wdJP===6) ? "we" : "wd";
+// Padrão: fim de semana se hoje (horário do Japão) for sábado, domingo, feriado ou fim de ano
+{ const nowJP = new Date(Date.now()+9*3600e3), wdJP = nowJP.getUTCDay();
+  const ymd = nowJP.toISOString().slice(0,10), md = ymd.slice(5);
+  // Feriados nacionais da temporada e fim de ano (29/12 a 3/1)
+  const FERIADOS = ["2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-22"];
+  const fimDeAno = md >= "12-29" || md <= "01-03";
+  state.day = (wdJP===0||wdJP===6||FERIADOS.includes(ymd)||fimDeAno) ? "we" : "wd";
   document.querySelectorAll("#day button").forEach(x=>x.classList.toggle("on", x.dataset.v===state.day)); }
 document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#day button").forEach(x=>x.classList.remove("on"));
