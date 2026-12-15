@@ -1,0 +1,69 @@
+"""Atualiza snow.json com a neve acumulada (cm) de cada estação.
+
+Fontes:
+- Weathernews (skiobslist.json) para 9 estações.
+- Site oficial da Utopia Saioto (bloco "ゲレンデNOW!").
+"""
+import json, re, urllib.request, datetime, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "snow.json"
+UA = {"User-Agent": "Mozilla/5.0 (snow_izumo bot; +https://github.com/massakio-png/snow_izumo)"}
+
+WN = {  # id da página -> id do Weathernews
+    "kotobiki": "36804", "daisen": "36904", "masumizu": "36907", "kenmin": "36713",
+    "mizuho": "36801", "osorakan": "36706", "megahira": "36720", "wakasa": "36805",
+    "hachikita": "36301",
+}
+
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+def fmt(ts):  # 20261214 -> 2026-12-14
+    s = str(ts)
+    return f"{s[:4]}-{s[4:6]}-{s[6:8]}"
+
+def main():
+    old = {}
+    if OUT.exists():
+        try:
+            old = json.loads(OUT.read_text("utf-8")).get("spots", {})
+        except Exception:
+            old = {}
+    spots = {}
+
+    try:
+        data = json.loads(get("https://site.weathernews.jp/site/ski/json/skiobslist.json"))
+        days = data["ts"]
+        for key, wid in WN.items():
+            vals = data["snow_depth"].get(wid, [])
+            cm, date = None, None
+            for v, d in zip(reversed(vals), reversed(days)):
+                if isinstance(v, (int, float)) and v != 999:
+                    cm, date = int(v), fmt(d)
+                    break
+            spots[key] = {"cm": cm, "date": date, "src": "Weathernews"}
+    except Exception as e:
+        print("Weathernews falhou:", e)
+        for key in WN:
+            spots[key] = old.get(key, {"cm": None, "date": None, "src": "Weathernews"})
+
+    try:
+        html = get("https://www.saioto.co.jp/")
+        m = re.search(r"<dt>積雪</dt>\s*<dd>\s*(\d+)\s*cm", html)
+        t = re.search(r'<time datetime="(\d{4})\.(\d{1,2})\.(\d{1,2})', html)
+        date = f"{t.group(1)}-{int(t.group(2)):02d}-{int(t.group(3)):02d}" if t else None
+        spots["saioto"] = {"cm": int(m.group(1)) if m else None, "date": date if m else None, "src": "site oficial"}
+    except Exception as e:
+        print("Saioto falhou:", e)
+        spots["saioto"] = old.get("saioto", {"cm": None, "date": None, "src": "site oficial"})
+
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    print(json.dumps(out, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()

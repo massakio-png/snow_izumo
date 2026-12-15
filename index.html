@@ -52,8 +52,14 @@
   .total{text-align:right}
   .total b{font-size:1.35rem;display:block}
   .total small{color:var(--muted);font-size:.75rem}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .stat.hrs{grid-column:span 2}
+  .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+  .stats>.stat{grid-column:span 3}
+  .stats>.stat.park{grid-column:span 4}
+  .stats>.stat.trip{grid-column:span 3}
+  .stats>.stat.lift{grid-column:span 2}
+  .stats>.stat.hrs{grid-column:span 7}
+  .stats>.stat.snow{grid-column:span 5}
+  .stat.snow em{display:block;font-style:normal;font-size:.72rem;color:var(--muted);margin-top:2px}
   .stat.hrs em{font-style:normal;font-size:.78rem;color:var(--muted);margin-left:4px}
   @media (max-width:420px){ .stat b{font-size:.9rem} .stat small{font-size:.68rem} }
   .stat{background:var(--chip);border-radius:10px;padding:8px}
@@ -189,6 +195,7 @@
     <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
     <li><b>Distância e tempo</b> são calculados a partir da estação JR Izumo-shi (estação de trem de Izumo). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
+    <li><b>Neve</b>: neve acumulada em cm e o dia da medição, atualizada automaticamente 2 vezes por dia (Weathernews; Saioto pelo site oficial). "Sem medição" aparece antes da abertura ou quando a estação não informa.</li>
     <li><b>Snow park</b>: área com kickers, rails ou boxes confirmada para 2026-27 (site oficial ou Weathernews). Em Megahira a park não é fixa e depende da quantidade de neve.</li>
     <li><b>Vestiário</b>: o filtro mostra só as estações em que um vestiário foi confirmado em alguma fonte. "Não confirmado" quer dizer que nada foi encontrado, não que a estação não tenha.</li>
     <li><b>Tempo e neve</b> abre a página da estação na Weathernews ou na tenki.jp (em japonês), com previsão do tempo e neve acumulada atualizadas diariamente.</li>
@@ -224,13 +231,13 @@ const R = [
   night:false, big:false, kids:true, snow:"100% natural",
   feat:["Estação pública e simples, com 4 pistas no meio da floresta","Neve 100% natural: excelente quando neva bem, fraca em inverno seco","Pagamento só em dinheiro","Estrada de montanha (R314) que exige cuidado com neve"],
   status:"ok", statusTxt:"Preço oficial de 2026-27 · só dinheiro", url:"https://hiroshima-kenmori.com/archives/2253"},
- {id:"mizuho", kidsTxt:"Kids Park Wanpaku no Mori e Kids Space Neo (preço não divulgado)", spTxt:"1.000 m, com zona iniciante e zona intermediária/avançada", food:"Cafeteria Beach, Chestnut Café e Deli Lunch Market", sp:true, ig:"https://www.instagram.com/mizuho_highland/", igl:"@mizuho_highland", site:"https://mizuhohighland.com/", lifts:3, top:1212, base:491, lv:[30,50,20], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"Matsue Expwy → Chūgoku Expwy → Hamada Expwy até Mizuho IC", cam:"Ichigi (vila da estação), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/35/18024/", map:"瑞穂ハイランド", vest:"Sim, na Highland Side", name:"Mizuho Highland", jp:"瑞穂ハイランド (邑南町, Shimane)",
+ {id:"mizuho", kidsTxt:"Kids Park Wanpaku no Mori e Kids Space Neo (preço não divulgado)", spTxt:"1.000 m, com zona iniciante e zona intermediária/avançada", food:"Cafeteria Beach, Chestnut Café e Deli Lunch Market", sp:true, ig:"https://www.instagram.com/mizuho_highland/", igl:"@mizuho_highland", site:"https://mizuhohighland.com/", lifts:3, top:1212, base:491, lv:[30,50,20], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"Matsue Expwy → Chūgoku Expwy → Hamada Expwy até Mizuho IC", cam:"Ichigi (vila da estação), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://weathernews.jp/ski/spot/36801/", map:"瑞穂ハイランド", vest:"Sim, na Highland Side", name:"Mizuho Highland", jp:"瑞穂ハイランド (邑南町, Shimane)",
   km:120, min:120, wd:5600, we:6800, hw:["8:30", "16:00"], he:["8:30", "16:30"], hNote:"horário de 2025-26",
   short:[["3 horas",3900,3,4600],["5 horas",5400,5,6600]], park:1000, parkTxt:"¥1.000/dia",
   night:false, big:true, kids:true, snow:"Natural + artificial",
   feat:["Maior estação de Shimane, com gôndola saindo direto do estacionamento", "Descida de 3.600 m e 721 m de desnível", "Snow park de 1.000 m; a 5 min do Mizuho IC", "Registrando no LINE oficial, o passe de 1 dia sai ¥500 mais barato"],
   status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 24/12", url:"https://mizuhohighland.com/price/"},
- {id:"saioto", kidsTxt:"Kids Kingdom com trenós (fim de semana): adulto ¥500, criança ¥1.000", spTxt:"SAIOTO SNOW PARK e Debut Park (para iniciantes)", food:"Katsu curry, o prato mais pedido do Restaurante Maple", sp:true, ig:"https://www.instagram.com/utopiasaioto/", igl:"@utopiasaioto", site:"https://www.saioto.co.jp/", lifts:6, top:1150, base:736, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://tenki.jp/season/ski/7/37/18025/", map:"ユートピアサイオト", vest:"Sim, masculino com armários e feminino (powder room) com secador", name:"Utopia Saioto", jp:"ユートピアサイオト (北広島町, Hiroshima)",
+ {id:"saioto", kidsTxt:"Kids Kingdom com trenós (fim de semana): adulto ¥500, criança ¥1.000", spTxt:"SAIOTO SNOW PARK e Debut Park (para iniciantes)", food:"Katsu curry, o prato mais pedido do Restaurante Maple", sp:true, ig:"https://www.instagram.com/utopiasaioto/", igl:"@utopiasaioto", site:"https://www.saioto.co.jp/", lifts:6, top:1150, base:736, lv:[30,40,30], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 → estrada provincial 11", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://www.saioto.co.jp/information/", map:"ユートピアサイオト", vest:"Sim, masculino com armários e feminino (powder room) com secador", name:"Utopia Saioto", jp:"ユートピアサイオト (北広島町, Hiroshima)",
   km:160, min:160, wd:4800, we:4800, hw:["8:30", "17:00"], he:["8:00", "17:00"], hNote:null,
   short:[["4 horas",4000,4],["7 horas",4500,7]], park:1000, parkTxt:"~¥1.000 (grátis em alguns dias)",
   night:false, big:false, kids:true, snow:"Artificial + natural",
@@ -264,6 +271,7 @@ const R = [
 
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
+let SNOW = null;
 let state = {day:"we", ppl:1, sort:"ticket", f:new Set(), pref:""};
 
 const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
@@ -313,11 +321,12 @@ function render(){
         <div class="total"><b>${yen(c.ticket)}</b><small>passe de 1 dia</small></div>
       </div>
       <div class="stats">
-        <div class="stat"><small>Estacionamento</small><b>${c.park==null?"—":c.park?yen(c.park):"Grátis"}</b></div>
+        <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":c.park?yen(c.park):"Grátis"}</b></div>
         <div class="stat"><small>Por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
+        <div class="stat lift"><small>Lifts</small><b>🚡 ${r.lifts}</b></div>
         ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário (${state.day==="we"?"fim de semana":"dia útil"})</small><b>${p?`🕗 ${String(c.hrs).replace(".",",")} h`:"—"}</b>${p?`<em>(${p[0]}–${p[1]})</em>`:""}</div>`;})()}
-        <div class="stat"><small>Lifts</small><b>🚡 ${r.lifts}</b></div>
+        ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
       </div>
       <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
         <div class="altlbl"><span>⛰️ Altitude</span><b>${r.base} m → ${r.top} m</b><span class="dif">desnível ${r.top-r.base} m</span></div>
@@ -381,6 +390,13 @@ document.getElementById("pref").onchange=e=>{state.pref=e.target.value; render()
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
   i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
 render();
+(async()=>{
+  for(const u of ["snow.json","https://massakio-png.github.io/snow_izumo/snow.json"]){
+    try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ SNOW=await r.json(); break; } }catch(e){}
+  }
+  if(!SNOW) SNOW={spots:{}};
+  render();
+})();
 </script>
 </body>
 </html>
