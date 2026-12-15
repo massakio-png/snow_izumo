@@ -32,7 +32,9 @@
     background:var(--card);color:var(--ink)}
   input[type=number]{width:70px}
   .filters{display:flex;flex-wrap:wrap;gap:6px}
-  .filters label{background:var(--chip);border-radius:999px;padding:6px 11px;font-size:.85rem;color:var(--ink);cursor:pointer;user-select:none}
+  .filters label{background:var(--goodbg);border-radius:999px;padding:6px 11px;font-size:.85rem;color:var(--good);font-weight:500;cursor:pointer;user-select:none}
+  .filters input{accent-color:var(--good)}
+  .filters label:has(input:checked){outline:2px solid var(--good)}
   .filters input{margin:0 5px 0 0;vertical-align:-1px}
 
   .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
@@ -165,7 +167,7 @@
     </div>
     <div class="ctl">Filtros
       <div class="filters">
-        <label><input type="checkbox" data-f="freepark">Estacionamento grátis</label>
+        <label><input type="checkbox" data-f="freepark">Estac. grátis</label>
         <label><input type="checkbox" data-f="kids">Área infantil</label>
         <label><input type="checkbox" data-f="vest">Vestiário</label>
         <label><input type="checkbox" data-f="big">Estação grande</label>
