@@ -148,8 +148,8 @@
   <div class="controls">
     <div class="ctl">Dia
       <div class="seg" id="day">
-        <button data-v="we" class="on">Fim de semana</button>
-        <button data-v="wd">Dia útil</button>
+        <button data-v="wd" class="on">Dia útil</button>
+        <button data-v="we">Fim de semana</button>
       </div>
     </div>
     <div class="ctl">Ordenar por
@@ -289,7 +289,7 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
-let state = {day:"we", ppl:1, sort:"snow", f:new Set(), pref:""};
+let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), pref:""};
 
 const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
 const span = p => p ? (toMin(p[1])-toMin(p[0]))/60 : null;
