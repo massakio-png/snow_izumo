@@ -11,7 +11,7 @@ OUT = ROOT / "snow.json"
 UA = {"User-Agent": "Mozilla/5.0 (snow_izumo bot; +https://github.com/massakio-png/snow_izumo)"}
 
 WN = {  # id da página -> id do Weathernews
-    "kotobiki": "36804", "daisen": "36904", "masumizu": "36907", "kenmin": "36713",
+    "kotobiki": "36804", "daisen": "36904", "masumizu": "36907",
     "mizuho": "36801", "osorakan": "36706", "megahira": "36720", "wakasa": "36805",
     "hachikita": "36301", "yawata": "36712",
 }
