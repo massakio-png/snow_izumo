@@ -50,6 +50,22 @@ def main():
         for key in WN:
             spots[key] = old.get(key, {"cm": None, "date": None, "src": "Weathernews"})
 
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    for key, wid in WN.items():
+        try:
+            f = json.loads(get(f"https://site.weathernews.jp/site/ski/json/fcst_v1/fcst{wid}.json"))
+            fc = []
+            for d in f.get("mrf", []):
+                day = d["ts"][:10]
+                if day < today:
+                    continue
+                fc.append({"d": day, "wx": d.get("WX"), "max": d.get("MAXT"), "min": d.get("MINT"),
+                           "pop": d.get("POP"), "g": d.get("grade")})
+            spots.setdefault(key, {})["fc"] = fc[:10]
+        except Exception as e:
+            print("Previsão falhou:", key, e)
+            spots.setdefault(key, {})["fc"] = old.get(key, {}).get("fc", [])
+
     try:
         html = get("https://www.saioto.co.jp/")
         m = re.search(r"<dt>積雪</dt>\s*<dd>\s*(\d+)\s*cm", html)
