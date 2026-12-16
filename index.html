@@ -61,9 +61,11 @@
   .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
   .stats>.stat{grid-column:span 6}
   .stat.hrs .sep{margin:0 8px;color:var(--muted)}
-  .stats>.stat.hrs{grid-column:span 12;order:4}
-  .stats>.stat.trip{grid-column:span 6;order:5}
-  .stats>.stat.snow{grid-column:span 6;order:6}
+  .stats>.stat.park{order:1}
+  .stats>.stat.trip{grid-column:span 6;order:2}
+  .stats>.stat.hrs{grid-column:span 12;order:3}
+  .stats>.stat.hour{order:4}
+  .stats>.stat.snow{grid-column:span 6;order:5}
   .stat b{white-space:nowrap}
   .stat.snow em{display:block;font-style:normal;font-size:.72rem;color:var(--muted);margin-top:2px}
   .stat.hrs em{font-style:normal;font-size:.78rem;color:var(--muted);margin-left:4px}
@@ -448,7 +450,7 @@ function render(){
       </div>
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
-        <div class="stat"><small>Passe por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
+        <div class="stat hour"><small>Passe por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
         ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
         ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
