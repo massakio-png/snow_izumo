@@ -114,6 +114,9 @@
   details.hosp[open]>summary{margin-bottom:6px}
   details.hosp:not([open])>summary small{display:none}
   details.hosp:not([open]){padding:6px 10px}
+  details.more{font-size:.88rem}
+  details.more>summary{font-size:.82rem}
+  details.more .rows,details.more .tags{margin-bottom:8px}
   .hosp .hh small{font-weight:400;color:var(--muted)}
   .hosp .hi{padding:4px 0;border-top:1px dashed var(--line)}
   .hosp .hi .l1{display:flex;justify-content:space-between;gap:8px}
@@ -467,6 +470,7 @@ function render(){
         </div>
         <div class="lvleg"><span><i class="b"></i>Iniciante</span><span><i class="i"></i>Intermediário</span><span><i class="a"></i>Avançado</span></div>
       </div>
+      <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
       <div class="rows">
         <div><span>Dia útil / fim de semana</span><span>${yen(r.wd)} / ${yen(r.we)}</span></div>
         ${c.shortList.map(s=>`<div><span>${s.n}</span><span>${yen(s.p)}</span></div>`).join("")}
@@ -488,6 +492,7 @@ function render(){
         ${r.ic?'<span class="tag g">Ice crusher</span>':''}
       </div>
       <ul class="feat">${r.feat.map(f=>`<li>${f}</li>`).join("")}</ul>
+      </details>
       ${r.school?schoolBlock(r):""}
       ${r.rent?rentBlock(r):""}
       ${r.eat?eatBlock(r):""}
