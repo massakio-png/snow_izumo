@@ -447,7 +447,7 @@ function render(){
       </div>
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
-        <div class="stat"><small>Por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
+        <div class="stat"><small>Passe por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
         <div class="stat lift"><small>Lifts</small><b>🚡 ${r.lifts}</b></div>
         ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário (${state.day==="we"?"fim de semana":"dia útil"})</small><b>${p?`🕗 ${String(c.hrs).replace(".",",")} h`:"—"}</b>${p?`<em>(${p[0]}–${p[1]})</em>`:""}</div>`;})()}
