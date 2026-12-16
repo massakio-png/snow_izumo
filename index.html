@@ -32,13 +32,13 @@
     background:var(--card);color:var(--ink)}
   input[type=number]{width:70px}
   .filters{display:flex;flex-wrap:wrap;gap:6px}
-  .filters label{background:var(--goodbg);border-radius:999px;padding:3px 8px;font-size:.75rem;color:var(--good);cursor:pointer;user-select:none;display:inline-flex;align-items:center}
+  .filters label{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:.9rem;color:var(--ink);cursor:pointer;user-select:none;display:inline-flex;align-items:center}
   .filters input{accent-color:var(--good)}
-  .filters label:has(input:checked){outline:2px solid var(--good)}
-  .filters input{margin:0 4px 0 0;width:12px;height:12px}
+  .filters label:has(input:checked){background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}
+  .filters input{margin:0 6px 0 0;width:16px;height:16px}
   .filters label{position:relative}
   .filters label::after{content:"";position:absolute;inset:-5px -3px}
-  .filters{row-gap:10px}
+  .filters{row-gap:8px}
 
   .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
   .best div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
