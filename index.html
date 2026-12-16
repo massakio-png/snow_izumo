@@ -320,7 +320,7 @@ const R = [
   short:[["3 horas",3900,3,4600],["5 horas",5400,5,6600]], park:1000, parkTxt:"¥1.000/dia",
   night:false, big:true, kids:true, sg:true, ic:false, art:"Snow gun",
   feat:["Maior estação de Shimane, com gôndola saindo direto do estacionamento", "Descida de 3.600 m e 721 m de desnível", "Snow park de 1.000 m; a 5 min do Mizuho IC", "Registrando no LINE oficial, o passe de 1 dia sai ¥500 mais barato"],
-  status:"ok", statusTxt:"Preço oficial de 2026-27 · abre em 24/12", url:"https://mizuhohighland.com/price/"},
+  status:"ok", statusTxt:"Preço oficial de 2026-27 · abertura de 24/12 adiada (aviso de 16/12)", url:"https://mizuhohighland.com/price/"},
  {id:"yawata", school:[{n:"Snow School Yawata 191",u:"https://yawata191.com/school2/",p:"Aula avulsa meio dia: ¥4.000 (snowboard a partir do 3º ano). Particular 1 h: ¥8.000 (com reserva).",tel:"090-2804-0191",tt:"8:00–17:00",ok:true}], rent:[{n:"Rental Ski K2 Geihoku",q:"レンタルスキーK2 芸北店",r:4.8,c:5,t:"16 min · 12,3 km"},{n:"Rental Ski K2 Geihoku (loja 2)",q:"レンタルスキーＫ２芸北２号店",r:4.4,c:16,t:"19 min · 16,6 km"}], eat:[{n:"Marushō",q:"まるしょう 安芸太田町",r:4.6,c:141,k:"okonomiyaki",p:"¥1,000–2,000",t:"13 min · 11,8 km"},{n:"Farm Nora",q:"ファーム・ノラ 北広島町",r:4.3,c:72,k:null,p:null,t:"2 min · 1,1 km"},{n:"Kario Chaya",q:"かりお茶屋 北広島町",r:4.1,c:130,k:null,p:null,t:"7 min · 4,2 km"}], hospEco:[{n:"Ikoi no Mura Hiroshima",q:"いこいの村ひろしま",r:3.7,c:273,p:"¥6,700–13,500",t:"13 min · 9,9 km"},{n:"Minshuku Kamioka",q:"民宿かみおか 北広島町",r:4.2,c:30,p:"¥10,800–11,300",t:"22 min · 17,4 km"}], hosp:[{n:"Cottage Leon",q:"コテージ・レオン 北広島町",r:4.8,c:25,p:null,t:"18 min · 14,7 km"},{n:"Glamping Wooods Geihoku (onsen)",q:"温泉グランピングWooods芸北",r:4.6,c:88,p:"≈ ¥19,600",t:"25 min · 18,9 km"},{n:"Minshuku Alpen-ya",q:"民宿 あるぺん屋 八幡高原酒造",r:4.3,c:23,p:null,t:"3 min · 2,1 km"}], gr:4.0, gn:395, nc:7, tl:5650, tlp:false, kidsTxt:"Kids Snow Land (preço não divulgado)", spTxt:"Snow park AIR JAM Hiroshima (detalhes no Instagram @airjamhiroshima)", food:"Restaurante Forest (cardápio variado) e Pine, de noodles (só fim de semana)", sp:true, ig:"https://www.instagram.com/yawa.ta191resort/", igl:"@yawa.ta191resort", site:"https://yawata191.com/", lifts:4, top:960, base:770, lv:[40,40,20], road:"https://info.pref.shimane.jp/RoadShimane/CameraImageList.aspx?areaID=3&openExternalBrowser=3", rota:"San'in Expwy até Hamada → Rota 186 até Yawata", cam:"Rota 186, Ōsayama (divisa Shimane–Hiroshima), na lista de câmeras de Hamada/Ōda/Ōchi", wx:"https://weathernews.jp/ski/spot/36712/", map:"やわたハイランド191リゾート 北広島町", vest:null, name:"Yawata Highland 191", jp:"やわたハイランド191リゾート (北広島町, Hiroshima)",
   km:130, min:137, wd:5000, we:5000, hw:["8:00", "17:00"], he:["7:30", "17:00"], hNote:"dia útil em dezembro até 16:45",
   short:[["Tarde (a partir das 12:30)",4000,4.5]], park:1000, parkTxt:"¥1.000 (útil e fim de semana)",
@@ -575,8 +575,10 @@ const OPEN = (()=>{
   const vago = t=>{ if(!t) return null; const x=t.match(/(\d+)月(上旬|中旬|下旬)/); if(!x) return null;
     const mes=["","jan.","fev.","mar.","abr.","mai.","jun.","jul.","ago.","set.","out.","nov.","dez."][+x[1]];
     return {"上旬":"início de ","中旬":"meados de ","下旬":"fim de "}[x[2]]+mes; };
+  const ADIA = {mizuho:"abertura de 24/12 adiada · nova data a anunciar"};
   function status(r){
     const se = (typeof SNOW!=="undefined" && SNOW && SNOW.spots[r.id] && SNOW.spots[r.id].season) || {};
+    if(ADIA[r.id] && (!se.st || se.st==="オープン前")) return {cls:"pre", html:`⏳ Temporada: ${ADIA[r.id]}`};
     const today = day(0), op = se.open || OP[r.id];
     const pre = se.st==="オープン前" ? !(op && today.ymd>=op) : (!se.st && (!op || today.ymd<op));
     if(pre){
