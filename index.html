@@ -451,7 +451,7 @@ function render(){
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
         <div class="stat lift"><small>Lifts</small><b>🚡 ${r.lifts}</b></div>
         ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário (${state.day==="we"?"fim de semana":"dia útil"})</small><b>${p?`🕗 ${String(c.hrs).replace(".",",")} h`:"—"}</b>${p?`<em>(${p[0]}–${p[1]})</em>`:""}</div>`;})()}
-        ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
+        ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
       </div>
       ${fcBlock(r)}
       <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
