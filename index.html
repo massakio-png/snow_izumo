@@ -450,7 +450,7 @@ function render(){
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         <div class="stat"><small>Passe por hora</small><b>${c.hour==null?"—":yen(c.hour)}</b></div>
         <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
-        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Lifts · horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
+        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
         ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
       </div>
       ${fcBlock(r)}
