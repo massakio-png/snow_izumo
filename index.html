@@ -471,10 +471,6 @@ function render(){
         <div><span>Snow park</span><span>${r.spTxt ?? (r.sp?"Sim":"Não tem")}</span></div>
         <div><span>O que comer</span><span>${r.food ?? "Não divulgado"}</span></div>
       </div>
-      ${r.school?schoolBlock(r):""}
-      ${r.rent?rentBlock(r):""}
-      ${r.eat?eatBlock(r):""}
-      ${r.hosp?hospBlock(r):""}
       <div class="tags">
         ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
         ${r.big?'<span class="tag g">Estação grande</span>':''}
@@ -485,6 +481,10 @@ function render(){
         ${r.ic?'<span class="tag g">Ice crusher</span>':''}
       </div>
       <ul class="feat">${r.feat.map(f=>`<li>${f}</li>`).join("")}</ul>
+      ${r.school?schoolBlock(r):""}
+      ${r.rent?rentBlock(r):""}
+      ${r.eat?eatBlock(r):""}
+      ${r.hosp?hospBlock(r):""}
       <div class="links">
         <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
         <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Estrada ao vivo</a>
