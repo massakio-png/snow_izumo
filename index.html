@@ -470,6 +470,15 @@ function render(){
         </div>
         <div class="lvleg"><span><i class="b"></i>Iniciante</span><span><i class="i"></i>Intermediário</span><span><i class="a"></i>Avançado</span></div>
       </div>
+      <div class="tags">
+        ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
+        ${r.big?'<span class="tag g">Estação grande</span>':''}
+        ${r.kids?'<span class="tag g">Área infantil</span>':''}
+        ${r.sp?'<span class="tag g">Snow park</span>':''}
+        ${r.vest?'<span class="tag g">Vestiário</span>':''}
+        ${r.sg?'<span class="tag g">Snow gun</span>':''}
+        ${r.ic?'<span class="tag g">Ice crusher</span>':''}
+      </div>
       <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
       <div class="rows">
         <div><span>Dia útil / fim de semana</span><span>${yen(r.wd)} / ${yen(r.we)}</span></div>
@@ -482,15 +491,7 @@ function render(){
         <div><span>Snow park</span><span>${r.spTxt ?? (r.sp?"Sim":"Não tem")}</span></div>
         <div><span>O que comer</span><span>${r.food ?? "Não divulgado"}</span></div>
       </div>
-      <div class="tags">
-        ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
-        ${r.big?'<span class="tag g">Estação grande</span>':''}
-        ${r.kids?'<span class="tag g">Área infantil</span>':''}
-        ${r.sp?'<span class="tag g">Snow park</span>':''}
-        ${r.vest?'<span class="tag g">Vestiário</span>':''}
-        ${r.sg?'<span class="tag g">Snow gun</span>':''}
-        ${r.ic?'<span class="tag g">Ice crusher</span>':''}
-      </div>
+
       <ul class="feat">${r.feat.map(f=>`<li>${f}</li>`).join("")}</ul>
       </details>
       ${r.school?schoolBlock(r):""}
