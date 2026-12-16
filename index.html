@@ -59,12 +59,11 @@
   .total b{font-size:1.35rem;display:block}
   .total small{color:var(--muted);font-size:.75rem}
   .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
-  .stats>.stat{grid-column:span 3}
-  .stats>.stat.park{grid-column:span 4}
-  .stats>.stat.trip{grid-column:span 3}
-  .stats>.stat.lift{grid-column:span 2}
-  .stats>.stat.hrs{grid-column:span 7}
-  .stats>.stat.snow{grid-column:span 5}
+  .stats>.stat{grid-column:span 4}
+  .stats>.stat.trip{grid-column:span 6;order:4}
+  .stats>.stat.snow{grid-column:span 6;order:5}
+  .stats>.stat.hrs{grid-column:span 12;order:6}
+  .stat b{white-space:nowrap}
   .stat.snow em{display:block;font-style:normal;font-size:.72rem;color:var(--muted);margin-top:2px}
   .stat.hrs em{font-style:normal;font-size:.78rem;color:var(--muted);margin-left:4px}
   @media (max-width:420px){ .stat b{font-size:.9rem} .stat small{font-size:.68rem} }
