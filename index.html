@@ -107,6 +107,13 @@
   .gr .gn{font-size:.75rem}
   .hosp{margin-top:10px;font-size:.82rem;background:var(--chip, #eef2f7);border-radius:10px;padding:8px 10px}
   .hosp .hh{font-weight:700;margin-bottom:4px}
+  details.hosp>summary{list-style:none;cursor:pointer;margin:0;padding:4px 22px 4px 0;position:relative;user-select:none}
+  details.hosp>summary::-webkit-details-marker{display:none}
+  details.hosp>summary::after{content:"";position:absolute;right:4px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+  details.hosp[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+  details.hosp[open]>summary{margin-bottom:6px}
+  details.hosp:not([open])>summary small{display:none}
+  details.hosp:not([open]){padding:6px 10px}
   .hosp .hh small{font-weight:400;color:var(--muted)}
   .hosp .hi{padding:4px 0;border-top:1px dashed var(--line)}
   .hosp .hi .l1{display:flex;justify-content:space-between;gap:8px}
@@ -406,27 +413,27 @@ function render(){
   function hospBlock(r){
     const all=[...r.hosp,...(r.hospEco||[])], min=Math.min(...all.map(h=>priceNum(h.p)));
     const it=h=>hostItem(h, priceNum(h.p)===min && min<Infinity);
-    let o=`<div class="hosp"><div class="hh">🏨 Onde ficar</div><div class="hs">⭐ Mais bem avaliadas no Google</div>${r.hosp.map(it).join("")}`;
+    let o=`<details class="hosp"><summary class="hh">🏨 Onde ficar</summary><div class="hs">⭐ Mais bem avaliadas no Google</div>${r.hosp.map(it).join("")}`;
     if(r.hospEco) o+=`<div class="hs">💰 Mais em conta</div>${r.hospEco.map(it).join("")}`;
     if(r.hospAlt){const A=r.hospAlt, all2=[...A.l,...(A.eco||[])], m2=Math.min(...all2.map(h=>priceNum(h.p)));
       const it2=h=>hostItem(h, priceNum(h.p)===m2);
       o+=`<div class="hh alt">🏙️ ${A.t}</div><div class="hs">⭐ Mais bem avaliados</div>${A.l.map(it2).join("")}`;
       if(A.eco) o+=`<div class="hs">💰 Mais em conta</div>${A.eco.map(it2).join("")}`;}
-    return o+`</div>`;
+    return o+`</details>`;
   }
   function eatBlock(r){
     const it=h=>`<div class="hi"><div class="l1"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.q)}" target="_blank" rel="noopener">${h.n}</a><span><b>★ ${h.r.toFixed(1).replace(".",",")}</b> <em>(${h.c})</em></span></div><div class="l2">${h.k?h.k+" · ":""}💴 ${h.p?h.p+" por pessoa":"preço: consultar"}</div><div class="l2">🚗 ${h.t}${/min/.test(h.t)?" até a pista":""}</div></div>`;
-    return `<div class="hosp"><div class="hh">🍽️ Onde comer <small>· mais bem avaliados no Google</small></div>${r.eat.map(it).join("")}</div>`;
+    return `<details class="hosp"><summary class="hh">🍽️ Onde comer <small>· mais bem avaliados no Google</small></summary>${r.eat.map(it).join("")}</details>`;
   }
   function schoolBlock(r){
     const it=h=>`<div class="hi"><div class="l1"><a href="${h.u}" target="_blank" rel="noopener">${h.n}</a>${h.ok?'<span class="cheap">2026-27 ✔</span>':''}</div><div class="l2">💴 ${h.p}</div><div class="l2">📞 Reservas: <a class="tel" href="tel:${h.tel.replace(/-/g,"")}">${h.tel}</a>${h.tt?" ("+h.tt+")":""}${h.x?" · "+h.x:""}</div></div>`;
     const body=r.school.length?r.school.map(it).join(""):`<div class="hi"><div class="l2">O site oficial não anuncia escola nesta estação.</div></div>`;
-    return `<div class="hosp"><div class="hh">🎓 Escola de snowboard <small>· aulas na estação (em japonês)</small></div>${body}</div>`;
+    return `<details class="hosp"><summary class="hh">🎓 Escola de snowboard <small>· aulas na estação (em japonês)</small></summary>${body}</details>`;
   }
   function rentBlock(r){
     const it=h=>`<div class="hi"><div class="l1"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.q)}" target="_blank" rel="noopener">${h.n}</a><span><b>★ ${h.r.toFixed(1).replace(".",",")}</b> <em>(${h.c})</em></span></div><div class="l2">🚗 ${h.t} até a pista</div></div>`;
     const body=r.rent.length?r.rent.map(it).join(""):`<div class="hi"><div class="l2">Nenhuma loja de aluguel avaliada no Google por perto: alugue na própria estação.</div></div>`;
-    return `<div class="hosp"><div class="hh">🏂 Onde alugar <small>· lojas mais bem avaliadas no Google</small></div>${body}</div>`;
+    return `<details class="hosp"><summary class="hh">🏂 Onde alugar <small>· lojas mais bem avaliadas no Google</small></summary>${body}</details>`;
   }
   function stars(g){const f=Math.round(g);return "★".repeat(f)+"☆".repeat(5-f)}
   document.getElementById("grid").innerHTML = list.length ? list.map(({r,c},i)=>`
