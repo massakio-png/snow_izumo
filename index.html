@@ -575,7 +575,11 @@ const OPEN = (()=>{
   const vago = t=>{ if(!t) return null; const x=t.match(/(\d+)月(上旬|中旬|下旬)/); if(!x) return null;
     const mes=["","jan.","fev.","mar.","abr.","mai.","jun.","jul.","ago.","set.","out.","nov.","dez."][+x[1]];
     return {"上旬":"início de ","中旬":"meados de ","下旬":"fim de "}[x[2]]+mes; };
-  const ADIA = {mizuho:"abertura de 24/12 adiada · nova data a anunciar"};
+  const ADIA = {
+    mizuho:"abertura de 24/12 adiada · nova data a anunciar",
+    daisen:"abertura de 18/12 adiada por falta de neve · nova data a anunciar",
+    hachikita:"abertura de 19/12 adiada por falta de neve · nova data a anunciar",
+    wakasa:"festa de abertura em 19/12; lifts só com 50 cm de neve ou mais"};
   function status(r){
     const se = (typeof SNOW!=="undefined" && SNOW && SNOW.spots[r.id] && SNOW.spots[r.id].season) || {};
     if(ADIA[r.id] && (!se.st || se.st==="オープン前")) return {cls:"pre", html:`⏳ Temporada: ${ADIA[r.id]}`};
