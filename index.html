@@ -58,6 +58,8 @@
   .total{text-align:right}
   .total b{font-size:1.35rem;display:block}
   .total small{color:var(--muted);font-size:.75rem}
+  .total s.p0{display:block;font-size:.72rem;color:var(--muted)}
+  .total small.promo{display:block;font-size:.7rem;color:#c92a2a;font-weight:700;white-space:nowrap}
   .total small.ph{display:block;font-size:.72rem;opacity:.85;margin-top:1px}
   .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
   .stats>.stat{grid-column:span 6}
@@ -264,6 +266,7 @@
     <li><b>Instagram</b>: o botão abre o Instagram de cada estação, útil para ver avisos e fotos recentes da neve.</li>
     <li><b>Lifts</b>: total de teleféricos, cadeirinhas e gôndolas de cada estação (esteiras rolantes não contam). Hachi Kita conta só os lifts dela; com a Hachi Kōgen, que usa o mesmo passe, o total passa de 20.</li>
     <li><b>Onde ficar</b>: "Mais bem avaliadas": as 3 hospedagens com melhor nota no Google Maps (com pelo menos 20 avaliações, a até ~25 min de carro), conferidas em 16/12/2026. Em Wakasa há poucas opções perto da pista (por isso entra uma com só 7 avaliações), então mostramos também 3 hotéis perto da estação de Tottori, no caminho de quem vem de Izumo. O preço é por noite para 2 pessoas, conforme o Google em dez./jan., e muda com a data e o tipo de plano; "consultar" quando o Google não mostra preço. "Mais em conta": as opções mais baratas da região com preço no Google (podem ficar um pouco mais longe e ter nota menor); a etiqueta "mais barata" marca a de menor preço do card. 🚗 = tempo e distância de carro até a estação, pelo Google Maps, sem neve (com neve conte mais).</li>
+    <li><b>Promoção</b>: em Megahira, enquanto só as pistas Center Course Bottom e Family estiverem abertas (a partir de 18/12), os passes de 4 h, 6 h e 1 dia para adultos custam ¥1.000 a menos (não vale para o passe de criança, o "gogoichi" de dia útil nem com outros descontos). O preço com desconto aparece automaticamente nesses dias. *A data final é estimada: a estação prevê abrir a Center Top por volta do Natal (aviso de 14/12/2026).</li>
     <li><b>Escola de snowboard</b>: escolas que funcionam dentro de cada estação, conforme os sites oficiais, conferidos em 16/12/2026. As aulas são em japonês. O preço é por pessoa e não inclui o passe de lift. A etiqueta "2026-27 ✔" marca as escolas que já publicaram dados desta temporada; nas outras, o preço pode ser o da temporada passada, então confirme por telefone ao reservar. Em geral a aula em grupo não precisa de reserva e a particular precisa. Masumizu não anuncia escola no site oficial.</li>
     <li><b>Onde alugar</b>: lojas de aluguel de snowboard e esqui fora da estação, com as melhores notas no Google Maps, conferidas em 16/12/2026. Quase todas têm poucas avaliações (algumas com só 4 a 8), então a nota é só uma referência. Em Yawata, Saioto e Osorakan as lojas mais próximas ficam em Geihoku, a 16–34 min. Perto de Kotobiki não achamos loja avaliada. Muitas estações também alugam equipamento no local: veja o site oficial. Preços não aparecem no Google; consulte a loja.</li>
     <li><b>Onde comer</b>: restaurantes fora da pista com as melhores notas no Google Maps (em geral com 30 avaliações ou mais), conferidos em 16/12/2026. O preço é por pessoa, quando o Google mostra. Perto de Saioto, Osorakan e Megahira há poucas opções, por isso alguns ficam a 30–45 min. Os restaurantes da própria estação aparecem em "O que comer". Confira o horário antes de ir: muitos fecham cedo ou em certos dias.</li>
@@ -394,14 +397,19 @@ const fcBlock = r => {
     const dt=new Date(d.d+"T12:00:00+09:00"), wd=dt.getDay(), g=(d.g===0 && !hasSnow) ? null : GRADE[d.g];
     return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${d.d.slice(8,10)}/${d.d.slice(5,7)}</div><div class="ic">${wxIcon(d.wx)}</div><div><span class="lo">${d.min}°</span> <span class="hi">${d.max}°</span></div>${g?`<div class="g g${d.g}">${g}</div>`:""}</div>`;}).join("")}</div></div>`;
 };
+const PROMO = {megahira:{from:"2026-12-18", to:"2026-12-24", off:1000, h:[4,6], txt:"só 2 pistas abertas"}};
+function ymdJST(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function promoOf(r){const p=PROMO[r.id]; if(!p) return null; const t=ymdJST(); if(t>p.to) return null; return {...p, on:t>=p.from};}
 function calc(r){
-  const t = state.day==="we" ? r.we : r.wd;
+  const pr = promoOf(r), pon = pr && pr.on;
+  const t0 = state.day==="we" ? r.we : r.wd;
+  const t = pon ? t0-pr.off : t0;
   const park = state.day==="we" ? r.park : (r.parkWd ?? (r.id==="wakasa"?0:r.park));
-  const shortList = r.short.map(([n,wd,h,we]) => ({n, p: state.day==="we" ? (we ?? wd) : wd, h}))
+  const shortList = r.short.map(([n,wd,h,we]) => { let p = state.day==="we" ? (we ?? wd) : wd; if(pon && pr.h.includes(h)) p-=pr.off; return {n, p, h}; })
     .filter(s => !(state.day==="wd" && /fim de semana/.test(s.n)))
     .filter(s => !(state.day==="we" && /só em dias úteis/.test(s.n)));
   const cheapest = shortList.reduce((a,b)=> !a || b.p<a.p ? b : a, null);
-  return {ticket:t, park, total:t*state.ppl+park, hrs:dayHrs(r), hour:dayHrs(r)?t/dayHrs(r):null, shortList, cheapest};
+  return {ticket:t, ticket0:t0, promo:pr, park, total:t*state.ppl+park, hrs:dayHrs(r), hour:dayHrs(r)?t/dayHrs(r):null, shortList, cheapest};
 }
 
 function pass(r){
@@ -480,7 +488,7 @@ function render(){
       <div class="top">
         <div class="rank">${i+1}</div>
         <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp.replace(/\s*\(.*\)\s*$/,"")}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
-        <div class="total"><b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}</div>
+        <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${c.promo?(c.promo.on?`<small class="promo">🏷️ −${yen(c.promo.off)} até ${c.promo.to.slice(8)}/12*</small>`:`<small class="promo">🏷️ de ${c.promo.from.slice(8)}/12: ${yen(c.ticket0-c.promo.off)}</small>`):""}</div>
       </div>
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
