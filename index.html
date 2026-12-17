@@ -209,6 +209,13 @@
         <button data-v="we">Fim de semana</button>
       </div>
     </div>
+    <div class="ctl">Saindo da estação de
+      <div class="seg" id="from">
+        <button data-v="izumo" class="on">Izumo</button>
+        <button data-v="matsue">Matsue</button>
+        <button data-v="oda">Ōda</button>
+      </div>
+    </div>
     <div class="ctl">Ordenar por
       <select id="sort">
         <option value="snow">Neve acumulada</option>
@@ -278,7 +285,7 @@
     <li><b>Preços</b> são de bilheteria, para adultos, em ienes.</li>
     <li><b>Preço por hora</b> = passe de 1 dia ÷ horas de funcionamento das pistas naquele dia.</li>
     <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
-    <li><b>Distância e tempo</b> são calculados a partir da estação JR Izumo-shi (estação de trem de Izumo). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
+    <li><b>Distância e tempo</b> são calculados a partir da estação de trem escolhida em "Saindo da estação de": JR Izumo-shi, JR Matsue ou JR Ōda-shi (Matsue e Ōda pelo Google Maps, conferidos em 17/12/2026). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
     <li><b>Hoje, a cada 3 h</b>: previsão para 6h, 9h, 12h, 15h e 18h, calculada para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizada ao abrir a página). Mostra a temperatura, o vento (a seta aponta para onde ele sopra; velocidade em m/s) e a neve prevista nas 3 horas seguintes, em cm. Depois das 18h, mostra o dia seguinte. Horários que já passaram ficam apagados.</li>
     <li><b>Previsão 5 dias</b>: tempo, temperatura mínima e máxima e qualidade da neve prevista (Normal, Neve fresca, Powder, Excelente), do Weathernews, atualizada a cada 3 horas. Fins de semana ficam com borda azul. Saioto não está no Weathernews.</li>
@@ -365,7 +372,14 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
-let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), pref:""};
+let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), pref:"", from:"izumo"};
+try{ const v=localStorage.getItem("snowFrom"); if(["izumo","matsue","oda"].includes(v)) state.from=v; }catch(e){}
+const FROM_NAME={izumo:"Izumo",matsue:"Matsue",oda:"Ōda"};
+// Tempo (min) e distância (km) de carro a partir da estação de trem, pelo Google Maps (sem neve), 17/12/2026
+const TRIP={
+  matsue:{kotobiki:[72,69.7],daisen:[54,49.6],masumizu:[50,52.1],mizuho:[131,128],yawata:[153,159],saioto:[142,137],osorakan:[175,175],megahira:[150,184],wakasa:[151,159],hachikita:[191,182]},
+  oda:{kotobiki:[59,45.4],daisen:[99,110],masumizu:[95,113],mizuho:[75,57.2],yawata:[102,98.6],saioto:[86,66.8],osorakan:[123,114],megahira:[127,124],wakasa:[197,219],hachikita:[237,242]}};
+function trip(r){ const t=TRIP[state.from]&&TRIP[state.from][r.id]; return t?{min:t[0],km:Math.round(t[1])}:{min:r.min,km:r.km}; }
 
 const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
 const span = p => p ? (toMin(p[1])-toMin(p[0]))/60 : null;
@@ -455,7 +469,7 @@ function hrBlock(r){
 }
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
-  const key = {ticket:x=>x.c.ticket, km:x=>x.r.min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, tl:x=>-x.r.tl, gr:x=>-(x.r.gr*1e5+x.r.gn), hrs:x=>-(x.c.hrs??0), snow:x=>{const v=SNOW&&SNOW.spots[x.r.id]&&SNOW.spots[x.r.id].cm; return v==null?1e9:-v;}}[state.sort];
+  const key = {ticket:x=>x.c.ticket, km:x=>trip(x.r).min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, tl:x=>-x.r.tl, gr:x=>-(x.r.gr*1e5+x.r.gn), hrs:x=>-(x.c.hrs??0), snow:x=>{const v=SNOW&&SNOW.spots[x.r.id]&&SNOW.spots[x.r.id].cm; return v==null?1e9:-v;}}[state.sort];
   list.sort((a,b)=>key(a)-key(b) || a.c.ticket-b.c.ticket);
 
   const all = R.map(r=>({r,c:calc(r)}));
@@ -498,7 +512,7 @@ function render(){
       </div>
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
-        <div class="stat trip"><small>Viagem</small><b>⏱ ${hm(r.min)}</b><em>🚗 ${r.km} km</em></div>
+        <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
         ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
         ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
         ${hrBlock(r)}
@@ -558,8 +572,8 @@ function render(){
 
   document.getElementById("tbl").innerHTML = `
     <tr><th>Estação</th><th>km</th><th>Tempo</th><th>Altitude</th><th>Inic./Interm./Avanç.</th><th>Lifts</th><th>Útil</th><th>Fim de sem.</th><th>Horário*</th><th>Por hora*</th><th>Passe curto</th><th>Estac.*</th></tr>
-    ${all.sort((a,b)=>a.r.min-b.r.min).map(({r,c})=>`<tr>
-      <td>${r.name}</td><td class="n">${r.km}</td><td>${hm(r.min)}</td><td>${r.base}–${r.top} m</td><td>${r.lv.join(" / ")}%</td><td class="n">${r.lifts}</td>
+    ${all.sort((a,b)=>trip(a.r).min-trip(b.r).min).map(({r,c})=>`<tr>
+      <td>${r.name}</td><td class="n">${trip(r).km}</td><td>${hm(trip(r).min)}</td><td>${r.base}–${r.top} m</td><td>${r.lv.join(" / ")}%</td><td class="n">${r.lifts}</td>
       <td class="n">${yen(r.wd)}</td><td class="n">${yen(r.we)}</td><td>${(()=>{const p=state.day==="we"?r.he:r.hw; return p?`${p[0]}–${p[1]} (${c.hrs}h)`:"—";})()}</td><td class="n">${c.hour==null?"—":yen(c.hour)}</td>
       <td>${c.cheapest?`${c.cheapest.n} ${yen(c.cheapest.p)}`:"—"}</td>
       <td class="n">${c.park==null?"—":c.park?yen(c.park):"grátis"}</td></tr>`).join("")}
@@ -632,6 +646,9 @@ setInterval(()=>document.querySelectorAll(".ost[data-id]").forEach(el=>{
 document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#day button").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); state.day=b.dataset.v; render();});
+document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", b.dataset.v===state.from); b.onclick=()=>{
+  document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
+  try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
 document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
 document.getElementById("pref").onchange=e=>{state.pref=e.target.value; render();};
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
