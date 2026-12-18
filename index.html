@@ -212,6 +212,7 @@
   td.n{text-align:right}
   .notes{margin-top:22px;font-size:.85rem;color:var(--muted)}
   .notes li{margin:4px 0}
+  details.more .alt,details.more .lvl{margin-top:8px}
 </style>
 </head>
 <body>
@@ -562,6 +563,16 @@ function render(){
         ${hrBlock(r)}
       </div>
       ${fcBlock(r)}
+      <div class="tags">
+        ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
+        ${r.big?'<span class="tag g">Estação grande</span>':''}
+        ${r.kids?'<span class="tag g">Área infantil</span>':''}
+        ${r.sp?'<span class="tag g">Snow park</span>':''}
+        ${r.vest?'<span class="tag g">Vestiário</span>':''}
+        ${r.sg?'<span class="tag g">Snow gun</span>':''}
+        ${r.ic?'<span class="tag g">Ice crusher</span>':''}
+      </div>
+      <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
       <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
         <div class="altlbl"><span>⛰️ Altitude</span><b>${r.base} m → ${r.top} m</b><span class="dif">desnível ${r.top-r.base} m</span></div>
         <div class="track"><div class="fill" style="left:${(r.base-400)/10}%;width:${(r.top-r.base)/10}%"></div>
@@ -577,16 +588,6 @@ function render(){
         </div>
         <div class="lvleg"><span><i class="b"></i>Iniciante</span><span><i class="i"></i>Intermediário</span><span><i class="a"></i>Avançado</span></div>
       </div>
-      <div class="tags">
-        ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
-        ${r.big?'<span class="tag g">Estação grande</span>':''}
-        ${r.kids?'<span class="tag g">Área infantil</span>':''}
-        ${r.sp?'<span class="tag g">Snow park</span>':''}
-        ${r.vest?'<span class="tag g">Vestiário</span>':''}
-        ${r.sg?'<span class="tag g">Snow gun</span>':''}
-        ${r.ic?'<span class="tag g">Ice crusher</span>':''}
-      </div>
-      <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
       <div class="rows">
         <div><span>Dia útil / fim de semana</span><span>${yen(r.wd)} / ${yen(r.we)}</span></div>
         ${c.shortList.map(s=>`<div><span>${s.n}</span><span>${yen(s.p)}</span></div>`).join("")}
