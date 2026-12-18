@@ -80,7 +80,11 @@
   .stat.hr .hw{white-space:nowrap}
   .stat.hr .hw i{display:inline-block;font-style:normal;font-weight:700;margin-right:1px}
   .stat.hr .hw small{display:none}
-  .stat.hr .hs3{color:var(--muted)} .stat.hr .hs3.on{color:#1c7ed6;font-weight:700}
+  .stat.hr .hs3{color:var(--muted)} .stat.hr .hs3.on{color:#1c7ed6;font-weight:700} .stat.hr .hs3.rain{color:#5c7cfa}
+  .stat.hr .hrtabs{display:flex;gap:3px}
+  .stat.hr .hrtabs button{flex:1 1 0;min-width:0;font:inherit;font-size:.66rem;padding:2px 0;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden}
+  .stat.hr .hrtabs button.on{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
+  .stat.hr .hrleg{font-size:.6rem;color:var(--muted);margin-top:3px;text-align:center}
   .stat.hr .hrmsg{display:block;font-style:normal;font-size:.75rem;color:var(--muted);margin-top:4px}  .stat b{white-space:nowrap}
   .stat.snow em{display:block;font-style:normal;font-size:.72rem;color:var(--muted);margin-top:2px}
   .stat.hrs em{font-style:normal;font-size:.78rem;color:var(--muted);margin-left:4px}
@@ -302,7 +306,7 @@
     <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
     <li><b>Distância e tempo</b> são calculados a partir da estação de trem escolhida em "Saindo da estação de": JR Izumo-shi, JR Matsue ou JR Ōda-shi (Matsue e Ōda pelo Google Maps, conferidos em 17/12/2026). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
-    <li><b>Hoje, a cada 3 h</b>: previsão para 6h, 9h, 12h, 15h e 18h, calculada para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizada ao abrir a página). Mostra a temperatura, o vento (a seta aponta para onde ele sopra; velocidade em m/s) e a neve prevista nas 3 horas seguintes, em cm. Depois das 18h, mostra o dia seguinte. Horários que já passaram ficam apagados.</li>
+    <li><b>A cada 3 h</b>: toque em Hoje, Amanhã ou no dia seguinte para ver a previsão para 6h, 9h, 12h, 15h e 18h, calculada para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizada ao abrir a página). Mostra a temperatura, o vento (a seta aponta para onde ele sopra; velocidade em m/s) e a precipitação nas 3 horas seguintes: ❄ neve em cm, 💧 chuva em mm, ou – quando não há nada. Depois das 18h, abre direto no dia seguinte. Horários que já passaram ficam apagados.</li>
     <li><b>Previsão 5 dias</b>: tempo, temperatura mínima e máxima e qualidade da neve prevista (Normal, Neve fresca, Powder, Excelente), do Weathernews, atualizada a cada 3 horas. Fins de semana ficam com borda azul. Saioto não está no Weathernews.</li>
     <li><b>Estação grande</b>: desnível (diferença entre o topo e a base) de 450 m ou mais.</li>
     <li><b>Neve artificial</b>: as estações usam dois tipos de máquina.
@@ -482,23 +486,28 @@ function pass(r){
 let HR=null;
 const LL={kotobiki:[35.0549,132.7682],daisen:[35.3970,133.5341],masumizu:[35.3688,133.5163],mizuho:[34.8159,132.3999],yawata:[34.6945,132.1598],saioto:[34.7859,132.3173],osorakan:[34.5953,132.1457],megahira:[34.4983,132.1438],wakasa:[35.3527,134.4887],hachikita:[35.4076,134.5539]};
 const CMP=["N","NE","L","SE","S","SO","O","NO"];
+let HRDAY=null; // 0=hoje, 1=amanhã, 2=depois de amanhã (null = automático)
+const WDN=["dom","seg","ter","qua","qui","sex","sáb"];
 function hrBlock(r){
   const h=HR&&HR[r.id];
-  if(!HR) return `<div class="stat hr"><small>Hoje, a cada 3 h</small><em class="hrmsg">carregando…</em></div>`;
-  if(!h) return `<div class="stat hr"><small>Hoje, a cada 3 h</small><em class="hrmsg">não disponível</em></div>`;
+  if(!HR) return `<div class="stat hr"><small>A cada 3 h</small><em class="hrmsg">carregando…</em></div>`;
+  if(!h) return `<div class="stat hr"><small>A cada 3 h</small><em class="hrmsg">não disponível</em></div>`;
   const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
   const pad=n=>String(n).padStart(2,"0"), dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-  let day=new Date(now), lbl="Hoje";
-  if(now.getHours()>=18){day.setDate(day.getDate()+1); lbl="Amanhã";}
-  const ds=dstr(day);
+  const auto=now.getHours()>=18?1:0, sel=HRDAY==null?auto:HRDAY;
+  const days=[0,1,2].map(k=>{const d=new Date(now); d.setDate(d.getDate()+k); return d;});
+  const lab=k=>k===0?"Hoje":k===1?"Amanhã":WDN[days[k].getDay()]+" "+days[k].getDate();
+  const ds=dstr(days[sel]);
+  const fmt=v=>(v<10?v.toFixed(1):Math.round(v)).toString().replace(".",",");
   const cols=[6,9,12,15,18].map(H=>{
     const i=h.time.indexOf(ds+"T"+pad(H)+":00"); if(i<0) return "";
     const t=Math.round(h.temperature_2m[i]), ws=Math.round(h.wind_speed_10m[i]), wd=h.wind_direction_10m[i];
-    let sn=0; for(let k=1;k<=3;k++){const v=h.snowfall[i+k]; if(v!=null) sn+=v;}
-    const snT=sn>=0.05?(sn<10?sn.toFixed(1):Math.round(sn)).toString().replace(".",","):"–";
-    return `<div class="hc${lbl==="Hoje"&&H+3<=now.getHours()?" past":""}"><div class="hh3">${H}h</div><div class="ht ${t<=0?"lo":"hi"}">${t}°</div><div class="hw" title="Vento de ${CMP[Math.round(wd/45)%8]}"><i style="transform:rotate(${wd+180}deg)">↑</i>${ws}<small>m/s</small></div><div class="hs3${sn>=0.05?" on":""}">❄${snT}</div></div>`;
+    let sn=0, pr=0; for(let k=1;k<=3;k++){const v=h.snowfall[i+k]; if(v!=null) sn+=v; const w=h.precipitation&&h.precipitation[i+k]; if(w!=null) pr+=w;}
+    const pz = sn>=0.05 ? `<div class="hs3 on">❄${fmt(sn)}</div>` : pr>=0.1 ? `<div class="hs3 rain">💧${fmt(pr)}</div>` : `<div class="hs3">–</div>`;
+    return `<div class="hc${sel===0&&H+3<=now.getHours()?" past":""}"><div class="hh3">${H}h</div><div class="ht ${t<=0?"lo":"hi"}">${t}°</div><div class="hw" title="Vento de ${CMP[Math.round(wd/45)%8]}"><i style="transform:rotate(${wd+180}deg)">↑</i>${ws}</div>${pz}</div>`;
   }).join("");
-  return `<div class="stat hr"><small>${lbl} · vento m/s · neve cm</small><div class="hrow">${cols}</div></div>`;
+  const tabs=[0,1,2].map(k=>`<button class="${k===sel?"on":""}" onclick="HRDAY=${k};render()">${lab(k)}</button>`).join("");
+  return `<div class="stat hr"><div class="hrtabs">${tabs}</div><div class="hrow">${cols}</div><div class="hrleg">vento m/s · ❄ neve cm · 💧 chuva mm</div></div>`;
 }
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
@@ -699,7 +708,7 @@ render();
 (async()=>{
   const ids=R.map(r=>r.id).filter(id=>LL[id]);
   const q=k=>ids.map(id=>k(id)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,snowfall&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2&models=jma_seamless";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,snowfall,precipitation&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=3&models=jma_seamless";
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; HR={}; ids.forEach((id,i)=>HR[id]=j[i]&&j[i].hourly); } }catch(e){}
   if(!HR) HR={};
   render();
