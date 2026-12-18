@@ -103,7 +103,8 @@ def main():
                 m = re.search(pat, t)
                 if m: vals.append(int(m.group(1)))
             d = re.search(datepat, t)
-            date = f"{d.group(1)}-{int(d.group(2)):02d}-{int(d.group(3)):02d}" if d else None
+            date = f"{d.group(1)}-{int(d.group(2)):02d}-{int(d.group(3)):02d}" if d else \
+                datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
             if vals and max(vals) > 0:
                 sp = spots.setdefault(key, {})
                 if sp.get("cm") is None:
