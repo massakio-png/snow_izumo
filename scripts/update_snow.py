@@ -1,7 +1,7 @@
 """Atualiza snow.json com a neve acumulada (cm) de cada estação.
 
 Fontes:
-- Weathernews (skiobslist.json) para 9 estações.
+- Weathernews (spotobs/{id}.json, medição do dia; skiobslist.json como reserva) para 9 estações.
 - Site oficial da Utopia Saioto (bloco "ゲレンデNOW!").
 """
 import json, re, urllib.request, datetime, pathlib
@@ -73,6 +73,9 @@ def main():
     for key, wid in WN.items():
         try:
             o = json.loads(get(f"https://site.weathernews.jp/site/ski/json/spotobs/{wid}.json"))
+            dep = o.get("depth")
+            if isinstance(dep, (int, float)) and dep not in (999, -999) and dep >= 0 and o.get("rank_text") != "オープン前":
+                spots.setdefault(key, {}).update({"cm": int(dep), "date": today, "src": "Weathernews"})
             spots.setdefault(key, {})["season"] = {
                 "st": o.get("rank_text"), "open": iso(o.get("open_str")), "openTxt": o.get("open_str"),
                 "close": iso(o.get("close_str")), "closeTxt": o.get("close_str")}
