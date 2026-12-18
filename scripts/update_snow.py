@@ -25,6 +25,23 @@ def fmt(ts):  # 20261214 -> 2026-12-14
     s = str(ts)
     return f"{s[:4]}-{s[4:6]}-{s[6:8]}"
 
+def yawata_parse(t, spots, YN):
+    t = t.replace("〇", "○").replace("✕", "×")
+    cs = re.findall(r"([A-G])コース(?:（[^）]*）)?\s*([○△×])\s*(\d+)\s*cm", t)
+    kd = re.search(r"キッズスノーランド\s*([○△×])\s*(\d+)\s*cm", t)
+    ls = re.findall(r"第(\d)リフト\s*([○△×])", t)
+    if not cs: return
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    allc = [(YN.get(n, n), m, int(c)) for n, m, c in cs] + ([("Kids Snowland", kd.group(1), int(kd.group(2)))] if kd else [])
+    sp = spots.setdefault("yawata", {})
+    sp["pistas"] = {"d": now.strftime("%Y-%m-%d"), "h": None, "src": "site oficial",
+        "open": [n + (" (parcial)" if m == "△" else "") for n, m, c in allc if m in "○△"],
+        "closed": [n for n, m, c in allc if m == "×"],
+        "lifts": [sum(1 for _, v in ls if v in "○△"), len(ls)] if ls else None}
+    oc = [c for n, m, c in allc if m in "○△" and c > 0]
+    if oc and sp.get("cm") is None:
+        sp.update({"cm": max(oc), "date": now.strftime("%Y-%m-%d"), "src": "site oficial"})
+
 def main():
     old = {}
     if OUT.exists():
@@ -164,12 +181,13 @@ def main():
     except Exception as e:
         print("Pistas megahira falhou:", e)
 
+    YN = {"A":"A","B":"B","C":"C","D":"D","E":"E (Ipponmatsu)","F":"F","G":"G (neve artificial)"}
     try:
         t = txt(get("https://yawata191.com/"))
-        i = t.find("リフト")
-        print("YAWATA_DUMP", t[max(0,i-1500):i+2500])
+        yawata_parse(t, spots, YN)
+        print("Pistas yawata:", spots.get("yawata", {}).get("pistas"), spots.get("yawata", {}).get("cm"))
     except Exception as e:
-        print("Yawata falhou:", e)
+        print("Pistas yawata falhou:", e)
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
