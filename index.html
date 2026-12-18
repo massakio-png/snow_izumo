@@ -147,6 +147,17 @@
   .hosp .l2 a{color:var(--accent,#1f6feb);font-weight:600;text-decoration:none}
   .hosp .l2 a.tel{white-space:nowrap}
   .hosp .hi em{font-style:normal;font-size:.75rem}
+  .pistas{margin:10px 0 0;padding:9px 10px;border-radius:12px;background:#e9f7ee;border:1px solid #b7e1c4}
+  .pistas.old{background:var(--chip);border-color:var(--line);opacity:.8}
+  .pistas .ph1{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;font-size:.86rem;color:#1a6b34}
+  .pistas.old .ph1{color:var(--muted)}
+  .pistas .pdt{margin-left:auto;font-size:.72rem;color:var(--muted);font-weight:600}
+  .pistas .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .pistas .pc{font-size:.74rem;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .pistas .pc.on{background:#1a8f3c;color:#fff;font-weight:700}
+  .pistas .pc.off{background:transparent;color:var(--muted);border:1px solid var(--line);text-decoration:line-through}
+  .pistas .pnote{font-size:.72rem;color:var(--muted);margin-top:5px}
+  @media (prefers-color-scheme:dark){.pistas{background:#11301d;border-color:#1f5a33}.pistas .ph1{color:#7fd69a}}
   .ost{margin-top:3px;font-size:.78rem;font-weight:600;color:var(--muted)}
   .ost.on{color:#1a8f3c}
   .ost.off{color:#c0392b}
@@ -273,6 +284,7 @@
     <li><b>Instagram</b>: o botão abre o Instagram de cada estação, útil para ver avisos e fotos recentes da neve.</li>
     <li><b>Lifts</b>: total de teleféricos, cadeirinhas e gôndolas de cada estação (esteiras rolantes não contam). Hachi Kita conta só os lifts dela; com a Hachi Kōgen, que usa o mesmo passe, o total passa de 20.</li>
     <li><b>Onde ficar</b>: "Mais bem avaliadas": as 3 hospedagens com melhor nota no Google Maps (com pelo menos 20 avaliações, a até ~25 min de carro), conferidas em 16/12/2026. Em Wakasa há poucas opções perto da pista (por isso entra uma com só 7 avaliações), então mostramos também 3 hotéis perto da estação de Tottori, no caminho de quem vem de Izumo. O preço é por noite para 2 pessoas, conforme o Google em dez./jan., e muda com a data e o tipo de plano; "consultar" quando o Google não mostra preço. "Mais em conta": as opções mais baratas da região com preço no Google (podem ficar um pouco mais longe e ter nota menor); a etiqueta "mais barata" marca a de menor preço do card. 🚗 = tempo e distância de carro até a estação, pelo Google Maps, sem neve (com neve conte mais).</li>
+    <li><b>Pistas abertas</b>: aparece só nas estações já abertas, com as pistas abertas (verde) e fechadas (riscadas), conforme o relatório do dia da estação (Kotobiki: site oficial; Megahira: Weathernews). Se o relatório não for de hoje, o quadro fica cinza e mostra a data.</li>
     <li><b>Promoção</b>: o preço do passe de 1 dia para adultos muda sozinho nos dias de promoção. <b>Kotobiki</b>: no dia da abertura (18/12) o passe de 1 dia custa ¥1,000 para todas as idades; de 19/12 até a abertura da 2ª lift (prevista até 25/12) o adulto paga ¥3,500 (no dia 18 abre só a pista de iniciantes). <b>Megahira</b>: enquanto só as pistas Center Course Bottom e Family estiverem abertas (a partir de 18/12), os passes de 4 h, 6 h e 1 dia para adultos custam ¥1,000 a menos (não vale para criança, "gogoichi" de dia útil nem com outros descontos). *Data final estimada: depende da abertura de mais pistas/lifts.</li>
     <li><b>Escola de snowboard</b>: escolas que funcionam dentro de cada estação, conforme os sites oficiais, conferidos em 16/12/2026. As aulas são em japonês. O preço é por pessoa e não inclui o passe de lift. A etiqueta "2026-27 ✔" marca as escolas que já publicaram dados desta temporada; nas outras, o preço pode ser o da temporada passada, então confirme por telefone ao reservar. Em geral a aula em grupo não precisa de reserva e a particular precisa. Masumizu não anuncia escola no site oficial.</li>
     <li><b>Onde alugar</b>: lojas de aluguel de snowboard e esqui fora da estação, com as melhores notas no Google Maps, conferidas em 16/12/2026. Quase todas têm poucas avaliações (algumas com só 4 a 8), então a nota é só uma referência. Em Yawata, Saioto e Osorakan as lojas mais próximas ficam em Geihoku, a 16–34 min. Perto de Kotobiki não achamos loja avaliada. Muitas estações também alugam equipamento no local: veja o site oficial. Preços não aparecem no Google; consulte a loja.</li>
@@ -420,6 +432,22 @@ function promoOf(r){const L=PROMO[r.id]; if(!L) return null; const t=ymdJST();
   const a=L.find(p=>t>=p.from&&t<=p.to); if(a) return {...a,on:true};
   const n=L.find(p=>t<p.from); return n?{...n,on:false}:null;}
 function promoPrice(p,t0){return p.price!=null?Math.min(p.price,t0):t0-p.off;}
+// Pistas abertas (relatório do dia de cada estação)
+const PISTAS = {
+  kotobiki:{d:"2026-12-18", h:"6:00", src:"site oficial", lifts:[1,3],
+    open:["Cherry"], closed:["Pine","Elm","Maple","Oak","Hickory","Rinkan","Family"]},
+  megahira:{d:"2026-12-18", h:"manhã", src:"Weathernews", noTot:true, note:"Demais pistas fechadas · largura de 3 a 5 m",
+    open:["Center (parte baixa)","Family"], closed:["Center (parte alta)","Pista de trenó","700 Rinkan"]}};
+function pistasBlock(r){
+  const p=PISTAS[r.id]; if(!p) return "";
+  const hoje=ymdJST()===p.d, dm=p.d.slice(8)+"/"+p.d.slice(5,7);
+  const n=p.open.length, tot=n+p.closed.length;
+  return `<div class="pistas${hoje?"":" old"}">
+    <div class="ph1"><b>🎿 Pistas abertas: ${n}${p.noTot?"":" de "+tot}</b>${p.lifts?` · 🚡 lifts ${p.lifts[0]} de ${p.lifts[1]}`:""}<span class="pdt">${hoje?"hoje":"em "+dm}</span></div>
+    <div class="pchips">${p.open.map(x=>`<span class="pc on">✓ ${x}</span>`).join("")}${p.closed.map(x=>`<span class="pc off">${x}</span>`).join("")}</div>
+    ${p.note?`<div class="pnote">${p.note}</div>`:""}
+  </div>`;
+}
 function calc(r){
   const pr = promoOf(r), pon = pr && pr.on;
   const t0 = state.day==="we" ? r.we : r.wd;
@@ -510,6 +538,7 @@ function render(){
         <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp.replace(/\s*\(.*\)\s*$/,"")}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/12"+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/12: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
+      ${pistasBlock(r)}
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
