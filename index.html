@@ -594,7 +594,6 @@ function render(){
         <div><span>Dia útil / fim de semana</span><span>${yen(r.wd)} / ${yen(r.we)}</span></div>
         ${c.shortList.map(s=>`<div><span>${s.n}</span><span>${yen(s.p)}</span></div>`).join("")}
         <div><span>Estacionamento</span><span>${r.parkTxt}</span></div>
-        <div><span>Horário</span><span>${hoursTxt(r)}</span></div>
         <div><span>Vestiário</span><span>${r.vest ?? "Não confirmado"}</span></div>
         <div><span>Neve artificial</span><span>${r.art ?? "Não confirmado"}</span></div>
         <div><span>Área infantil</span><span>${r.kidsTxt ?? (r.kids?"Sim":"Não tem")}</span></div>
