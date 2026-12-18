@@ -48,7 +48,7 @@
   .best span{font-size:.85rem;color:var(--muted)}
 
   .grid{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
-  @media (max-width:420px){ .grid{grid-template-columns:1fr} main,header{padding-left:12px;padding-right:12px} }
+  @media (max-width:420px){ .grid{grid-template-columns:minmax(0,1fr)} main,header{padding-left:12px;padding-right:12px} }
   .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px}
   .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
   .rank{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
@@ -94,7 +94,8 @@
   .fcrow{display:flex;gap:5px}
   .fcd{flex:1 1 0;min-width:0;background:var(--card);border-radius:8px;padding:6px 4px;text-align:center;font-size:.72rem;scroll-snap-align:start}
   .fcd.we{outline:1px solid var(--accent)}
-  .fcd .dd{color:var(--muted);white-space:nowrap;font-size:.66rem}
+  .fcd .dd{color:var(--muted);font-size:.66rem;overflow-wrap:anywhere}
+  .card{min-width:0}
   .fcd .ic{font-size:1.15rem;line-height:1.4}
   .fcd .hi{color:#d9480f;font-weight:700;font-size:.82rem}
   .fcd .lo{color:#1c7ed6;font-weight:700;font-size:.82rem}
