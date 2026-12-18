@@ -213,6 +213,7 @@
   .notes{margin-top:22px;font-size:.85rem;color:var(--muted)}
   .notes li{margin:4px 0}
   details.more .alt,details.more .lvl{margin-top:8px}
+  details.more .links,details.more .status{margin-top:10px}
 </style>
 </head>
 <body>
@@ -605,7 +606,6 @@ function render(){
       ${r.rent?rentBlock(r):""}
       ${r.eat?eatBlock(r):""}
       ${r.hosp?hospBlock(r):""}
-      </details>
       <div class="links">
         <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
         <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Estrada ao vivo</a>
@@ -613,6 +613,7 @@ function render(){
         <a class="maplink" href="${r.ig}" target="_blank" rel="noopener">📸 Instagram</a>
       </div>
       <div class="status ${r.status}">${r.status==="ok"?"✔":"⚠"} ${r.statusTxt} · <a href="${r.url}" target="_blank" rel="noopener">fonte</a></div>
+      </details>
     </article>`).join("") : `<div class="empty">Nenhuma estação atende a esses filtros.</div>`;
 
   document.getElementById("tbl").innerHTML = `
