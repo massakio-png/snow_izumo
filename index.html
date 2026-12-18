@@ -214,6 +214,7 @@
   .notes li{margin:4px 0}
   details.more .alt,details.more .lvl{margin-top:8px}
   details.more .links,details.more .status{margin-top:10px}
+  details.more>.stat.hrs{margin-top:8px}
 </style>
 </head>
 <body>
@@ -559,7 +560,6 @@ function render(){
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
-        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
         ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
         ${hrBlock(r)}
       </div>
@@ -574,6 +574,7 @@ function render(){
         ${r.ic?'<span class="tag g">Ice crusher</span>':''}
       </div>
       <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
+        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
       <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
         <div class="altlbl"><span>⛰️ Altitude</span><b>${r.base} m → ${r.top} m</b><span class="dif">desnível ${r.top-r.base} m</span></div>
         <div class="track"><div class="fill" style="left:${(r.base-400)/10}%;width:${(r.top-r.base)/10}%"></div>
