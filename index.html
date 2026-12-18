@@ -448,6 +448,9 @@ const PROMO = {
           {from:"2027-02-25", to:"2027-02-25", price:3000, lbl:"Dia 191: + refeição ¥1,000"}]};
 const HINT = {mizuho:{t:"−¥500 com cadastro no LINE"}, wakasa:{t:"¥3,000 com LINE", day:"wd"}};
 function ymdJST(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+// Dias em que a estação cobra o preço de fim de semana mesmo em dia útil (fim de ano)
+const WEPER = {wakasa:["2026-12-26","2027-01-03"]};
+function weDia(r){const P=WEPER[r.id]; if(!P) return false; const t=ymdJST(); return t>=P[0]&&t<=P[1];}
 function promoOf(r){const L=PROMO[r.id]; if(!L) return null; const t=ymdJST();
   const a=L.find(p=>t>=p.from&&t<=p.to); if(a) return {...a,on:true};
   const lim=new Date(Date.parse(t)+7*864e5).toISOString().slice(0,10);
@@ -472,7 +475,7 @@ function pistasBlock(r){
 }
 function calc(r){
   const pr = promoOf(r), pon = pr && pr.on;
-  const t0 = state.day==="we" ? r.we : r.wd;
+  const t0 = (state.day==="we" || weDia(r)) ? r.we : r.wd;
   const t = pon ? promoPrice(pr,t0) : t0;
   const park0 = state.day==="we" ? r.park : (r.parkWd ?? (r.id==="wakasa"?0:r.park));
   const park = pon && pr.parkHalf && park0 ? park0/2 : park0;
@@ -564,7 +567,7 @@ function render(){
       <div class="top">
         <div class="rank">${i+1}</div>
         <div class="name"><h2>${r.name}</h2><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
-        <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||HINT[r.id].day===state.day)?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/"+c.promo.to.slice(5,7)+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/${c.promo.from.slice(5,7)}: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
+        <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||(HINT[r.id].day===state.day&&!(state.day==="wd"&&weDia(r))))?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/"+c.promo.to.slice(5,7)+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/${c.promo.from.slice(5,7)}: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
       ${pistasBlock(r)}
       <div class="stats">
