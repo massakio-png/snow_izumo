@@ -550,7 +550,7 @@ function render(){
     <article class="card">
       <div class="top">
         <div class="rank">${i+1}</div>
-        <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp.replace(/\s*\(.*\)\s*$/,"")}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
+        <div class="name"><h2>${r.name}</h2><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||HINT[r.id].day===state.day)?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/12"+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/12: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
       ${pistasBlock(r)}
