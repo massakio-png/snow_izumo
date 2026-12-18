@@ -59,6 +59,7 @@
   .total b{font-size:1.35rem;display:block}
   .total small{color:var(--muted);font-size:.75rem}
   .total s.p0{display:block;font-size:.72rem;color:var(--muted)}
+  .total small.hint{display:block;font-size:.7rem;color:#1c7ed6;font-weight:600;white-space:nowrap}
   .total small.promo{display:block;font-size:.7rem;color:#c92a2a;font-weight:700;white-space:nowrap}
   .total small.ph{display:block;font-size:.72rem;opacity:.85;margin-top:1px}
   .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
@@ -286,6 +287,7 @@
     <li><b>Lifts</b>: total de teleféricos, cadeirinhas e gôndolas de cada estação (esteiras rolantes não contam). Hachi Kita conta só os lifts dela; com a Hachi Kōgen, que usa o mesmo passe, o total passa de 20.</li>
     <li><b>Onde ficar</b>: "Mais bem avaliadas": as 3 hospedagens com melhor nota no Google Maps (com pelo menos 20 avaliações, a até ~25 min de carro), conferidas em 16/12/2026. Em Wakasa há poucas opções perto da pista (por isso entra uma com só 7 avaliações), então mostramos também 3 hotéis perto da estação de Tottori, no caminho de quem vem de Izumo. O preço é por noite para 2 pessoas, conforme o Google em dez./jan., e muda com a data e o tipo de plano; "consultar" quando o Google não mostra preço. "Mais em conta": as opções mais baratas da região com preço no Google (podem ficar um pouco mais longe e ter nota menor); a etiqueta "mais barata" marca a de menor preço do card. 🚗 = tempo e distância de carro até a estação, pelo Google Maps, sem neve (com neve conte mais).</li>
     <li><b>Pistas abertas</b>: aparece só nas estações já abertas, com as pistas abertas (verde) e fechadas (riscadas), conforme o relatório do dia no site oficial da estação (Kotobiki e Megahira), com a hora do relatório. O robô confere todos os dias às 8:30 e 9:30, além das atualizações a cada 3 horas (o GitHub pode atrasar alguns minutos ou horas). Se o relatório não for de hoje, o quadro fica cinza e mostra a data.</li>
+    <li><b>💡 Desconto com LINE</b>: em Mizuho, quem mostra no guichê o cadastro no LINE oficial paga ¥500 a menos no passe de 1 dia (e de 3 e 5 horas) para adultos; em Wakasa, o passe de 1 dia para adultos em dia útil sai por ¥3,000 com o LINE (normal ¥3,500). O preço principal do card não inclui esses descontos. Em Wakasa, de 26/12 a 3/1 vale o preço de fim de semana todos os dias.</li>
     <li><b>Promoção</b>: o preço do passe de 1 dia para adultos muda sozinho nos dias de promoção. <b>Kotobiki</b>: no dia da abertura (18/12) o passe de 1 dia custa ¥1,000 para todas as idades; de 19/12 até a abertura da 2ª lift (prevista até 25/12) o adulto paga ¥3,500 (no dia 18 abre só a pista de iniciantes). <b>Megahira</b>: enquanto só as pistas Center Course Bottom e Family estiverem abertas (a partir de 18/12), os passes de 4 h, 6 h e 1 dia para adultos custam ¥1,000 a menos (não vale para criança, "gogoichi" de dia útil nem com outros descontos). *Data final estimada: depende da abertura de mais pistas/lifts.</li>
     <li><b>Escola de snowboard</b>: escolas que funcionam dentro de cada estação, conforme os sites oficiais, conferidos em 16/12/2026. As aulas são em japonês. O preço é por pessoa e não inclui o passe de lift. A etiqueta "2026-27 ✔" marca as escolas que já publicaram dados desta temporada; nas outras, o preço pode ser o da temporada passada, então confirme por telefone ao reservar. Em geral a aula em grupo não precisa de reserva e a particular precisa. Masumizu não anuncia escola no site oficial.</li>
     <li><b>Onde alugar</b>: lojas de aluguel de snowboard e esqui fora da estação, com as melhores notas no Google Maps, conferidas em 16/12/2026. Quase todas têm poucas avaliações (algumas com só 4 a 8), então a nota é só uma referência. Em Yawata, Saioto e Osorakan as lojas mais próximas ficam em Geihoku, a 16–34 min. Perto de Kotobiki não achamos loja avaliada. Muitas estações também alugam equipamento no local: veja o site oficial. Preços não aparecem no Google; consulte a loja.</li>
@@ -428,6 +430,7 @@ const PROMO = {
   megahira:[{from:"2026-12-18", to:"2026-12-24", off:1000, h:[4,6], est:true}],
   kotobiki:[{from:"2026-12-18", to:"2026-12-18", price:1000, lbl:"abertura: todos ¥1,000"},
             {from:"2026-12-19", to:"2026-12-25", price:3500, est:true}]};
+const HINT = {mizuho:{t:"−¥500 com cadastro no LINE"}, wakasa:{t:"¥3,000 com LINE", day:"wd"}};
 function ymdJST(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function promoOf(r){const L=PROMO[r.id]; if(!L) return null; const t=ymdJST();
   const a=L.find(p=>t>=p.from&&t<=p.to); if(a) return {...a,on:true};
@@ -538,7 +541,7 @@ function render(){
       <div class="top">
         <div class="rank">${i+1}</div>
         <div class="name"><h2>${r.name}</h2><div class="jp">${r.jp.replace(/\s*\(.*\)\s*$/,"")}</div><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
-        <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/12"+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/12: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
+        <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||HINT[r.id].day===state.day)?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/12"+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/12: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
       ${pistasBlock(r)}
       <div class="stats">
@@ -636,7 +639,8 @@ const OPEN = (()=>{
     return {"上旬":"início de ","中旬":"meados de ","下旬":"fim de "}[x[2]]+mes; };
   const ADIA = {
     mizuho:"abertura de 24/12 adiada · nova data a anunciar",
-    daisen:"abertura de 18/12 adiada por falta de neve · nova data a anunciar",
+    daisen:"abertura de 18/12 adiada por falta de neve · esperam a onda de frio por volta de 25/12",
+    masumizu:"abertura de 19/12 adiada por falta de neve · nova data a anunciar",
     hachikita:"abertura de 19/12 adiada por falta de neve · nova data a anunciar",
     wakasa:"festa de abertura em 19/12; lifts só com 50 cm de neve ou mais"};
   function status(r){
