@@ -164,6 +164,13 @@ def main():
     except Exception as e:
         print("Pistas megahira falhou:", e)
 
+    try:
+        t = txt(get("https://yawata191.com/"))
+        i = t.find("リフト")
+        print("YAWATA_DUMP", t[max(0,i-1500):i+2500])
+    except Exception as e:
+        print("Yawata falhou:", e)
+
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", "utf-8")
