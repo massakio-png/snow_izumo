@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 11:06",
+ "updated": "2026-12-18 14:37",
  "spots": {
   "kotobiki": {
    "cm": 40,
@@ -250,8 +250,8 @@
    ],
    "season": {
     "st": "オープン前",
-    "open": "2026-12-19",
-    "openTxt": "2026年12月19日",
+    "open": null,
+    "openTxt": "2026年12月下旬",
     "close": null,
     "closeTxt": "2027年3月上旬"
    }
@@ -407,7 +407,7 @@
    "season": {
     "st": "オープン前",
     "open": null,
-    "openTxt": "2026年12月中旬",
+    "openTxt": "2026年12月下旬",
     "close": null,
     "closeTxt": "2027年3月下旬"
    }
@@ -577,8 +577,8 @@
    ],
    "season": {
     "st": "オープン前",
-    "open": "2026-12-19",
-    "openTxt": "2026年12月19日",
+    "open": null,
+    "openTxt": "2026年12月下旬",
     "close": null,
     "closeTxt": "2027年3月下旬"
    }
