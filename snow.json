@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-18 10:14",
+ "updated": "2026-12-18 10:17",
  "spots": {
   "kotobiki": {
    "cm": 40,
    "date": "2026-12-18",
-   "src": "site oficial",
+   "src": "Weathernews",
    "fc": [
     {
      "d": "2026-12-18",
@@ -434,7 +434,7 @@
   "megahira": {
    "cm": 50,
    "date": "2026-12-18",
-   "src": "site oficial",
+   "src": "Weathernews",
    "fc": [
     {
      "d": "2026-12-18",
