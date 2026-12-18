@@ -120,6 +120,50 @@ def main():
     official("megahira", "https://www.megahira.co.jp/ski/",
              [r"天然雪\s*\]?\s*(\d+)\s*cm", r"人工雪\s*\]?\s*(\d+)\s*cm"], r"(\d{4})\.(\d{1,2})\.(\d{1,2})\s+\d{1,2}:\d{2}\s*更新")
 
+    # Pistas abertas do dia (relatório oficial)
+    KN = {"チェリー":"Cherry","パイン":"Pine","エルム":"Elm","メイプル":"Maple","オーク":"Oak","ヒッコリー":"Hickory","林間":"Rinkan","ファミリー":"Family"}
+    try:
+        t = txt(get("https://ski.kotobiki.co.jp/condition/"))
+        cs = re.findall(r"(\S+?)コース\s*([○△×])", t)
+        ls = re.findall(r"第(\d)リフト\s*(運行|停止)", t)
+        tm = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2})時(\d{2})分現在", t)
+        if cs and tm:
+            spots.setdefault("kotobiki", {})["pistas"] = {
+                "d": f"{tm.group(1)}-{int(tm.group(2)):02d}-{int(tm.group(3)):02d}", "h": f"{int(tm.group(4))}:{tm.group(5)}",
+                "src": "site oficial",
+                "open": [KN.get(n, n) + (" (parcial)" if m == "△" else "") for n, m in cs if m in "○△"],
+                "closed": [KN.get(n, n) for n, m in cs if m == "×"],
+                "lifts": [sum(1 for _, v in ls if v == "運行"), len(ls)] if ls else None}
+        print("Pistas kotobiki:", spots.get("kotobiki", {}).get("pistas"))
+    except Exception as e:
+        print("Pistas kotobiki falhou:", e)
+    MN = {"センターコースボトムゲレンデ":"Center (parte baixa)","センターコーストップゲレンデ":"Center (parte alta)","センターコーストップ":"Center (parte alta)",
+          "ファミリーゲレンデ":"Family","そりゲレンデ":"Pista de trenó","700林間コース":"700 Rinkan","チャレンジリフト":"Challenge","ファミリーリフト":"Family"}
+    try:
+        t = txt(get("https://www.megahira.co.jp/ski/"))
+        tm = re.search(r"(\d{4})\.(\d{2})\.(\d{2})\s+(\d{1,2}):(\d{2})\s*更新", t)
+        mo = re.search(r"滑走可能コース\s*(.*?)\s*(?:コース幅|※|チャレンジリフト|ファミリーリフト|WEATHER)", t)
+        mc = re.search(r"※\s*(.*?)はクローズ", t)
+        wd = re.search(r"コース幅は?\s*([\d～~\-ｍm]+)", t)
+        if mo and tm:
+            op = [MN.get(x, x) for x in mo.group(1).split() if x]
+            cl, other = [], False
+            if mc:
+                for x in re.split(r"[、,，]", mc.group(1)):
+                    x = x.strip()
+                    if not x: continue
+                    if x.startswith("他"): other = True
+                    else: cl.append(MN.get(x, x))
+            note = []
+            if other: note.append("Demais pistas fechadas")
+            if wd: note.append("largura de " + wd.group(1).replace("～", " a ").replace("ｍ", " m"))
+            spots.setdefault("megahira", {})["pistas"] = {
+                "d": f"{tm.group(1)}-{tm.group(2)}-{tm.group(3)}", "h": f"{int(tm.group(4))}:{tm.group(5)}",
+                "src": "site oficial", "open": op, "closed": cl, "noTot": True, "note": " · ".join(note) or None}
+        print("Pistas megahira:", spots.get("megahira", {}).get("pistas"))
+    except Exception as e:
+        print("Pistas megahira falhou:", e)
+
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", "utf-8")

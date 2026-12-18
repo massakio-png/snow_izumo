@@ -3,6 +3,8 @@ name: Atualizar neve acumulada
 on:
   schedule:
     - cron: "17 */3 * * *"  # a cada 3 h: 0:17, 3:17, 6:17, 9:17, 12:17, 15:17, 18:17, 21:17 (horário do Japão)
+    - cron: "30 23 * * *"   # 8:30 (horário do Japão) - pistas abertas do dia
+    - cron: "30 0 * * *"    # 9:30 (horário do Japão) - pistas abertas do dia
   workflow_dispatch:
 
 permissions:
