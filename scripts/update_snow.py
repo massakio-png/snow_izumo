@@ -91,6 +91,31 @@ def main():
         print("Saioto falhou:", e)
         spots["saioto"] = old.get("saioto", {"cm": None, "date": None, "src": "site oficial"})
 
+    # Sites oficiais (quando o Weathernews não informa a neve, ex.: só neve artificial)
+    def txt(html):
+        html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", html, flags=re.S)
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+    def official(key, url, pats, datepat):
+        try:
+            t = txt(get(url))
+            vals = []
+            for pat in pats:
+                m = re.search(pat, t)
+                if m: vals.append(int(m.group(1)))
+            d = re.search(datepat, t)
+            date = f"{d.group(1)}-{int(d.group(2)):02d}-{int(d.group(3)):02d}" if d else None
+            if vals and max(vals) > 0:
+                sp = spots.setdefault(key, {})
+                if sp.get("cm") is None:
+                    sp.update({"cm": max(vals), "date": date, "src": "site oficial"})
+            print("Oficial", key, vals, date)
+        except Exception as e:
+            print("Oficial falhou:", key, e)
+    official("kotobiki", "https://ski.kotobiki.co.jp/",
+             [r"積雪量\s*(\d+)\s*cm"], r"今日\s*\(?\s*(\d{4})\.(\d{1,2})\.(\d{1,2})")
+    official("megahira", "https://www.megahira.co.jp/ski/",
+             [r"天然雪\s*\]?\s*(\d+)\s*cm", r"人工雪\s*\]?\s*(\d+)\s*cm"], r"(\d{4})\.(\d{1,2})\.(\d{1,2})\s+\d{1,2}:\d{2}\s*更新")
+
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", "utf-8")
