@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19 04:51",
+ "updated": "2026-12-19 08:44",
  "spots": {
   "kotobiki": {
    "cm": 40,
@@ -79,11 +79,12 @@
     "closeTxt": "2027年03月07日"
    },
    "pistas": {
-    "d": "2026-12-18",
+    "d": "2026-12-19",
     "h": "6:00",
     "src": "site oficial",
     "open": [
-     "Cherry"
+     "Cherry",
+     "Family"
     ],
     "closed": [
      "Pine",
@@ -91,8 +92,7 @@
      "Maple",
      "Oak",
      "Hickory",
-     "Rinkan",
-     "Family"
+     "Rinkan"
     ],
     "lifts": [
      1,
@@ -490,8 +490,8 @@
     "closeTxt": "2027年03月14日"
    },
    "pistas": {
-    "d": "2026-12-18",
-    "h": "6:26",
+    "d": "2026-12-19",
+    "h": "5:59",
     "src": "site oficial",
     "open": [
      "Center (parte baixa)",
