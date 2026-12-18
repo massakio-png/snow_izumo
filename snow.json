@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19 08:46",
+ "updated": "2026-12-19 08:47",
  "spots": {
   "kotobiki": {
    "cm": 40,
@@ -598,9 +598,9 @@
    }
   },
   "yawata": {
-   "cm": null,
-   "date": null,
-   "src": "Weathernews",
+   "cm": 120,
+   "date": "2026-12-19",
+   "src": "site oficial",
    "fc": [
     {
      "d": "2026-12-19",
@@ -665,6 +665,27 @@
     "openTxt": "2026年12月19日",
     "close": "2027-03-07",
     "closeTxt": "2027年03月07日"
+   },
+   "pistas": {
+    "d": "2026-12-19",
+    "h": null,
+    "src": "site oficial",
+    "open": [
+     "G (neve artificial)"
+    ],
+    "closed": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E (Ipponmatsu)",
+     "F",
+     "Kids Snowland"
+    ],
+    "lifts": [
+     1,
+     4
+    ]
    }
   },
   "saioto": {
