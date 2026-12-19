@@ -448,7 +448,7 @@ const GRADE = {0:"Normal",1:"Neve fresca",2:"Powder",3:"Excelente"};
 let SD=null;
 function snowBlock(r){
   const sn=SNOW&&SNOW.spots[r.id], ok=sn&&sn.cm!=null, d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):"";
-  const left=`<div class="sv"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`medida em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;
+  const left=`<div class="sv"><small>Histórico de acúmulo de neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`medida em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;
   const h=SD&&SD[r.id];
   let chart="";
   if(!SD) chart=`<div class="sleg">gráfico carregando…</div>`;
