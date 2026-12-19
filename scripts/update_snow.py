@@ -189,6 +189,11 @@ def main():
     except Exception as e:
         print("Pistas yawata falhou:", e)
 
+    # Se o site de pistas falhar, mantém o último relatório
+    for key, sp in spots.items():
+        if "pistas" not in sp and old.get(key, {}).get("pistas"):
+            sp["pistas"] = old[key]["pistas"]
+
     # Histórico diário da neve medida (últimos 7 dias)
     for key, sp in spots.items():
         h = dict(old.get(key, {}).get("hist", {}))
