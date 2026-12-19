@@ -343,7 +343,7 @@
     <li><b>De hora em hora</b>: toque em Hoje, Amanhã ou no dia seguinte e deslize para ver as 24 horas: temperatura, vento (seta = direção para onde sopra, em m/s) e neve (❄ cm) ou chuva (💧 mm) naquela hora, para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizado ao abrir a página). Em "Hoje", a hora atual fica com borda azul.</li>
     <li><b>Painel de seleção</b>: escolha o dia, o ponto de partida, a ordem e o tempo máximo de viagem; os filtros podem ser combinados e o botão "Limpar" desliga todos. "Aberta hoje" mostra só as estações com temporada aberta.</li>
     <li><b>Previsão 10 dias</b>: tempo, temperatura mínima e máxima e neve (❄ cm) ou chuva (💧 mm) previstas para cada dia, na altitude média da estação (Open-Meteo, atualizada ao abrir a página). Deslize para ver os 10 dias; fins de semana ficam com borda azul.</li>
-    <li><b>Histórico de acúmulo de neve</b>: a barra de neve mostra a neve medida pela estação em cada um dos últimos dias; a linha tracejada é a neve natural estimada hora a hora (modelo Open-Meteo), que não inclui neve artificial. Embaixo de cada dia: temperatura mínima e máxima e a neve nova que caiu (+cm).</li>
+    <li><b>Histórico de neve</b>: a barra de neve mostra a neve medida pela estação em cada um dos últimos dias; a linha tracejada é a neve natural estimada hora a hora (modelo Open-Meteo), que não inclui neve artificial. Embaixo de cada dia: temperatura mínima e máxima e a neve nova que caiu (+cm).</li>
     <li><b>Estação grande</b>: desnível (diferença entre o topo e a base) de 450 m ou mais.</li>
     <li><b>Neve artificial</b>: as estações usam dois tipos de máquina.
       <ul>
@@ -460,7 +460,7 @@ const GRADE = {0:"Normal",1:"Neve fresca",2:"Powder",3:"Excelente"};
 let SD=null;
 function snowBlock(r){
   const sn=SNOW&&SNOW.spots[r.id], ok=sn&&sn.cm!=null, d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):"";
-  const left=`<div class="sv"><small>Histórico de acúmulo de neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`medida em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;
+  const left=`<div class="sv"><small>Histórico de neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`medida em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;
   const h=SD&&SD[r.id];
   let chart="";
   if(!SD) chart=`<div class="sleg">gráfico carregando…</div>`;
