@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20 08:55",
+ "updated": "2026-12-20 08:56",
  "spots": {
   "kotobiki": {
    "cm": 40,
@@ -401,6 +401,21 @@
     "openTxt": "2026年12月18日",
     "close": "2027-03-14",
     "closeTxt": "2027年03月14日"
+   },
+   "pistas": {
+    "d": "2026-12-20",
+    "h": "5:46",
+    "src": "site oficial",
+    "open": [
+     "Center (parte baixa)",
+     "Family"
+    ],
+    "closed": [
+     "Center (parte alta)",
+     "Pista de trenó"
+    ],
+    "noTot": true,
+    "note": "Demais pistas fechadas · largura de 3 a 8 m"
    },
    "hist": {
     "2026-12-18": 50,
