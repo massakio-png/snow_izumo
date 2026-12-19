@@ -189,6 +189,13 @@ def main():
     except Exception as e:
         print("Pistas yawata falhou:", e)
 
+    # Histórico diário da neve medida (últimos 7 dias)
+    for key, sp in spots.items():
+        h = dict(old.get(key, {}).get("hist", {}))
+        if sp.get("cm") is not None and sp.get("date"):
+            h[sp["date"]] = sp["cm"]
+        sp["hist"] = {d: h[d] for d in sorted(h)[-7:]}
+
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", "utf-8")
