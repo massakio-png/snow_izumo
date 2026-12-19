@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iluminação em Izumo</title>
+<style>
+  :root{
+    --bg:#1b2450; --bg2:#2b2160; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
+    --accent:#c98a00; --gold:#f5c542; --good:#16794c; --goodbg:#e6f4ec; --bad:#b42318; --badbg:#fdecea;
+    --chip:#f2f0f8; --radius:14px; --head:#e9e4ff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0a0f26; --bg2:#1a1240; --card:#1c2130; --ink:#e9edf5; --muted:#9ea7ba; --line:#2c3346;
+      --accent:#f5c542; --good:#5fd39a; --goodbg:#16301f; --bad:#ff8a80; --badbg:#3a1a1a; --chip:#262c3d; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 420px) fixed;color:var(--ink);line-height:1.45;min-height:100vh}
+  header{padding:26px 20px 6px;max-width:1200px;margin:0 auto;color:#fff}
+  h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px;text-shadow:0 0 18px rgba(245,197,66,.55)}
+  .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
+  main{max-width:1200px;margin:0 auto;padding:0 16px 40px}
+
+  /* Painel de seleção */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0 6px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .ptitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;margin-bottom:10px;white-space:nowrap}
+  .ptitle #pinfo{font-weight:500;font-size:.78rem;color:var(--muted);margin-left:auto}
+  .ptitle #preset{font:inherit;font-size:.75rem;padding:3px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  .ptitle #preset[hidden]{display:none}
+  .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+  .pgrid .c-filt{grid-column:1/-1}
+  .ctl{display:flex;flex-direction:column;gap:5px}
+  .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  .seg{display:flex;width:100%;background:var(--chip);border-radius:10px;padding:3px}
+  .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 4px;border-radius:8px;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:700}
+  select{width:100%;font:inherit;font-size:.9rem;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:var(--chip);color:var(--ink)}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 6px}
+  .filters label{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer;user-select:none}
+  .filters input{display:none}
+  .filters label:has(input:checked){background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}
+  @media (max-width:760px){ .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pgrid .c-day,.pgrid .c-from{grid-column:1/-1} }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:12px}
+  @media (max-width:420px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .top{display:flex;gap:10px;align-items:flex-start}
+  .rank{flex:0 0 30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#f5c542,#e08e0b);color:#2b1a00;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .name{flex:1 1 auto;min-width:0}
+  .name h2{margin:0;font-size:1.08rem;line-height:1.25}
+  .name .pl2{font-size:.8rem;color:var(--muted)}
+  .gr{font-size:.8rem;color:var(--muted)} .gr b{color:#e0a100}
+  .ost{font-size:.85rem;font-weight:700;margin-top:3px}
+  .ost.on{color:var(--good)} .ost.off{color:var(--bad)} .ost.pre{color:var(--muted)} .ost.tdy{color:#7048e8}
+  @media (prefers-color-scheme: dark){ .ost.tdy{color:#b197fc} }
+  .total{flex:0 0 auto;max-width:112px;text-align:right}
+  .total b{display:block;font-size:1.35rem;line-height:1.1}
+  .total small{display:block;font-size:.72rem;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{background:var(--chip);border-radius:10px;padding:8px 10px;min-width:0}
+  .stat small{display:block;font-size:.72rem;color:var(--muted)}
+  .stat b{font-size:.95rem}
+  .stat em{display:block;font-style:normal;font-size:.72rem;color:var(--muted)}
+  .stat.wide{grid-column:1/-1}
+  .per .bar{position:relative;height:8px;border-radius:5px;background:var(--line);margin:6px 0 3px;overflow:hidden}
+  .per .bar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#f5c542,#e08e0b);border-radius:5px}
+  .per .bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+  .per .lab{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted)}
+  .wx .wrow{display:flex;gap:4px;margin-top:4px}
+  .wx .wc{flex:1 1 0;min-width:0;background:var(--card);border-radius:7px;text-align:center;font-size:.7rem;padding:3px 0;line-height:1.35}
+  .wx .wc b{font-size:.8rem} .wx .lo{color:#1c7ed6} .wx .hi{color:#d9480f}
+  .wx .p.on{color:#1c7ed6;font-weight:700} .wx .p.rain{color:#5c7cfa}
+  .desc{font-size:.88rem;margin:0}
+  .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{font-size:.74rem;padding:3px 8px;border-radius:20px;background:var(--goodbg);color:var(--good)}
+  details.more{background:var(--chip);border-radius:10px;padding:8px 10px}
+  details.more summary{cursor:pointer;font-weight:600;font-size:.9rem;list-style:none}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary::after{content:"⌄";float:right}
+  .rows{font-size:.84rem;margin-top:6px}
+  .rows div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .rows div span:first-child{color:var(--muted);flex:0 0 auto}
+  .rows div span:last-child{text-align:right}
+  .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .links a{font-size:.82rem;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--ink)}
+  .src{font-size:.72rem;color:var(--muted);margin-top:6px}
+  .src a{color:var(--muted)}
+  .empty{background:var(--card);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}
+  footer{max-width:1200px;margin:0 auto;padding:10px 20px 40px;color:var(--head);font-size:.82rem}
+  footer li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>✨ Iluminação em Izumo</h1>
+  <p class="sub">Iluminações de inverno 2026-27 perto de Izumo · confira no site oficial antes de ir.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="ptitle">🎛️ Painel de seleção <span id="pinfo"></span><button type="button" id="preset" hidden>Limpar</button></div>
+    <div class="pgrid">
+      <div class="ctl c-day"><span class="pl">📅 Quando</span><div class="seg" id="day"></div></div>
+      <div class="ctl c-from"><span class="pl">🚉 Ponto de partida</span>
+        <div class="seg" id="from">
+          <button data-v="izumo" class="on">Izumo</button><button data-v="matsue">Matsue</button><button data-v="oda">Ōda</button>
+        </div>
+      </div>
+      <div class="ctl"><span class="pl">↕️ Ordenar por</span>
+        <select id="sort">
+          <option value="km">Proximidade</option>
+          <option value="price">Mais barata</option>
+          <option value="gr">Avaliação no Google</option>
+          <option value="end">Termina antes</option>
+        </select>
+      </div>
+      <div class="ctl"><span class="pl">⏱️ Tempo de viagem</span>
+        <select id="tmax"><option value="">Qualquer</option><option value="60">Até 1h</option><option value="90">Até 1h30</option><option value="150">Até 2h30</option></select>
+      </div>
+      <div class="ctl c-filt"><span class="pl">🔍 Filtros</span>
+        <div class="filters">
+          <label><input type="checkbox" data-f="lit">🟢 Acesa no dia</label>
+          <label><input type="checkbox" data-f="free">🆓 Grátis</label>
+          <label><input type="checkbox" data-f="park">🅿️ Estac. grátis</label>
+          <label><input type="checkbox" data-f="indoor">🏠 Coberta</label>
+          <label><input type="checkbox" data-f="fw">🎆 Fogos</label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer>
+  <ul>
+    <li><b>Só informações da temporada 2026-27.</b> Onde o organizador ainda não divulgou um dado (horário, preço), aparece "não divulgado". Datas e horários podem mudar por causa do tempo; confira o site oficial.</li>
+    <li><b>Status</b>: calculado pelo horário do Japão para o dia escolhido em "Quando". "🟢 Acesa agora" só aparece em "Hoje", dentro do horário de iluminação.</li>
+    <li><b>Preço</b>: entrada de adulto no horário noturno. Crianças pagam menos ou não pagam — veja "Mais informações".</li>
+    <li><b>Avaliação</b>: nota do local no Google Maps (o parque, jardim ou prédio onde a iluminação acontece), não da iluminação em si.</li>
+    <li><b>Distância e tempo</b>: de carro, pelo Google Maps, a partir da estação JR escolhida em "Ponto de partida" (Izumo-shi, Matsue ou Ōda-shi). Medido em 19/12/2026; o trânsito muda.</li>
+    <li><b>Tempo à noite</b>: temperatura e chuva/neve previstas para 18h, 19h, 20h e 21h do dia escolhido (Open-Meteo), atualizado ao abrir a página.</li>
+  </ul>
+</footer>
+<script>
+// ===== Dados (temporada 2026-27) =====
+// h(dateStr, dow, isHol) -> [inicio, fim] em minutos ou null (fechado)
+const hm=s=>{const [a,b]=s.split(":");return +a*60+ +b};
+const FER=["2026-11-23","2027-01-01","2027-01-11","2027-02-11","2027-02-23"];
+const R=[
+ {id:"izumo", name:"Mirai-to Izumo 2026", jp:"ミライトいずも2026 ～REALIFE～", place:"Praça Dandan · Prefeitura de Izumo", ll:[35.3606,132.7548],
+  from:"2026-11-21", to:"2027-01-22", hours:null, hoursTxt:"não divulgado",
+  price:0, priceTxt:"Grátis", priceNote:"praça pública", park:null, parkTxt:"não informado · 13 min a pé da estação JR Izumo-shi",
+  gr:3.9, gn:280, trip:{izumo:[5,1.0],matsue:[48,35.7],oda:[41,33.7]}, tags:["Perto da estação","Centro de Izumo"],
+  desc:"Iluminação da praça ao sul da prefeitura de Izumo, feita pela associação de jovens empresários, eletricistas e alunos da escola técnica de Izumo. Tema 2026: \"REALIFE\".",
+  rows:[["Local","出雲市役所 南側 だんだん広場"],["Período","21/11/2026 a 22/01/2027"],["Horário","não divulgado para 2026"]],
+  maps:"出雲市役所", src:[["Weathernews","https://weathernews.jp/illumi/area/shimane/"]]},
+ {id:"yuushien", name:"Yuushien · ZIPANG 2026", jp:"由志園 光の日本庭園 ジパング2026", place:"Daikonjima · Matsue", ll:[35.4914,133.1766],
+  from:"2026-12-01", to:"2027-02-14",
+  h:(d,w,hol)=>{ if(d>="2026-12-29"&&d<="2027-01-01") return null; if(d>="2027-01-12"&&d<="2027-01-14") return null;
+     const we=w===0||w===6||hol; if(d>="2027-01-15" && !(we||w===5)) return null; return [hm("17:00"), we?hm("20:30"):hm("20:00")]; },
+  hoursTxt:"pôr do sol até 20:00 (sáb, dom e feriado até 20:30)", sunset:true,
+  price:1400, priceTxt:"¥1,400", priceNote:"estudante ¥700", park:0, parkTxt:"Grátis (300 vagas)",
+  gr:4.3, gn:5859, trip:{izumo:[54,49.0],matsue:[26,15.1],oda:[71,78.8]}, tags:["Jardim japonês","Bolhas de sabão iluminadas"],
+  desc:"\"Floating Lights Garden\": o jardim japonês de Yuushien com luzes, nuvens que flutuam, uma lua no céu e milhares de bolhas de sabão brilhando.",
+  rows:[["Pausas","29/12 a 1/1 e 12 a 14/1"],["A partir de 15/1","só sex, sáb, dom e feriados"],["Última entrada","30 min antes de fechar"],["Entrada noturna","adulto ¥1,400 · estudante ¥700 (a partir das 16:30)"]],
+  maps:"由志園", src:[["Yuushien (oficial)","https://www.yuushien.com/cgi-bin/disp.cgi?no=1&mode=one&code=10261"],["Preços (oficial)","https://www.yuushien.com/guidance/"],["iwafu","https://www.iwafu.com/jp/events/1175025"]]},
+ {id:"vogel", name:"Vogel Park · Winter Night Festival", jp:"松江フォーゲルパーク ウインターナイトフェスティバル2026", place:"Matsue (beira do lago Shinji)", ll:[35.4567,132.9605],
+  days:["2026-12-12","2026-12-13","2026-12-19","2026-12-20","2026-12-26","2026-12-27","2026-12-29","2026-12-30"],
+  from:"2026-12-12", to:"2026-12-30", h:()=>[hm("17:00"),hm("20:45")], hoursTxt:"17:00–20:45 (parque abre às 9:00)",
+  price:1750, priceTxt:"¥1,750", priceNote:"fund./médio ¥880", park:null, parkTxt:"2 h grátis · depois ¥200/h", indoor:true,
+  gr:4.5, gn:2179, trip:{izumo:[41,24.5],matsue:[19,12.4],oda:[65,61.5]}, tags:["Coberta (estufa)","Flores + aves","8 dias"],
+  desc:"Festival de luzes dentro da enorme estufa de flores do Vogel Park, com cerca de 100 mil lâmpadas. Bom para dias de chuva ou frio. Decoração de Natal até 25/12.",
+  rows:[["Dias","12, 13, 19, 20, 26, 27, 29 e 30/12"],["Iluminação","todas as áreas acesas a partir das 17:00"],["Entrada","adulto ¥1,750 · fund./médio ¥880 · pré-escolar grátis"]],
+  maps:"松江フォーゲルパーク", src:[["Walkerplus","https://illumi.walkerplus.com/detail/ar0832e331975/"]]},
+ {id:"plaba", name:"Plaba Hall Illumination 2026", jp:"プラバホールイルミネーション2026", place:"Centro de Matsue", ll:[35.4597,133.0711],
+  from:"2026-11-28", to:"2026-12-25", h:(d,w)=>w===2?null:[hm("17:00"),hm("21:00")], hoursTxt:"17:00–21:00 (fechado às terças)",
+  price:0, priceTxt:"Grátis", priceNote:"", park:null, parkTxt:"não informado · 13 min a pé da estação JR Matsue",
+  gr:4.0, gn:252, trip:{izumo:[42,34.8],matsue:[5,1.2],oda:[58,64.5]}, tags:["Perto da estação","Música"],
+  desc:"Iluminação em frente à sala de concertos Plaba Hall, com eventos de música. Em 25/12, concerto de iluminação (18:00–20:00, no grande salão).",
+  rows:[["Fechado","terças (1, 8, 15 e 22/12)"],["Concerto","só o show de jazz de Chihiro Hosokawa é pago"]],
+  maps:"松江市総合文化センター プラバホール", src:[["Walkerplus","https://illumi.walkerplus.com/list/ar0832/"],["Turismo de Shimane","https://www.kankou-shimane.com/events/31955"]]},
+ {id:"hanakairo", name:"Flower Illumination · Tottori Hana Kairo", jp:"フラワーイルミネーション2026 とっとり花回廊", place:"Nanbu (perto de Yonago), Tottori", ll:[35.3207,133.3876],
+  from:"2026-11-14", to:"2027-01-11", closed:["2026-12-01","2026-12-08","2026-12-15","2026-12-31","2027-01-05"],
+  h:()=>[hm("17:30"),hm("21:00")], hoursTxt:"17:30–21:00 (última entrada 20:30)",
+  price:null, priceTxt:"não divulgado", priceNote:"preço noturno 2026", park:0, parkTxt:"Grátis", fw:true,
+  gr:4.2, gn:2152, trip:{izumo:[73,73.1],matsue:[48,42.6],oda:[89,103]}, tags:["~1 milhão de lâmpadas","Fogos","Shuttle grátis de Yonago"],
+  desc:"A maior iluminação de Tottori, com cerca de 1 milhão de lâmpadas no maior parque de flores do Japão: túnel de luz e show com música. Fogos de ~400 disparos.",
+  rows:[["Fechado","1, 8, 15 e 31/12 e 5/1"],["Fogos","fins de semana e feriados, 24 a 30/12 e 1 a 3/1"],["Ônibus","shuttle grátis da estação JR Yonago (~25 min)"]],
+  maps:"とっとり花回廊", src:[["Hana Kairo (oficial)","https://www.tottorihanakairou.or.jp/"],["Tottorizumu","https://tottorizumu.com/2026-27illumination/"]]},
+ {id:"enchoen", name:"Enchoen Illumination 2026", jp:"燕趙園イルミネーション2026 上昇輝龍", place:"Yurihama, Tottori (jardim chinês)", ll:[35.4869,133.8803],
+  from:"2026-12-05", to:"2026-12-27", h:(d,w)=>(w===0||w===6)?[hm("17:00"),hm("21:00")]:null, hoursTxt:"17:00–21:00 (última entrada 20:30) · só sáb e dom",
+  price:null, priceTxt:"não divulgado", priceNote:"", park:null, parkTxt:"não informado",
+  gr:3.9, gn:1804, trip:{izumo:[112,120],matsue:[86,89.3],oda:[128,150]}, tags:["Jardim chinês","Só fins de semana"],
+  desc:"O maior jardim chinês do Japão iluminado com o tema \"dragão que sobe\" (上昇輝龍). Só aos sábados e domingos.",
+  rows:[["Dias","sábados e domingos de 5 a 27/12"]],
+  maps:"中国庭園 燕趙園", src:[["Lazuda","https://www.lazuda.com/news/archives/8572"]]},
+ {id:"bihoku", name:"Bihoku Illumi 2026-2027", jp:"備北イルミ（国営備北丘陵公園）", place:"Shōbara, Hiroshima", ll:[34.8636,133.0386],
+  from:"2026-10-31", to:"2027-01-11",
+  h:(d,w)=>{ const ok=["2026-11-02","2026-11-23","2026-12-28","2027-01-11"]; if(["2026-11-04","2026-11-24","2026-12-31","2027-01-01"].includes(d)) return null;
+     if(w===1 && !ok.includes(d)) return null; if(d>="2027-01-01") return [hm("17:45"),hm("21:00")]; return [hm("17:30"), (w===6||d==="2026-11-22")?hm("22:00"):hm("21:00")]; },
+  hoursTxt:"17:30–21:00 (sábados até 22:00) · janeiro 17:45–21:00", fw:true,
+  price:450, priceTxt:"¥450", priceNote:"até o fund. II grátis · 65+ ¥210", park:1100, parkTxt:"a partir das 14:00 (antes: ¥350)",
+  gr:4.3, gn:2967, trip:{izumo:[86,94.2],matsue:[92,107],oda:[101,83.9]}, tags:["Uma das maiores do Chūgoku","Fogos","Crianças grátis"],
+  desc:"Tema \"FANTASY GARDEN\": 3 áreas do parque viram jardins de luz com flores. Nova árvore gigante \"Starlight Singing Tree\" e uma área com projeções (grátis).",
+  rows:[["Fechado","segundas (exceto 28/12 e 11/1), 31/12 e 1/1"],["Última entrada","1 h antes de apagar"],["Fogos","~100 disparos, em alguns sábados"],["Estacionamento","carro ¥1,100 a partir das 14:00 (¥350 antes)"]],
+  maps:"国営備北丘陵公園 中入口", src:[["Dive! Hiroshima","https://dive-hiroshima.com/events/events-143455/"],["Preços","https://dive-hiroshima.com/kr/events/events-43337/"],["Walkerplus","https://illumi.walkerplus.com/list/ar0834/"]]},
+ {id:"dream", name:"Hiroshima Dreamination 2026", jp:"ひろしまドリミネーション2026", place:"Avenida da Paz · centro de Hiroshima", ll:[34.3911,132.4604],
+  from:"2026-12-04", to:"2027-01-24", h:(d)=>(d>="2027-01-01"&&d<="2027-01-03")?null:[hm(d==="2026-12-04"?"18:00":"17:30"),hm("22:30")], hoursTxt:"17:30–22:30 (sem iluminação de 1 a 3/1)",
+  price:0, priceTxt:"Grátis", priceNote:"", park:null, parkTxt:"estacionamentos pagos da cidade",
+  gr:null, gn:null, trip:{izumo:[147,166],matsue:[153,178],oda:[131,119]}, tags:["Cerca de 1 milhão de lâmpadas","Cidade grande","25ª edição"],
+  desc:"A iluminação mais famosa do Chūgoku, na Avenida da Paz (Heiwa Ōdōri) e arredores, com tema de \"país dos contos de fadas\". Chuva forte cancela.",
+  rows:[["Sem iluminação","1 a 3/1"],["Acesso","bonde: paradas Fukuromachi e Chūden-mae"]],
+  maps:"平和大通り 袋町", src:[["Dive! Hiroshima","https://dive-hiroshima.com/feature/feature-110895/"],["Weathernews","https://weathernews.jp/illumi/area/hiroshima/"]]},
+ {id:"hamada", name:"Iluminação da estação de Hamada", jp:"浜田駅周辺イルミネーション", place:"Estação JR Hamada → parque Mantōyama", ll:[34.8999,132.0797],
+  from:"2026-11-23", to:"2027-02-28", hours:null, hoursTxt:"não divulgado",
+  price:0, priceTxt:"Grátis", priceNote:"rua e parque", park:null, parkTxt:"não informado · 3 min a pé da estação JR Hamada",
+  gr:3.8, gn:26, trip:{izumo:[89,90.0],matsue:[112,122],oda:[61,61.2]}, tags:["Perto da estação","Vai até fevereiro"],
+  desc:"Luzes da frente da estação de Hamada até o parque Mantōyama, com um grande cedro-do-himalaia iluminado. É a que fica mais tempo acesa: até o fim de fevereiro.",
+  rows:[["Período","23/11/2026 a 28/02/2027"],["Avaliação","nota do parque Mantōyama"]],
+  maps:"万灯山公園 浜田", src:[["Nippon Travel","https://www.nta.co.jp/kokunai/special/eventinfo/shimane.htm"],["Jorudan","https://sp.jorudan.co.jp/illumi/rank_shimane.html"]]},
+];
+
+// ===== Datas no horário do Japão =====
+const WD=["dom","seg","ter","qua","qui","sex","sáb"];
+const pad=n=>String(n).padStart(2,"0");
+function jstNow(){ return new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"})); }
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const dm=s=>s.slice(8,10)+"/"+s.slice(5,7);
+const hh=m=>Math.floor(m/60)+":"+pad(m%60);
+function dayOpts(){
+  const n=jstNow(), out=[{k:"0",lbl:"Hoje",d:new Date(n)}]; const t=new Date(n); t.setDate(t.getDate()+1); out.push({k:"1",lbl:"Amanhã",d:t});
+  const s=new Date(n); do{ s.setDate(s.getDate()+1);}while(s.getDay()!==6); if(s.getDate()===t.getDate()) s.setDate(s.getDate()+7);
+  out.push({k:"s",lbl:"Sáb "+s.getDate()+"/"+(s.getMonth()+1),d:s}); return out;
+}
+let DAYS=dayOpts();
+const state={day:"0", from:"izumo", sort:"km", tmax:0, f:new Set()};
+try{ const v=localStorage.getItem("ilumiFrom"); if(v) state.from=v; }catch(e){}
+
+function hoursFor(r,d){
+  const s=ymd(d), w=d.getDay(), hol=FER.includes(s);
+  if(s<r.from || s>r.to) return {state:s<r.from?"pre":"end"};
+  if(r.days && !r.days.includes(s)) return {state:"closed"};
+  if(r.closed && r.closed.includes(s)) return {state:"closed"};
+  if(!r.h) return {state:"open", hrs:null};
+  const x=r.h(s,w,hol); return x?{state:"open",hrs:x}:{state:"closed"};
+}
+function nextOpen(r,d){ for(let k=1;k<=60;k++){ const x=new Date(d); x.setDate(x.getDate()+k); const o=hoursFor(r,x); if(o.state==="open") return x; if(o.state==="end") return null; } return null; }
+function status(r){
+  const o=DAYS.find(x=>x.k===state.day), d=o.d, isToday=state.day==="0", st=hoursFor(r,d), now=jstNow(), mn=now.getHours()*60+now.getMinutes();
+  if(st.state==="pre") return {cls:"pre", lit:false, html:`⏳ Começa em ${dm(r.from)}`};
+  if(st.state==="end") return {cls:"off", lit:false, html:`Encerrada em ${dm(r.to)}`};
+  if(st.state==="closed"){ const n=nextOpen(r,d); return {cls:"off", lit:false, html:`⛔ Sem iluminação ${isToday?"hoje":"neste dia"}${n?` · próxima: ${WD[n.getDay()]} ${n.getDate()}/${n.getMonth()+1}`:""}`}; }
+  if(!st.hrs) return {cls:"tdy", lit:true, html:`🌙 Temporada acesa · horário não divulgado`};
+  const [a,b]=st.hrs, ini=r.sunset?"pôr do sol":hh(a);
+  if(isToday && mn>=a && mn<b) return {cls:"on", lit:true, html:`🟢 Acesa agora · até ${hh(b)}`};
+  if(isToday && mn>=b){ const n=nextOpen(r,d); return {cls:"off", lit:true, html:`🌙 Já apagou hoje${n?` · próxima: ${WD[n.getDay()]} ${n.getDate()}/${n.getMonth()+1}`:""}`}; }
+  return {cls:"tdy", lit:true, html:`🌙 ${isToday?"Hoje":o.lbl} ${ini}–${hh(b)}`};
+}
+const trip=r=>{const t=r.trip[state.from]; return {min:t[0],km:t[1]};};
+const fmtMin=m=>m<60?m+" min":Math.floor(m/60)+"h"+pad(m%60);
+
+// ===== Tempo à noite (Open-Meteo) =====
+let WX=null;
+async function loadWX(){
+  const q=f=>R.map(f).join(",");
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(r=>r.ll[0])+"&longitude="+q(r=>r.ll[1])+"&hourly=temperature_2m,precipitation,snowfall,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=8";
+  try{ const res=await fetch(u); if(res.ok){ let j=await res.json(); if(!Array.isArray(j)) j=[j]; WX={}; R.forEach((r,i)=>WX[r.id]=j[i]&&j[i].hourly); } }catch(e){}
+  if(!WX) WX={}; render();
+}
+function wxBlock(r){
+  const d=DAYS.find(x=>x.k===state.day).d, s=ymd(d), h=WX&&WX[r.id];
+  if(!WX) return `<div class="stat wide wx"><small>🌙 Tempo à noite</small><em>carregando…</em></div>`;
+  if(!h) return `<div class="stat wide wx"><small>🌙 Tempo à noite</small><em>não disponível</em></div>`;
+  const fmt=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",",");
+  const cols=[18,19,20,21].map(H=>{ const i=h.time.indexOf(s+"T"+pad(H)+":00"); if(i<0) return "";
+    const t=Math.round(h.temperature_2m[i]), sn=h.snowfall[i]||0, pr=h.precipitation[i]||0, ws=Math.round(h.wind_speed_10m[i]);
+    const p= sn>=0.05?`<div class="p on">❄${fmt(sn)}</div>`: pr>=0.1?`<div class="p rain">💧${fmt(pr)}</div>`:`<div class="p">–</div>`;
+    return `<div class="wc"><div>${H}h</div><b class="${t<=0?"lo":"hi"}">${t}°</b><div>💨${ws}</div>${p}</div>`;}).join("");
+  return `<div class="stat wide wx"><small>🌙 Tempo à noite · ${WD[d.getDay()]} ${d.getDate()}/${d.getMonth()+1} · vento m/s · ❄ neve cm · 💧 chuva mm</small><div class="wrow">${cols||"<em>fora do alcance da previsão</em>"}</div></div>`;
+}
+function perBlock(r){
+  const a=Date.parse(r.from), b=Date.parse(r.to), d=DAYS.find(x=>x.k===state.day).d, t=Date.parse(ymd(d));
+  const lo=Date.parse("2026-10-25"), hi=Date.parse("2027-03-01"), X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  return `<div class="stat wide per"><small>📆 Período</small><b>${dm(r.from)} – ${dm(r.to)}</b><div class="bar"><i style="left:${X(a)}%;width:${X(b)-X(a)}%"></i><u style="left:${X(t)}%"></u></div><div class="lab"><span>nov</span><span>dez</span><span>jan</span><span>fev</span></div></div>`;
+}
+
+// ===== Render =====
+function pass(r,st){
+  if(state.tmax && trip(r).min>state.tmax) return false;
+  const f=state.f;
+  if(f.has("lit") && !st.lit) return false;
+  if(f.has("free") && r.price!==0) return false;
+  if(f.has("park") && r.park!==0) return false;
+  if(f.has("indoor") && !r.indoor) return false;
+  if(f.has("fw") && !r.fw) return false;
+  return true;
+}
+function render(){
+  document.getElementById("day").innerHTML=DAYS.map(o=>`<button data-v="${o.k}" class="${o.k===state.day?"on":""}">${o.lbl}</button>`).join("");
+  document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{state.day=b.dataset.v; render();});
+  document.querySelectorAll("#from button").forEach(b=>b.classList.toggle("on",b.dataset.v===state.from));
+  const L=R.map(r=>({r,st:status(r)})).filter(x=>pass(x.r,x.st));
+  const key={km:x=>trip(x.r).min, price:x=>x.r.price==null?1e6:x.r.price, gr:x=>-(x.r.gr||0)*1e5-(x.r.gn||0), end:x=>Date.parse(x.r.to)}[state.sort];
+  L.sort((a,b)=>key(a)-key(b));
+  const act=state.f.size+(state.tmax?1:0);
+  document.getElementById("pinfo").textContent=act?`${L.length} de ${R.length}`:`${R.length} iluminações`;
+  document.getElementById("preset").hidden=!act;
+  const g=document.getElementById("grid");
+  if(!L.length){ g.innerHTML=`<div class="empty">Nenhuma iluminação com esses filtros.</div>`; return; }
+  g.innerHTML=L.map(({r,st},i)=>{ const t=trip(r);
+    return `<article class="card">
+      <div class="top"><div class="rank">${i+1}</div>
+        <div class="name"><h2>${r.name}</h2><div class="pl2">📍 ${r.place}</div>
+          ${r.gr?`<div class="gr"><b>★ ${r.gr.toFixed(1).replace(".",",")}</b> (${r.gn.toLocaleString("pt-BR")} no Google · local)</div>`:""}
+          <div class="ost ${st.cls}">${st.html}</div></div>
+        <div class="total"><b>${r.priceTxt}</b><small>${r.price==null?"preço de entrada":r.price===0?"entrada":"adulto · noite"}</small>${r.priceNote?`<small>${r.priceNote}</small>`:""}</div>
+      </div>
+      <div class="stats">
+        ${(()=>{const ps=r.parkTxt.split(" · "); const v=r.park===0?"Grátis":r.park?"¥"+r.park.toLocaleString("en-US"):ps[0]; const e=r.park===0?"":r.park?r.parkTxt:ps.slice(1).join(" · "); return `<div class="stat"><small>Estacionamento</small><b>🅿️ ${v}</b><em>${e}</em></div>`;})()}
+        <div class="stat"><small>Viagem (de ${{izumo:"Izumo",matsue:"Matsue",oda:"Ōda"}[state.from]})</small><b>⏱️ ${fmtMin(t.min)}</b><em>🚗 ${Math.round(t.km)} km</em></div>
+        <div class="stat wide"><small>🕔 Horário de iluminação</small><b>${r.hoursTxt}</b></div>
+        ${perBlock(r)}
+        ${wxBlock(r)}
+      </div>
+      <p class="desc">${r.desc}</p>
+      <div class="tags">${r.tags.map(x=>`<span class="tag">${x}</span>`).join("")}</div>
+      <details class="more"><summary>ℹ️ Mais informações</summary>
+        <div class="rows"><div><span>Nome em japonês</span><span>${r.jp}</span></div>${r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}<div><span>Estacionamento</span><span>${r.parkTxt}</span></div></div>
+        <div class="links"><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(r.maps)}" target="_blank" rel="noopener">🗺️ Rota no Google Maps</a><a href="${r.src[0][1]}" target="_blank" rel="noopener">🔗 Mais detalhes</a></div>
+        <div class="src">Fontes: ${r.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</div>
+      </details>
+    </article>`; }).join("");
+}
+document.querySelectorAll("#from button").forEach(b=>b.onclick=()=>{state.from=b.dataset.v; try{localStorage.setItem("ilumiFrom",state.from);}catch(e){} render();});
+document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
+document.getElementById("tmax").onchange=e=>{state.tmax=+e.target.value||0; render();};
+document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{ i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
+document.getElementById("preset").onclick=()=>{ state.f.clear(); state.tmax=0; document.getElementById("tmax").value=""; document.querySelectorAll(".filters input").forEach(i=>i.checked=false); render(); };
+render(); loadWX();
+setInterval(()=>{ if(!document.querySelector("details.more[open]")){ DAYS=dayOpts(); render(); } }, 60000);
+</script>
+</body>
+</html>
