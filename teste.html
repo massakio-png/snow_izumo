@@ -234,6 +234,21 @@
   .stat.snow .sleg{font-size:.6rem;color:var(--muted);margin-top:2px;line-height:1.35}
   .stat.snow .sleg i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;vertical-align:-1px;margin-right:2px}
   .testbar{background:#fff3bf;color:#5c3c00;text-align:center;font-size:.8rem;padding:6px;border-radius:8px;margin:8px 0}
+  /* Painel de controle */
+  .controls.panel{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(15,40,80,.08)}
+  .ptitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;color:var(--ink);margin-bottom:10px}
+  .ptitle{white-space:nowrap} .ptitle #pinfo{font-weight:500;font-size:.78rem;color:var(--muted);margin-left:auto}
+  .ptitle #preset{font:inherit;font-size:.75rem;padding:3px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  .ptitle #preset[hidden]{display:none}
+  .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+  .pgrid .c-filt{grid-column:1/-1}
+  .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
+  .panel .seg{display:flex;width:100%;box-sizing:border-box}
+  .panel .seg button{flex:1 1 0;min-width:0;padding:8px 4px;white-space:nowrap}
+  .panel select{width:100%;box-sizing:border-box;padding:8px 10px;background:var(--chip);border-color:transparent}
+  .panel .filters label{padding:6px 10px;font-size:.85rem}
+  .panel .filters input{display:none}
+  @media (max-width:760px){ .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pgrid .c-day,.pgrid .c-from{grid-column:1/-1} }
 </style>
 </head>
 <body>
@@ -243,45 +258,49 @@
 <div class="testbar">🧪 Versão de teste: neve dos últimos 5 dias, previsão de 10 dias e de hora em hora</div>
 </header>
 <main>
-  <div class="controls">
-    <div class="ctl">Dia
-      <div class="seg" id="day">
-        <button data-v="wd" class="on">Dia útil</button>
-        <button data-v="we">Fim de semana</button>
+  <div class="controls panel">
+    <div class="ptitle">🎛️ Painel de controle <span id="pinfo"></span><button type="button" id="preset">Limpar</button></div>
+    <div class="pgrid">
+      <div class="ctl c-day"><span class="pl">📅 Dia</span>
+        <div class="seg" id="day">
+          <button data-v="wd" class="on">Dia útil</button>
+          <button data-v="we">Fim de semana</button>
+        </div>
+      </div>
+      <div class="ctl c-from"><span class="pl">🚉 Saindo da estação de</span>
+        <div class="seg" id="from">
+          <button data-v="izumo" class="on">Izumo</button>
+          <button data-v="matsue">Matsue</button>
+          <button data-v="oda">Ōda</button>
+        </div>
+      </div>
+      <div class="ctl c-sort"><span class="pl">↕️ Ordenar por</span>
+        <select id="sort">
+          <option value="snow">Neve acumulada</option>
+          <option value="ticket">Passe mais barato</option>
+          <option value="km">Proximidade</option>
+          <option value="gr">Avaliação no Google</option>
+          <option value="tl">Comprimento das pistas</option>
+        </select>
+      </div>
+      <div class="ctl c-tmax"><span class="pl">⏱️ Tempo de viagem</span>
+        <select id="tmax">
+          <option value="">Qualquer</option>
+          <option value="90">Até 1h30</option>
+          <option value="150">Até 2h30</option>
+        </select>
+      </div>
+      <div class="ctl c-filt"><span class="pl">🔍 Filtros</span>
+        <div class="filters">
+          <label><input type="checkbox" data-f="open">🟢 Aberta hoje</label>
+          <label><input type="checkbox" data-f="freepark">🅿️ Estac. grátis</label>
+          <label><input type="checkbox" data-f="vest">🧥 Vestiário</label>
+          <label><input type="checkbox" data-f="big">⛰️ Estação grande</label>
+          <label><input type="checkbox" data-f="art">❄️ Neve artificial</label>
+        </div>
       </div>
     </div>
-    <div class="ctl">Saindo da estação de
-      <div class="seg" id="from">
-        <button data-v="izumo" class="on">Izumo</button>
-        <button data-v="matsue">Matsue</button>
-        <button data-v="oda">Ōda</button>
-      </div>
-    </div>
-    <div class="ctl">Ordenar por
-      <select id="sort">
-        <option value="snow">Neve acumulada</option>
-        <option value="ticket">Passe mais barato</option>
-        <option value="km">Proximidade</option>
-        <option value="gr">Avaliação no Google</option>
-        <option value="tl">Comprimento das pistas</option>
-      </select>
-    </div>
-    <div class="ctl">Filtros
-      <div class="filters">
-        <label><input type="checkbox" data-f="open">Aberta hoje</label>
-        <label><input type="checkbox" data-f="freepark">Estac. grátis</label>
-        <label><input type="checkbox" data-f="vest">Vestiário</label>
-        <label><input type="checkbox" data-f="big">Estação grande</label>
-        <label><input type="checkbox" data-f="art">Neve artificial</label>
-      </div>
-    </div>
-    <div class="ctl">Tempo de viagem
-      <select id="tmax">
-        <option value="">Qualquer distância</option>
-        <option value="90">Até 1h30</option>
-        <option value="150">Até 2h30</option>
-      </select>
-    </div>
+  </div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -800,7 +819,13 @@ render();
   render();
 })();
 
-(function(){ const _r=render; render=function(){ _r(); requestAnimationFrame(()=>document.querySelectorAll(".stat.hr .hrow").forEach(el=>{const c=el.querySelector('[data-h="'+el.dataset.start+'"]'); if(c) el.scrollLeft=c.offsetLeft-el.offsetLeft;})); }; render(); })();
+(function(){ const _r=render; render=function(){ _r();
+  const n=document.querySelectorAll("article.card").length, act=state.f.size+(state.tmax?1:0);
+  const pi=document.getElementById("pinfo"); if(pi) pi.textContent=act?`${n} de ${R.length}`:`${R.length} estações`;
+  const pb=document.getElementById("preset"); if(pb) pb.hidden=!act;
+  requestAnimationFrame(()=>document.querySelectorAll(".stat.hr .hrow").forEach(el=>{const c=el.querySelector('[data-h="'+el.dataset.start+'"]'); if(c) el.scrollLeft=c.offsetLeft-el.offsetLeft;})); }; render(); })();
+document.getElementById("preset").onclick=()=>{ state.f.clear(); state.tmax=0; document.getElementById("tmax").value="";
+  document.querySelectorAll(".filters input").forEach(i=>i.checked=false); render(); };
 </script>
 </body>
 </html>
