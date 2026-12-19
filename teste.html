@@ -262,23 +262,17 @@
         <option value="snow">Neve acumulada</option>
         <option value="ticket">Passe mais barato</option>
         <option value="km">Proximidade</option>
-        <option value="hour">Preço por hora</option>
-        <option value="hrs">Horas de funcionamento</option>
         <option value="gr">Avaliação no Google</option>
         <option value="tl">Comprimento das pistas</option>
-        <option value="lifts">Número de lifts</option>
-        <option value="top">Altitude máxima</option>
       </select>
     </div>
     <div class="ctl">Filtros
       <div class="filters">
+        <label><input type="checkbox" data-f="open">Aberta hoje</label>
         <label><input type="checkbox" data-f="freepark">Estac. grátis</label>
-        <label><input type="checkbox" data-f="kids">Área infantil</label>
         <label><input type="checkbox" data-f="vest">Vestiário</label>
         <label><input type="checkbox" data-f="big">Estação grande</label>
-        <label><input type="checkbox" data-f="sp">Snow park</label>
-        <label><input type="checkbox" data-f="sg">Snow gun</label>
-        <label><input type="checkbox" data-f="ic">Ice crusher</label>
+        <label><input type="checkbox" data-f="art">Neve artificial</label>
       </div>
     </div>
     <div class="ctl">Província
@@ -560,7 +554,8 @@ function pass(r){
   const f=state.f;
   const c=calc(r);
   if(f.has("freepark") && c.park!==0) return false;
-  if(f.has("kids") && !r.kids) return false;
+  if(f.has("open")){ const st=OPEN.status(r); if(st.cls==="pre" || /encerrada|fechadas hoje/.test(st.html)) return false; }
+  if(f.has("art") && !(r.sg||r.ic)) return false;
   if(f.has("vest") && !r.vest) return false;
   if(f.has("big") && !r.big) return false;
   if(f.has("sp") && !r.sp) return false;
