@@ -275,13 +275,11 @@
         <label><input type="checkbox" data-f="art">Neve artificial</label>
       </div>
     </div>
-    <div class="ctl">Província
-      <select id="pref">
-        <option value="">Todas</option>
-        <option>Shimane</option>
-        <option>Tottori</option>
-        <option>Hiroshima</option>
-        <option>Hyogo</option>
+    <div class="ctl">Tempo de viagem
+      <select id="tmax">
+        <option value="">Qualquer distância</option>
+        <option value="90">Até 1h30</option>
+        <option value="150">Até 2h30</option>
       </select>
     </div>
   </div>
@@ -409,7 +407,7 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
-let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), pref:"", from:"izumo"};
+let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), tmax:0, from:"izumo"};
 try{ const v=localStorage.getItem("snowFrom"); if(["izumo","matsue","oda"].includes(v)) state.from=v; }catch(e){}
 const FROM_NAME={izumo:"Izumo",matsue:"Matsue",oda:"Ōda"};
 // Tempo (min) e distância (km) de carro a partir da estação de trem, pelo Google Maps (sem neve), 17/12/2026
@@ -561,7 +559,7 @@ function pass(r){
   if(f.has("sp") && !r.sp) return false;
   if(f.has("sg") && !r.sg) return false;
   if(f.has("ic") && !r.ic) return false;
-  if(state.pref && !r.jp.includes(state.pref)) return false;
+  if(state.tmax && trip(r).min>state.tmax) return false;
   return true;
 }
 
@@ -776,7 +774,7 @@ document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", 
   document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
   try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
 document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
-document.getElementById("pref").onchange=e=>{state.pref=e.target.value; render();};
+document.getElementById("tmax").onchange=e=>{state.tmax=+e.target.value||0; render();};
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
   i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
 render();
