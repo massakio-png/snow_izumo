@@ -216,6 +216,39 @@
   details.more .links,details.more .status{margin-top:10px}
   details.more>.stat.hrs{margin-top:8px}
   @media (max-width:420px){ .total{max-width:104px} .total small.hint,.total small.promo{white-space:normal} .name{min-width:0} }
+  /* TESTE: previsão 10 dias e de hora em hora */
+  .stats>.stat.hr{grid-column:span 12!important}
+  .stats>.stat.snow{grid-column:span 12!important}
+  .stat.hr .hrow{overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:3px}
+  .stat.hr .hc{flex:0 0 38px;scroll-snap-align:start}
+  .stat.hr .hc.now{outline:2px solid var(--accent)}
+  .fcrow.f10{overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:3px}
+  .fcrow.f10 .fcd{flex:0 0 calc((100% - 20px)/5)}
+  .fcd .pz{margin-top:3px;font-size:.66rem;color:var(--muted)} .fcd .pz.on{color:#1c7ed6;font-weight:700} .fcd .pz.rain{color:#5c7cfa}
+  .stat.snow .sw{display:block}
+  .stat.snow .sv{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .stat.snow .sv b{font-size:1.25rem}
+  .stat.snow .sc{margin-top:6px}
+  .stat.snow .sv small{flex-basis:100%}
+  .stat.snow .sc svg{width:100%;height:auto;display:block}
+  .stat.snow .sleg{font-size:.6rem;color:var(--muted);margin-top:2px;line-height:1.35}
+  .stat.snow .sleg i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;vertical-align:-1px;margin-right:2px}
+  .testbar{background:#fff3bf;color:#5c3c00;text-align:center;font-size:.8rem;padding:6px;border-radius:8px;margin:8px 0}
+  /* Painel de controle */
+  .controls.panel{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(15,40,80,.08)}
+  .ptitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;color:var(--ink);margin-bottom:10px}
+  .ptitle{white-space:nowrap} .ptitle #pinfo{font-weight:500;font-size:.78rem;color:var(--muted);margin-left:auto}
+  .ptitle #preset{font:inherit;font-size:.75rem;padding:3px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  .ptitle #preset[hidden]{display:none}
+  .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+  .pgrid .c-filt{grid-column:1/-1}
+  .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
+  .panel .seg{display:flex;width:100%;box-sizing:border-box}
+  .panel .seg button{flex:1 1 0;min-width:0;padding:8px 4px;white-space:nowrap}
+  .panel select{width:100%;box-sizing:border-box;padding:8px 10px;background:var(--chip);border-color:transparent}
+  .panel .filters label{padding:6px 10px;font-size:.85rem}
+  .panel .filters input{display:none}
+  @media (max-width:760px){ .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pgrid .c-day,.pgrid .c-from{grid-column:1/-1} }
 </style>
 </head>
 <body>
@@ -224,53 +257,49 @@
   <p class="sub">2026-27 · Preços sujeitos a alterações.</p>
 </header>
 <main>
-  <div class="controls">
-    <div class="ctl">Dia
-      <div class="seg" id="day">
-        <button data-v="wd" class="on">Dia útil</button>
-        <button data-v="we">Fim de semana</button>
+  <div class="controls panel">
+    <div class="ptitle">🎛️ Painel de controle <span id="pinfo"></span><button type="button" id="preset">Limpar</button></div>
+    <div class="pgrid">
+      <div class="ctl c-day"><span class="pl">📅 Dia</span>
+        <div class="seg" id="day">
+          <button data-v="wd" class="on">Dia útil</button>
+          <button data-v="we">Fim de semana</button>
+        </div>
+      </div>
+      <div class="ctl c-from"><span class="pl">🚉 Saindo da estação de</span>
+        <div class="seg" id="from">
+          <button data-v="izumo" class="on">Izumo</button>
+          <button data-v="matsue">Matsue</button>
+          <button data-v="oda">Ōda</button>
+        </div>
+      </div>
+      <div class="ctl c-sort"><span class="pl">↕️ Ordenar por</span>
+        <select id="sort">
+          <option value="snow">Neve acumulada</option>
+          <option value="ticket">Passe mais barato</option>
+          <option value="km">Proximidade</option>
+          <option value="gr">Avaliação no Google</option>
+          <option value="tl">Comprimento das pistas</option>
+        </select>
+      </div>
+      <div class="ctl c-tmax"><span class="pl">⏱️ Tempo de viagem</span>
+        <select id="tmax">
+          <option value="">Qualquer</option>
+          <option value="90">Até 1h30</option>
+          <option value="150">Até 2h30</option>
+        </select>
+      </div>
+      <div class="ctl c-filt"><span class="pl">🔍 Filtros</span>
+        <div class="filters">
+          <label><input type="checkbox" data-f="open">🟢 Aberta hoje</label>
+          <label><input type="checkbox" data-f="freepark">🅿️ Estac. grátis</label>
+          <label><input type="checkbox" data-f="vest">🧥 Vestiário</label>
+          <label><input type="checkbox" data-f="big">⛰️ Estação grande</label>
+          <label><input type="checkbox" data-f="art">❄️ Neve artificial</label>
+        </div>
       </div>
     </div>
-    <div class="ctl">Saindo da estação de
-      <div class="seg" id="from">
-        <button data-v="izumo" class="on">Izumo</button>
-        <button data-v="matsue">Matsue</button>
-        <button data-v="oda">Ōda</button>
-      </div>
-    </div>
-    <div class="ctl">Ordenar por
-      <select id="sort">
-        <option value="snow">Neve acumulada</option>
-        <option value="ticket">Passe mais barato</option>
-        <option value="km">Proximidade</option>
-        <option value="hour">Preço por hora</option>
-        <option value="hrs">Horas de funcionamento</option>
-        <option value="gr">Avaliação no Google</option>
-        <option value="tl">Comprimento das pistas</option>
-        <option value="lifts">Número de lifts</option>
-        <option value="top">Altitude máxima</option>
-      </select>
-    </div>
-    <div class="ctl">Filtros
-      <div class="filters">
-        <label><input type="checkbox" data-f="freepark">Estac. grátis</label>
-        <label><input type="checkbox" data-f="kids">Área infantil</label>
-        <label><input type="checkbox" data-f="vest">Vestiário</label>
-        <label><input type="checkbox" data-f="big">Estação grande</label>
-        <label><input type="checkbox" data-f="sp">Snow park</label>
-        <label><input type="checkbox" data-f="sg">Snow gun</label>
-        <label><input type="checkbox" data-f="ic">Ice crusher</label>
-      </div>
-    </div>
-    <div class="ctl">Província
-      <select id="pref">
-        <option value="">Todas</option>
-        <option>Shimane</option>
-        <option>Tottori</option>
-        <option>Hiroshima</option>
-        <option>Hyogo</option>
-      </select>
-    </div>
+  </div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -311,8 +340,10 @@
     <li><b>Só dados de 2026-27</b>: a página mostra apenas informações confirmadas para esta temporada. "—" ou "Não divulgado" quer dizer que a estação ainda não publicou aquele dado.</li>
     <li><b>Distância e tempo</b> são calculados a partir da estação de trem escolhida em "Saindo da estação de": JR Izumo-shi, JR Matsue ou JR Ōda-shi (Matsue e Ōda pelo Google Maps, conferidos em 17/12/2026). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
-    <li><b>A cada 3 h</b>: toque em Hoje, Amanhã ou no dia seguinte para ver a previsão para 6h, 9h, 12h, 15h e 18h, calculada para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizada ao abrir a página). Mostra a temperatura, o vento (a seta aponta para onde ele sopra; velocidade em m/s) e a precipitação nas 3 horas seguintes: ❄ neve em cm, 💧 chuva em mm, ou – quando não há nada. Depois das 18h, abre direto no dia seguinte. Horários que já passaram ficam apagados.</li>
-    <li><b>Previsão 5 dias</b>: tempo, temperatura mínima e máxima e qualidade da neve prevista (Normal, Neve fresca, Powder, Excelente), do Weathernews, atualizada a cada 3 horas. Fins de semana ficam com borda azul. Saioto não está no Weathernews.</li>
+    <li><b>De hora em hora</b>: toque em Hoje, Amanhã ou no dia seguinte e deslize para ver as 24 horas: temperatura, vento (seta = direção para onde sopra, em m/s) e neve (❄ cm) ou chuva (💧 mm) naquela hora, para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizado ao abrir a página). Em "Hoje", a hora atual fica com borda azul.</li>
+    <li><b>Painel de controle</b>: escolha o dia, a estação de partida, a ordem e o tempo máximo de viagem; os filtros podem ser combinados e o botão "Limpar" desliga todos. "Aberta hoje" mostra só as estações com temporada aberta.</li>
+    <li><b>Previsão 10 dias</b>: tempo, temperatura mínima e máxima e neve (❄ cm) ou chuva (💧 mm) previstas para cada dia, na altitude média da estação (Open-Meteo, atualizada ao abrir a página). Deslize para ver os 10 dias; fins de semana ficam com borda azul.</li>
+    <li><b>Histórico de acúmulo de neve</b>: a barra de neve mostra a neve medida pela estação em cada um dos últimos dias; a linha tracejada é a neve natural estimada hora a hora (modelo Open-Meteo), que não inclui neve artificial. Embaixo de cada dia: temperatura mínima e máxima e a neve nova que caiu (+cm).</li>
     <li><b>Estação grande</b>: desnível (diferença entre o topo e a base) de 450 m ou mais.</li>
     <li><b>Neve artificial</b>: as estações usam dois tipos de máquina.
       <ul>
@@ -396,7 +427,7 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
-let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), pref:"", from:"izumo"};
+let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), tmax:0, from:"izumo"};
 try{ const v=localStorage.getItem("snowFrom"); if(["izumo","matsue","oda"].includes(v)) state.from=v; }catch(e){}
 const FROM_NAME={izumo:"Izumo",matsue:"Matsue",oda:"Ōda"};
 // Tempo (min) e distância (km) de carro a partir da estação de trem, pelo Google Maps (sem neve), 17/12/2026
@@ -426,14 +457,65 @@ const wxIcon = w => {
   return "—";
 };
 const GRADE = {0:"Normal",1:"Neve fresca",2:"Powder",3:"Excelente"};
+let SD=null;
+function snowBlock(r){
+  const sn=SNOW&&SNOW.spots[r.id], ok=sn&&sn.cm!=null, d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):"";
+  const left=`<div class="sv"><small>Histórico de acúmulo de neve</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`medida em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;
+  const h=SD&&SD[r.id];
+  let chart="";
+  if(!SD) chart=`<div class="sleg">gráfico carregando…</div>`;
+  else if(h&&h.time){
+    const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
+    const pad=n=>String(n).padStart(2,"0"), nowS=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours())+":00";
+    const n=h.time.findIndex(t=>t>nowS); const N=n<0?h.time.length:n;
+    const dep=h.time.slice(0,N).map((t,i)=>h.snow_depth[i]==null?null:h.snow_depth[i]*100);
+    const days=[...new Set(h.time.map(t=>t.slice(0,10)))];
+    const fall={}; h.time.slice(0,N).forEach((t,i)=>{const k=t.slice(0,10); fall[k]=(fall[k]||0)+(h.snowfall[i]||0);});
+    const hist=(sn&&sn.hist)||{};
+    const W=320,H=110,T=18,B=70,L=4,Rr=W-4, X=i=>L+(Rr-L)*i/(days.length*24), dayX=k=>X(k*24);
+    const meas=days.map(k=>hist[k]).filter(v=>v!=null);
+    const mx=Math.max(5,...dep.filter(v=>v!=null),...meas), Y=v=>B-(B-T)*v/mx;
+    let path="",area="",started=false;
+    dep.forEach((v,i)=>{ if(v==null) return; const x=X(i).toFixed(1), y=Y(v).toFixed(1); path+=(started?"L":"M")+x+" "+y; if(!started){area="M"+x+" "+B+"L"+x+" "+y;} else area+="L"+x+" "+y; started=true; });
+    const lastI=dep.length-1; if(started) area+="L"+X(lastI).toFixed(1)+" "+B+"Z";
+    const grid=days.map((k,j)=>{const x=dayX(j), dt=new Date(k+"T12:00:00+09:00"), lbl=j===days.length-1?"hoje":WD[dt.getDay()]+" "+k.slice(8);
+      const f=fall[k]||0, fl=f>=0.5?`<text x="${x+(dayX(j+1)-x)/2}" y="${H-2}" class="sf">+${Math.round(f)}</text>`:`<text x="${x+(dayX(j+1)-x)/2}" y="${H-2}" class="sf0">–</text>`;
+      const dy=h.daily, di=dy?dy.time.indexOf(k):-1, tmn=di>=0?dy.temperature_2m_min[di]:null, tmx=di>=0?dy.temperature_2m_max[di]:null;
+      const tt=tmn!=null&&tmx!=null?`<text x="${x+(dayX(j+1)-x)/2}" y="${B+25}" class="tp"><tspan class="tlo">${Math.round(tmn)}°</tspan> <tspan class="thi">${Math.round(tmx)}°</tspan></text>`:"";
+      let m="";
+      if(hist[k]!=null){ const cx=x+(dayX(j+1)-x)/2, bw=(dayX(j+1)-x)*0.56, bx=cx-bw/2, top=Math.min(Y(hist[k]),B-6), r=3.2;
+        // barra de neve: corpo com gradiente + "cobertura" ondulada de neve no topo
+        let cap=`M${bx} ${top+r}`; const nb=4, w=bw/nb; for(let q=0;q<nb;q++){cap+=`Q${bx+w*q+w/2} ${top-r*1.1} ${bx+w*(q+1)} ${top+r}`;}
+        m=`<rect x="${bx}" y="${top+r}" width="${bw}" height="${B-top-r}" class="sb"/><path d="${cap}L${bx+bw} ${top+r+3}L${bx} ${top+r+3}Z" class="scap"/>`
+         +(B-top>22?`<text x="${cx}" y="${B-5}" class="sfl">❄</text>`:"")
+         +`<text x="${cx}" y="${top-4}" class="mt">${hist[k]}</text>`; }
+      return tt+`<line x1="${x}" x2="${x}" y1="${T-4}" y2="${B}" class="gl"/><text x="${x+(dayX(j+1)-x)/2}" y="${B+12}" class="dl${j===days.length-1?" hj":""}">${lbl}</text>${fl}${m}`;}).join("");
+    chart=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Neve acumulada nos últimos 5 dias">
+      <style>.gl{stroke:var(--line);stroke-width:1}.dl{font-size:10px;fill:var(--muted);text-anchor:middle}.dl.hj{font-weight:700;fill:var(--ink)}
+      .sf{font-size:10px;fill:#1c7ed6;font-weight:700;text-anchor:middle}.sf0{font-size:9px;fill:var(--muted);text-anchor:middle}
+      .ar{fill:#74c0fc;opacity:.25}.ln{fill:none;stroke:#1c7ed6;stroke-width:1.4;stroke-linejoin:round;stroke-dasharray:3 2}
+      .sb{fill:url(#sg);stroke:#a5d8ff;stroke-width:.8}.scap{fill:#fff;stroke:#d0ebff;stroke-width:.8}.sfl{font-size:9px;text-anchor:middle;fill:#74c0fc}@media (prefers-color-scheme:dark){.mt{fill:#a5d8ff}.tlo{fill:#74c0fc}.thi{fill:#ff8a5c}}.mt{font-size:10px;font-weight:700;fill:#0b4f8a;text-anchor:middle}.ax{font-size:8px;fill:var(--muted)}.tp{font-size:9.5px;text-anchor:middle;font-weight:700}.tlo{fill:#1c7ed6}.thi{fill:#d9480f}</style>
+      <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a5d8ff"/></linearGradient></defs>
+      <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" class="gl"/>${started?`<path d="${area}" class="ar"/><path d="${path}" class="ln"/>`:""}${grid}
+      <text x="${L+2}" y="${T-5}" class="ax">máx. ${Math.round(mx)} cm</text>
+    </svg>
+    <div class="sleg"><i style="background:none;border-top:2px dashed #1c7ed6;height:0;width:12px;border-radius:0;vertical-align:2px"></i>neve natural estimada, hora a hora · <i style="background:linear-gradient(#fff,#a5d8ff);border:1px solid #a5d8ff"></i>medida na estação · <span style="color:#1c7ed6;font-weight:700">mín</span> <span style="color:#d9480f;font-weight:700">máx</span> temperatura · <span style="color:#1c7ed6;font-weight:700">+cm</span> neve nova no dia</div>`;
+  } else chart=`<div class="sleg">gráfico não disponível</div>`;
+  return `<div class="stat snow"><div class="sw">${left}<div class="sc">${chart}</div></div></div>`;
+}
+let DAY=null;
+const wmoIcon=c=>c==null?"—":c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"❄️":c<=82?"🌦️":c<=86?"🌨️":"⛈️";
 const fcBlock = r => {
-  if(!SNOW) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>carregando…</span></div></div>`;
-  const fc = (SNOW.spots[r.id]||{}).fc;
-  if(!fc || !fc.length) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 5 dias</span><span>não disponível · <a href="${r.wx}" target="_blank" rel="noopener">ver tempo</a></span></div></div>`;
-  const sn=(SNOW.spots[r.id]||{}), hasSnow = sn.cm!=null && sn.cm>0;
-  return `<div class="fc"><div class="fct"><span>🌤️ <b>Previsão 5 dias</b></span><span>mín / máx · neve</span></div><div class="fcrow">${fc.slice(0,5).map(d=>{
-    const dt=new Date(d.d+"T12:00:00+09:00"), wd=dt.getDay(), g=(d.g===0 && !hasSnow) ? null : GRADE[d.g];
-    return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${d.d.slice(8,10)}/${d.d.slice(5,7)}</div><div class="ic">${wxIcon(d.wx)}</div><div><span class="lo">${d.min}°</span> <span class="hi">${d.max}°</span></div>${g?`<div class="g g${d.g}">${g}</div>`:""}</div>`;}).join("")}</div></div>`;
+  const d=DAY&&DAY[r.id];
+  if(!DAY) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 10 dias</span><span>carregando…</span></div></div>`;
+  if(!d) return `<div class="fc"><div class="fct"><span>🌤️ Previsão 10 dias</span><span>não disponível</span></div></div>`;
+  const fmt=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",",");
+  return `<div class="fc"><div class="fct"><span>🌤️ <b>Previsão 10 dias</b></span><span>mín / máx · deslize →</span></div><div class="fcrow f10">${d.time.map((ds,i)=>{
+    const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
+    if(mn==null||mx==null) return "";
+    const sn=d.snowfall_sum[i]||0, pr=d.precipitation_sum[i]||0;
+    const pz = sn>=0.5 ? `<div class="pz on">❄ ${fmt(sn)} cm</div>` : pr>=1 ? `<div class="pz rain">💧 ${fmt(pr)} mm</div>` : `<div class="pz">–</div>`;
+    return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${ds.slice(8,10)}/${ds.slice(5,7)}</div><div class="ic">${wmoIcon(d.weather_code[i])}</div><div><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${pz}</div>`;}).join("")}</div></div>`;
 };
 const PROMO = {
   megahira:[{from:"2026-12-18", to:"2026-12-24", off:1000, h:[4,6], est:true}],
@@ -490,13 +572,14 @@ function pass(r){
   const f=state.f;
   const c=calc(r);
   if(f.has("freepark") && c.park!==0) return false;
-  if(f.has("kids") && !r.kids) return false;
+  if(f.has("open")){ const st=OPEN.status(r); if(st.cls==="pre" || /encerrada|fechadas hoje/.test(st.html)) return false; }
+  if(f.has("art") && !(r.sg||r.ic)) return false;
   if(f.has("vest") && !r.vest) return false;
   if(f.has("big") && !r.big) return false;
   if(f.has("sp") && !r.sp) return false;
   if(f.has("sg") && !r.sg) return false;
   if(f.has("ic") && !r.ic) return false;
-  if(state.pref && !r.jp.includes(state.pref)) return false;
+  if(state.tmax && trip(r).min>state.tmax) return false;
   return true;
 }
 
@@ -507,8 +590,8 @@ let HRDAY=null; // 0=hoje, 1=amanhã, 2=depois de amanhã (null = automático)
 const WDN=["dom","seg","ter","qua","qui","sex","sáb"];
 function hrBlock(r){
   const h=HR&&HR[r.id];
-  if(!HR) return `<div class="stat hr"><small>A cada 3 h</small><em class="hrmsg">carregando…</em></div>`;
-  if(!h) return `<div class="stat hr"><small>A cada 3 h</small><em class="hrmsg">não disponível</em></div>`;
+  if(!HR) return `<div class="stat hr"><small>De hora em hora</small><em class="hrmsg">carregando…</em></div>`;
+  if(!h) return `<div class="stat hr"><small>De hora em hora</small><em class="hrmsg">não disponível</em></div>`;
   const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
   const pad=n=>String(n).padStart(2,"0"), dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   const auto=now.getHours()>=18?1:0, sel=HRDAY==null?auto:HRDAY;
@@ -516,15 +599,16 @@ function hrBlock(r){
   const lab=k=>k===0?"Hoje":k===1?"Amanhã":WDN[days[k].getDay()]+" "+days[k].getDate();
   const ds=dstr(days[sel]);
   const fmt=v=>(v<10?v.toFixed(1):Math.round(v)).toString().replace(".",",");
-  const cols=[6,9,12,15,18].map(H=>{
+  const cols=[...Array(24).keys()].map(H=>{
     const i=h.time.indexOf(ds+"T"+pad(H)+":00"); if(i<0) return "";
     const t=Math.round(h.temperature_2m[i]), ws=Math.round(h.wind_speed_10m[i]), wd=h.wind_direction_10m[i];
-    let sn=0, pr=0; for(let k=1;k<=3;k++){const v=h.snowfall[i+k]; if(v!=null) sn+=v; const w=h.precipitation&&h.precipitation[i+k]; if(w!=null) pr+=w;}
+    const sn=h.snowfall[i]||0, pr=(h.precipitation&&h.precipitation[i])||0;
     const pz = sn>=0.05 ? `<div class="hs3 on">❄${fmt(sn)}</div>` : pr>=0.1 ? `<div class="hs3 rain">💧${fmt(pr)}</div>` : `<div class="hs3">–</div>`;
-    return `<div class="hc${sel===0&&H+3<=now.getHours()?" past":""}"><div class="hh3">${H}h</div><div class="ht ${t<=0?"lo":"hi"}">${t}°</div><div class="hw" title="Vento de ${CMP[Math.round(wd/45)%8]}"><i style="transform:rotate(${wd+180}deg)">↑</i>${ws}</div>${pz}</div>`;
+    const isNow=sel===0&&H===now.getHours();
+    return `<div class="hc${sel===0&&H<now.getHours()?" past":""}${isNow?" now":""}" data-h="${H}"><div class="hh3">${H}h</div><div class="ht ${t<=0?"lo":"hi"}">${t}°</div><div class="hw" title="Vento de ${CMP[Math.round(wd/45)%8]}"><i style="transform:rotate(${wd+180}deg)">↑</i>${ws}</div>${pz}</div>`;
   }).join("");
   const tabs=[0,1,2].map(k=>`<button class="${k===sel?"on":""}" onclick="HRDAY=${k};render()">${lab(k)}</button>`).join("");
-  return `<div class="stat hr"><div class="hrtabs">${tabs}</div><div class="hrow">${cols}</div><div class="hrleg">vento m/s · ❄ neve cm · 💧 chuva mm</div></div>`;
+  return `<div class="stat hr"><div class="hrtabs">${tabs}</div><div class="hrow" data-start="${sel===0?Math.max(0,now.getHours()-1):6}">${cols}</div><div class="hrleg">de hora em hora · deslize → · vento m/s · ❄ neve cm · 💧 chuva mm</div></div>`;
 }
 function render(){
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
@@ -573,7 +657,7 @@ function render(){
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
-        ${(()=>{const sn=SNOW&&SNOW.spots[r.id]; const ok=sn&&sn.cm!=null; const d=ok&&sn.date?sn.date.slice(8,10)+"/"+sn.date.slice(5,7):""; return `<div class="stat snow"><small>Neve acumulada</small><b>${ok?`❄️ ${sn.cm} cm`:"—"}</b><em>${ok?`em ${d}`:(SNOW?"sem medição":"carregando…")}</em></div>`;})()}
+        ${snowBlock(r)}
         ${hrBlock(r)}
       </div>
       ${fcBlock(r)}
@@ -710,7 +794,7 @@ document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", 
   document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
   try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
 document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
-document.getElementById("pref").onchange=e=>{state.pref=e.target.value; render();};
+document.getElementById("tmax").onchange=e=>{state.tmax=+e.target.value||0; render();};
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
   i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
 render();
@@ -727,8 +811,22 @@ render();
   const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,snowfall,precipitation&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=3&models=jma_seamless";
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; HR={}; ids.forEach((id,i)=>HR[id]=j[i]&&j[i].hourly); } }catch(e){}
   if(!HR) HR={};
+  try{ const ud="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Asia%2FTokyo&forecast_days=10";
+    const r2=await fetch(ud); if(r2.ok){ let j=await r2.json(); if(!Array.isArray(j)) j=[j]; DAY={}; ids.forEach((id,i)=>DAY[id]=j[i]&&j[i].daily); } }catch(e){}
+  if(!DAY) DAY={};
+  try{ const us="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=snow_depth,snowfall&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&past_days=5&forecast_days=1";
+    const r3=await fetch(us); if(r3.ok){ let j=await r3.json(); if(!Array.isArray(j)) j=[j]; SD={}; ids.forEach((id,i)=>{SD[id]=j[i]&&j[i].hourly; if(SD[id]) SD[id].daily=j[i].daily;}); } }catch(e){}
+  if(!SD) SD={};
   render();
 })();
+
+(function(){ const _r=render; render=function(){ _r();
+  const n=document.querySelectorAll("article.card").length, act=state.f.size+(state.tmax?1:0);
+  const pi=document.getElementById("pinfo"); if(pi) pi.textContent=act?`${n} de ${R.length}`:`${R.length} estações`;
+  const pb=document.getElementById("preset"); if(pb) pb.hidden=!act;
+  requestAnimationFrame(()=>document.querySelectorAll(".stat.hr .hrow").forEach(el=>{const c=el.querySelector('[data-h="'+el.dataset.start+'"]'); if(c) el.scrollLeft=c.offsetLeft-el.offsetLeft;})); }; render(); })();
+document.getElementById("preset").onclick=()=>{ state.f.clear(); state.tmax=0; document.getElementById("tmax").value="";
+  document.querySelectorAll(".filters input").forEach(i=>i.checked=false); render(); };
 </script>
 </body>
 </html>
