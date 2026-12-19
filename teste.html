@@ -460,7 +460,7 @@ function snowBlock(r){
     const days=[...new Set(h.time.map(t=>t.slice(0,10)))];
     const fall={}; h.time.slice(0,N).forEach((t,i)=>{const k=t.slice(0,10); fall[k]=(fall[k]||0)+(h.snowfall[i]||0);});
     const hist=(sn&&sn.hist)||{};
-    const W=320,H=104,T=18,B=70,L=4,Rr=W-4, X=i=>L+(Rr-L)*i/(days.length*24), dayX=k=>X(k*24);
+    const W=320,H=110,T=18,B=70,L=4,Rr=W-4, X=i=>L+(Rr-L)*i/(days.length*24), dayX=k=>X(k*24);
     const meas=days.map(k=>hist[k]).filter(v=>v!=null);
     const mx=Math.max(5,...dep.filter(v=>v!=null),...meas), Y=v=>B-(B-T)*v/mx;
     let path="",area="",started=false;
@@ -468,6 +468,8 @@ function snowBlock(r){
     const lastI=dep.length-1; if(started) area+="L"+X(lastI).toFixed(1)+" "+B+"Z";
     const grid=days.map((k,j)=>{const x=dayX(j), dt=new Date(k+"T12:00:00+09:00"), lbl=j===days.length-1?"hoje":WD[dt.getDay()]+" "+k.slice(8);
       const f=fall[k]||0, fl=f>=0.5?`<text x="${x+(dayX(j+1)-x)/2}" y="${H-2}" class="sf">+${Math.round(f)}</text>`:`<text x="${x+(dayX(j+1)-x)/2}" y="${H-2}" class="sf0">–</text>`;
+      const dy=h.daily, di=dy?dy.time.indexOf(k):-1, tmn=di>=0?dy.temperature_2m_min[di]:null, tmx=di>=0?dy.temperature_2m_max[di]:null;
+      const tt=tmn!=null&&tmx!=null?`<text x="${x+(dayX(j+1)-x)/2}" y="${B+25}" class="tp"><tspan class="tlo">${Math.round(tmn)}°</tspan> <tspan class="thi">${Math.round(tmx)}°</tspan></text>`:"";
       let m="";
       if(hist[k]!=null){ const cx=x+(dayX(j+1)-x)/2, bw=(dayX(j+1)-x)*0.56, bx=cx-bw/2, top=Math.min(Y(hist[k]),B-6), r=3.2;
         // barra de neve: corpo com gradiente + "cobertura" ondulada de neve no topo
@@ -475,17 +477,17 @@ function snowBlock(r){
         m=`<rect x="${bx}" y="${top+r}" width="${bw}" height="${B-top-r}" class="sb"/><path d="${cap}L${bx+bw} ${top+r+3}L${bx} ${top+r+3}Z" class="scap"/>`
          +(B-top>22?`<text x="${cx}" y="${B-5}" class="sfl">❄</text>`:"")
          +`<text x="${cx}" y="${top-4}" class="mt">${hist[k]}</text>`; }
-      return `<line x1="${x}" x2="${x}" y1="${T-4}" y2="${B}" class="gl"/><text x="${x+(dayX(j+1)-x)/2}" y="${B+12}" class="dl${j===days.length-1?" hj":""}">${lbl}</text>${fl}${m}`;}).join("");
+      return tt+`<line x1="${x}" x2="${x}" y1="${T-4}" y2="${B}" class="gl"/><text x="${x+(dayX(j+1)-x)/2}" y="${B+12}" class="dl${j===days.length-1?" hj":""}">${lbl}</text>${fl}${m}`;}).join("");
     chart=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Neve acumulada nos últimos 5 dias">
       <style>.gl{stroke:var(--line);stroke-width:1}.dl{font-size:10px;fill:var(--muted);text-anchor:middle}.dl.hj{font-weight:700;fill:var(--ink)}
       .sf{font-size:10px;fill:#1c7ed6;font-weight:700;text-anchor:middle}.sf0{font-size:9px;fill:var(--muted);text-anchor:middle}
       .ar{fill:#74c0fc;opacity:.25}.ln{fill:none;stroke:#1c7ed6;stroke-width:1.4;stroke-linejoin:round;stroke-dasharray:3 2}
-      .sb{fill:url(#sg);stroke:#a5d8ff;stroke-width:.8}.scap{fill:#fff;stroke:#d0ebff;stroke-width:.8}.sfl{font-size:9px;text-anchor:middle;fill:#74c0fc}@media (prefers-color-scheme:dark){.mt{fill:#a5d8ff}}.mt{font-size:10px;font-weight:700;fill:#0b4f8a;text-anchor:middle}.ax{font-size:8px;fill:var(--muted)}</style>
+      .sb{fill:url(#sg);stroke:#a5d8ff;stroke-width:.8}.scap{fill:#fff;stroke:#d0ebff;stroke-width:.8}.sfl{font-size:9px;text-anchor:middle;fill:#74c0fc}@media (prefers-color-scheme:dark){.mt{fill:#a5d8ff}.tlo{fill:#74c0fc}.thi{fill:#ff8a5c}}.mt{font-size:10px;font-weight:700;fill:#0b4f8a;text-anchor:middle}.ax{font-size:8px;fill:var(--muted)}.tp{font-size:9.5px;text-anchor:middle;font-weight:700}.tlo{fill:#1c7ed6}.thi{fill:#d9480f}</style>
       <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a5d8ff"/></linearGradient></defs>
       <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" class="gl"/>${started?`<path d="${area}" class="ar"/><path d="${path}" class="ln"/>`:""}${grid}
       <text x="${L+2}" y="${T-5}" class="ax">máx. ${Math.round(mx)} cm</text>
     </svg>
-    <div class="sleg"><i style="background:none;border-top:2px dashed #1c7ed6;height:0;width:12px;border-radius:0;vertical-align:2px"></i>neve natural estimada, hora a hora · <i style="background:linear-gradient(#fff,#a5d8ff);border:1px solid #a5d8ff"></i>medida na estação · <span style="color:#1c7ed6;font-weight:700">+cm</span> neve nova no dia</div>`;
+    <div class="sleg"><i style="background:none;border-top:2px dashed #1c7ed6;height:0;width:12px;border-radius:0;vertical-align:2px"></i>neve natural estimada, hora a hora · <i style="background:linear-gradient(#fff,#a5d8ff);border:1px solid #a5d8ff"></i>medida na estação · <span style="color:#1c7ed6;font-weight:700">mín</span> <span style="color:#d9480f;font-weight:700">máx</span> temperatura · <span style="color:#1c7ed6;font-weight:700">+cm</span> neve nova no dia</div>`;
   } else chart=`<div class="sleg">gráfico não disponível</div>`;
   return `<div class="stat snow"><div class="sw">${left}<div class="sc">${chart}</div></div></div>`;
 }
@@ -799,8 +801,8 @@ render();
   try{ const ud="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Asia%2FTokyo&forecast_days=10";
     const r2=await fetch(ud); if(r2.ok){ let j=await r2.json(); if(!Array.isArray(j)) j=[j]; DAY={}; ids.forEach((id,i)=>DAY[id]=j[i]&&j[i].daily); } }catch(e){}
   if(!DAY) DAY={};
-  try{ const us="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=snow_depth,snowfall&timezone=Asia%2FTokyo&past_days=5&forecast_days=1";
-    const r3=await fetch(us); if(r3.ok){ let j=await r3.json(); if(!Array.isArray(j)) j=[j]; SD={}; ids.forEach((id,i)=>SD[id]=j[i]&&j[i].hourly); } }catch(e){}
+  try{ const us="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=snow_depth,snowfall&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&past_days=5&forecast_days=1";
+    const r3=await fetch(us); if(r3.ok){ let j=await r3.json(); if(!Array.isArray(j)) j=[j]; SD={}; ids.forEach((id,i)=>{SD[id]=j[i]&&j[i].hourly; if(SD[id]) SD[id].daily=j[i].daily;}); } }catch(e){}
   if(!SD) SD={};
   render();
 })();
