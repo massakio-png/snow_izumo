@@ -249,6 +249,25 @@
   .panel .filters label{padding:6px 10px;font-size:.85rem}
   .panel .filters input{display:none}
   @media (max-width:760px){ .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pgrid .c-day,.pgrid .c-from{grid-column:1/-1} }
+  /* Seletor de 7 dias */
+  .dpick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%}
+  .dpick button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:5px 0 4px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:0}
+  .dpick .w{font-size:.66rem;font-weight:700;text-transform:uppercase}
+  .dpick .n{font-size:1.05rem;font-weight:800}
+  .dpick .t{font-size:.55rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .dpick .sat .w,.dpick .sat .n{color:#1c7ed6}
+  .dpick .sun .w,.dpick .sun .n,.dpick .hol .w,.dpick .hol .n{color:#e03131}
+  .dpick .hol .t{color:#e03131;font-weight:700}
+  .dpick button.on{background:var(--accent);border-color:var(--accent)}
+  .dpick button.on .w,.dpick button.on .n,.dpick button.on .t{color:#fff}
+  .dinfo{font-size:.74rem;color:var(--muted);margin-top:4px}
+  .dinfo b{color:var(--ink)}
+  .dinfo .pw{display:inline-block;padding:1px 7px;border-radius:20px;font-weight:700;font-size:.7rem;margin-left:2px}
+  .dinfo .pw.wd{background:var(--goodbg);color:var(--good)}
+  .dinfo .pw.we{background:#ffe3e3;color:#c92a2a}
+  @media (prefers-color-scheme: dark){ .dpick .sat .w,.dpick .sat .n{color:#74c0fc} .dpick .sun .w,.dpick .sun .n,.dpick .hol .w,.dpick .hol .n,.dpick .hol .t{color:#ff8787} .dinfo .pw.we{background:#3b1d1d;color:#ffa8a8} }
+  .fcd.sel{outline:2px solid var(--accent);outline-offset:-1px;background:var(--goodbg)}
+  .ost.fut{color:#7048e8} @media (prefers-color-scheme: dark){ .ost.fut{color:#b197fc} }
 </style>
 </head>
 <body>
@@ -261,10 +280,8 @@
     <div class="ptitle">🎛️ Painel de seleção <span id="pinfo"></span><button type="button" id="preset">Limpar</button></div>
     <div class="pgrid">
       <div class="ctl c-day"><span class="pl">📅 Dia</span>
-        <div class="seg" id="day">
-          <button data-v="wd" class="on">Dia útil</button>
-          <button data-v="we">Fim de semana</button>
-        </div>
+        <div class="dpick" id="day"></div>
+        <div class="dinfo" id="dinfo"></div>
       </div>
       <div class="ctl c-from"><span class="pl">🚉 Ponto de partida</span>
         <div class="seg" id="from">
@@ -291,7 +308,7 @@
       </div>
       <div class="ctl c-filt"><span class="pl">🔍 Filtros</span>
         <div class="filters">
-          <label><input type="checkbox" data-f="open">🟢 Aberta hoje</label>
+          <label><input type="checkbox" data-f="open">🟢 Aberta no dia</label>
           <label><input type="checkbox" data-f="freepark">🅿️ Estac. grátis</label>
           <label><input type="checkbox" data-f="vest">🧥 Vestiário</label>
           <label><input type="checkbox" data-f="big">⛰️ Estação grande</label>
@@ -330,6 +347,7 @@
     <li><b>Escola de snowboard</b>: escolas que funcionam dentro de cada estação, conforme os sites oficiais, conferidos em 16/12/2026. As aulas são em japonês. O preço é por pessoa e não inclui o passe de lift. A etiqueta "2026-27 ✔" marca as escolas que já publicaram dados desta temporada; nas outras, o preço pode ser o da temporada passada, então confirme por telefone ao reservar. Em geral a aula em grupo não precisa de reserva e a particular precisa. Masumizu não anuncia escola no site oficial.</li>
     <li><b>Onde alugar</b>: lojas de aluguel de snowboard e esqui fora da estação, com as melhores notas no Google Maps, conferidas em 16/12/2026. Quase todas têm poucas avaliações (algumas com só 4 a 8), então a nota é só uma referência. Em Yawata, Saioto e Osorakan as lojas mais próximas ficam em Geihoku, a 16–34 min. Perto de Kotobiki não achamos loja avaliada. Muitas estações também alugam equipamento no local: veja o site oficial. Preços não aparecem no Google; consulte a loja.</li>
     <li><b>Onde comer</b>: restaurantes fora da pista com as melhores notas no Google Maps (em geral com 30 avaliações ou mais), conferidos em 16/12/2026. O preço é por pessoa, quando o Google mostra. Perto de Saioto, Osorakan e Megahira há poucas opções, por isso alguns ficam a 30–45 min. Os restaurantes da própria estação aparecem em "O que comer". Confira o horário antes de ir: muitos fecham cedo ou em certos dias.</li>
+    <li><b>📅 Dia</b>: toque em hoje ou num dos próximos 6 dias. Sábados ficam em azul; domingos, feriados e o fim de ano (29/12 a 3/1, marcado como "festas") em vermelho. Esses dias usam preço e horário de fim de semana; os outros, de dia útil. O preço do passe, as promoções, o status de cada estação, a previsão de hora em hora e o dia marcado na previsão de 10 dias seguem o dia escolhido.</li>
     <li><b>Aberto / fechado</b>: calculado na hora (horário do Japão) com o horário oficial de 2026-27 de cada estação, considerando dia útil, fim de semana, feriado e fim de ano. A situação da temporada (antes da abertura, parte das pistas abertas, temporada encerrada) vem do Weathernews e é atualizada pelo robô a cada 3 horas; em Yawata e Saioto usamos a data oficial de abertura. Neve, tempo ruim ou manutenção podem mudar o funcionamento no dia.</li>
     <li><b>Avaliação no Google</b>: nota média (de 1 a 5 estrelas) e número de avaliações dos frequentadores no Google Maps, conferidas em 16/12/2026. Toque na nota para ver as avaliações. Em Daisen, usamos o cadastro "Daisen White Resort", que é o mais avaliado.</li>
     <li><b>Comprimento das pistas</b>: soma do comprimento de cada pista, segundo o guia ski-gelende.com. "+" indica que algumas pistas não têm comprimento informado e ficaram fora da soma. É um valor aproximado, porque cada estação mede de um jeito. Em Megahira, "≈ … (est.)" = estimado: 4 pistas pelo bosque não têm comprimento oficial, então o total foi medido no mapa (traçado das pistas no OpenStreetMap sobre a foto aérea do GSI, com o desnível do relevo do GSI).</li>
@@ -341,7 +359,7 @@
     <li><b>Distância e tempo</b> são calculados a partir da estação de trem escolhida em "Ponto de partida": JR Izumo-shi, JR Matsue ou JR Ōda-shi (Matsue e Ōda pelo Google Maps, conferidos em 17/12/2026). São estimativas por estrada, em condições normais. Com neve na pista, conte de 20 a 40% a mais, e pneus de neve ou correntes são obrigatórios.</li>
     <li>Etiqueta <b>amarela</b>: o preço oficial de 2026-27 não foi encontrado, então o valor exibido é da temporada passada. Confirme no site antes de ir.</li>
     <li><b>De hora em hora</b>: toque em Hoje, Amanhã ou no dia seguinte e deslize para ver as 24 horas: temperatura, vento (seta = direção para onde sopra, em m/s) e neve (❄ cm) ou chuva (💧 mm) naquela hora, para a altitude média de cada estação (modelo da Agência Meteorológica do Japão, via Open-Meteo, atualizado ao abrir a página). Em "Hoje", a hora atual fica com borda azul.</li>
-    <li><b>Painel de seleção</b>: escolha o dia, o ponto de partida, a ordem e o tempo máximo de viagem; os filtros podem ser combinados e o botão "Limpar" desliga todos. "Aberta hoje" mostra só as estações com temporada aberta.</li>
+    <li><b>Painel de seleção</b>: escolha o dia, o ponto de partida, a ordem e o tempo máximo de viagem; os filtros podem ser combinados e o botão "Limpar" desliga todos. "Aberta no dia" mostra só as estações abertas no dia escolhido.</li>
     <li><b>Previsão 10 dias</b>: tempo, temperatura mínima e máxima e neve (❄ cm) ou chuva (💧 mm) previstas para cada dia, na altitude média da estação (Open-Meteo, atualizada ao abrir a página). Deslize para ver os 10 dias; fins de semana ficam com borda azul.</li>
     <li><b>Histórico de neve</b>: a barra de neve mostra a neve medida pela estação em cada um dos últimos dias; a linha tracejada é a neve natural estimada hora a hora (modelo Open-Meteo), que não inclui neve artificial. Embaixo de cada dia: temperatura mínima e máxima e a neve nova que caiu (+cm).</li>
     <li><b>Estação grande</b>: desnível (diferença entre o topo e a base) de 450 m ou mais.</li>
@@ -515,7 +533,7 @@ const fcBlock = r => {
     if(mn==null||mx==null) return "";
     const sn=d.snowfall_sum[i]||0, pr=d.precipitation_sum[i]||0;
     const pz = sn>=0.5 ? `<div class="pz on">❄ ${fmt(sn)} cm</div>` : pr>=1 ? `<div class="pz rain">💧 ${fmt(pr)} mm</div>` : `<div class="pz">–</div>`;
-    return `<div class="fcd${wd===0||wd===6?" we":""}"><div class="dd">${WD[wd]} ${ds.slice(8,10)}/${ds.slice(5,7)}</div><div class="ic">${wmoIcon(d.weather_code[i])}</div><div><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${pz}</div>`;}).join("")}</div></div>`;
+    return `<div class="fcd${wd===0||wd===6?" we":""}${ds===selYMD()?" sel":""}"><div class="dd">${WD[wd]} ${ds.slice(8,10)}/${ds.slice(5,7)}</div><div class="ic">${wmoIcon(d.weather_code[i])}</div><div><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${pz}</div>`;}).join("")}</div></div>`;
 };
 const PROMO = {
   megahira:[{from:"2026-12-18", to:"2026-12-24", off:1000, h:[4,6], est:true}],
@@ -529,11 +547,29 @@ const PROMO = {
           {from:"2027-02-15", to:"2027-02-15", price:3000, lbl:"Dia 191: + refeição ¥1,000"},
           {from:"2027-02-25", to:"2027-02-25", price:3000, lbl:"Dia 191: + refeição ¥1,000"}]};
 const HINT = {mizuho:{t:"−¥500 com cadastro no LINE"}, wakasa:{t:"¥3,000 com LINE", day:"wd"}};
+// ===== Dia escolhido (hoje + 6 dias) =====
+const FER_JP = {"2027-01-01":"Ano-Novo","2027-01-11":"Seijin no Hi","2027-02-11":"Fundação","2027-02-23":"Aniv. do Imperador","2027-03-22":"Equinócio (folga)"};
+const WDS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+let DSEL=0; // 0 = hoje
+function dayInfo(off){ const n=new Date(Date.now()+9*3600e3+off*864e5); const ymd=n.toISOString().slice(0,10), wd=n.getUTCDay(), md=ymd.slice(5);
+  const hol=FER_JP[ymd]||null, ano=md>="12-29"||md<="01-03";
+  return {off, ymd, wd, d:n.getUTCDate(), m:n.getUTCMonth()+1, hol, ano, we: wd===0||wd===6||!!hol||ano}; }
+function selYMD(){ return dayInfo(DSEL).ymd; }
+function dayLabel(i){ return i.off===0?"hoje":i.off===1?"amanhã":`${WDS[i.wd].toLowerCase()} ${i.d}/${i.m}`; }
+function renderDays(){
+  const el=document.getElementById("day"); if(!el) return;
+  el.innerHTML=[0,1,2,3,4,5,6].map(k=>{const i=dayInfo(k), cls=[k===DSEL?"on":"", i.wd===6?"sat":"", i.wd===0?"sun":"", (i.hol||i.ano)?"hol":""].join(" ");
+    const t=k===0?"hoje":i.hol?"feriado":i.ano?"festas":"";
+    return `<button type="button" class="${cls}" data-k="${k}" aria-pressed="${k===DSEL}"><span class="w">${WDS[i.wd]}</span><span class="n">${i.d}</span><span class="t">${t||"&nbsp;"}</span></button>`;}).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ DSEL=+b.dataset.k; state.day=dayInfo(DSEL).we?"we":"wd"; HRDAY=null; render(); });
+  const i=dayInfo(DSEL), why=i.hol?`feriado (${i.hol})`:i.ano?"fim de ano (29/12 a 3/1)":i.wd===0?"domingo":i.wd===6?"sábado":"dia de semana";
+  document.getElementById("dinfo").innerHTML=`<b>${dayLabel(i).replace(/^./,c=>c.toUpperCase())}${i.off<2?` (${WDS[i.wd].toLowerCase()} ${i.d}/${i.m})`:""}</b> · ${why} → preços e horários de <span class="pw ${i.we?"we":"wd"}">${i.we?"fim de semana":"dia útil"}</span>`;
+}
 function ymdJST(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 // Dias em que a estação cobra o preço de fim de semana mesmo em dia útil (fim de ano)
 const WEPER = {wakasa:["2026-12-26","2027-01-03"]};
-function weDia(r){const P=WEPER[r.id]; if(!P) return false; const t=ymdJST(); return t>=P[0]&&t<=P[1];}
-function promoOf(r){const L=PROMO[r.id]; if(!L) return null; const t=ymdJST();
+function weDia(r){const P=WEPER[r.id]; if(!P) return false; const t=selYMD(); return t>=P[0]&&t<=P[1];}
+function promoOf(r){const L=PROMO[r.id]; if(!L) return null; const t=selYMD();
   const a=L.find(p=>t>=p.from&&t<=p.to); if(a) return {...a,on:true};
   const lim=new Date(Date.parse(t)+7*864e5).toISOString().slice(0,10);
   const n=L.find(p=>t<p.from&&p.from<=lim); return n?{...n,on:false}:null;}
@@ -572,7 +608,7 @@ function pass(r){
   const f=state.f;
   const c=calc(r);
   if(f.has("freepark") && c.park!==0) return false;
-  if(f.has("open")){ const st=OPEN.status(r); if(st.cls==="pre" || /encerrada|fechadas hoje/.test(st.html)) return false; }
+  if(f.has("open")){ const st=OPEN.status(r); if(DSEL>0 ? !(st.cls==="fut"||st.cls==="unk") : (st.cls==="pre" || /encerrada|fechadas hoje/.test(st.html))) return false; }
   if(f.has("art") && !(r.sg||r.ic)) return false;
   if(f.has("vest") && !r.vest) return false;
   if(f.has("big") && !r.big) return false;
@@ -594,8 +630,9 @@ function hrBlock(r){
   if(!h) return `<div class="stat hr"><small>De hora em hora</small><em class="hrmsg">não disponível</em></div>`;
   const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo"}));
   const pad=n=>String(n).padStart(2,"0"), dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-  const auto=now.getHours()>=18?1:0, sel=HRDAY==null?auto:HRDAY;
-  const days=[0,1,2].map(k=>{const d=new Date(now); d.setDate(d.getDate()+k); return d;});
+  const auto=DSEL>0?DSEL:(now.getHours()>=18?1:0), sel=HRDAY==null?auto:HRDAY;
+  const ks=[0,1,2]; if(DSEL>2) ks.push(DSEL);
+  const days=[]; for(let k=0;k<7;k++){const d=new Date(now); d.setDate(d.getDate()+k); days.push(d);}
   const lab=k=>k===0?"Hoje":k===1?"Amanhã":WDN[days[k].getDay()]+" "+days[k].getDate();
   const ds=dstr(days[sel]);
   const fmt=v=>(v<10?v.toFixed(1):Math.round(v)).toString().replace(".",",");
@@ -607,10 +644,11 @@ function hrBlock(r){
     const isNow=sel===0&&H===now.getHours();
     return `<div class="hc${sel===0&&H<now.getHours()?" past":""}${isNow?" now":""}" data-h="${H}"><div class="hh3">${H}h</div><div class="ht ${t<=0?"lo":"hi"}">${t}°</div><div class="hw" title="Vento de ${CMP[Math.round(wd/45)%8]}"><i style="transform:rotate(${wd+180}deg)">↑</i>${ws}</div>${pz}</div>`;
   }).join("");
-  const tabs=[0,1,2].map(k=>`<button class="${k===sel?"on":""}" onclick="HRDAY=${k};render()">${lab(k)}</button>`).join("");
+  const tabs=ks.map(k=>`<button class="${k===sel?"on":""}" onclick="HRDAY=${k};render()">${lab(k)}</button>`).join("");
   return `<div class="stat hr"><div class="hrtabs">${tabs}</div><div class="hrow" data-start="${sel===0?Math.max(0,now.getHours()-1):6}">${cols}</div><div class="hrleg">de hora em hora · deslize → · vento m/s · ❄ neve cm · 💧 chuva mm</div></div>`;
 }
 function render(){
+  renderDays();
   const list = R.filter(pass).map(r=>({r,c:calc(r)}));
   const key = {ticket:x=>x.c.ticket, km:x=>trip(x.r).min, hour:x=>x.c.hour??1e9, top:x=>-x.r.top, lifts:x=>-x.r.lifts, tl:x=>-x.r.tl, gr:x=>-(x.r.gr*1e5+x.r.gn), hrs:x=>-(x.c.hrs??0), snow:x=>{const v=SNOW&&SNOW.spots[x.r.id]&&SNOW.spots[x.r.id].cm; return v==null?1e9:-v;}}[state.sort];
   list.sort((a,b)=>key(a)-key(b) || a.c.ticket-b.c.ticket);
@@ -671,7 +709,7 @@ function render(){
         ${r.ic?'<span class="tag g">Ice crusher</span>':''}
       </div>
       <details class="hosp more"><summary class="hh">ℹ️ Mais informações</summary>
-        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
+        ${(()=>{const p=state.day==="we"?r.he:r.hw; return `<div class="stat hrs"><small>Horário de funcionamento (${dayLabel(dayInfo(DSEL))} · ${state.day==="we"?"fim de semana":"dia útil"})</small><b>🚡 ${r.lifts} ${r.lifts==1?"lift":"lifts"}</b><span class="sep">·</span><b>${p?`🕗 ${p[0]}–${p[1]}`:"🕗 —"}</b>${p?`<em>(${String(c.hrs).replace(".",",")} h)</em>`:""}</div>`;})()}
       <div class="alt" title="Escala comum de 400 a 1.400 m para comparar as estações">
         <div class="altlbl"><span>⛰️ Altitude</span><b>${r.base} m → ${r.top} m</b><span class="dif">desnível ${r.top-r.base} m</span></div>
         <div class="track"><div class="fill" style="left:${(r.base-400)/10}%;width:${(r.top-r.base)/10}%"></div>
@@ -764,6 +802,13 @@ const OPEN = (()=>{
     if(se.st==="営業終了" || (se.close && today.ymd>se.close)) return {cls:"off", html:"Temporada encerrada"};
     if(se.st==="滑走不可") return {cls:"off", html:"🔴 Pistas fechadas hoje"};
     const parcial = se.st==="一部滑走可" ? " · parte das pistas" : "";
+    if(DSEL>0){ const d=day(DSEL), lbl=DSEL===1?"Amanhã":`${DIAS[d.wd]} ${dm(d.ymd)}`;
+      if(op && d.ymd<op && se.st==="オープン前") return {cls:"pre", html:`⏳ ${lbl}: ainda antes da abertura (${dm(op)})`};
+      if(se.close && d.ymd>se.close) return {cls:"off", html:`${lbl}: temporada encerrada`};
+      const sd=sessions(r,d);
+      if(sd===null) return {cls:"unk", html:`📅 ${lbl}: horário não divulgado${parcial}`};
+      if(!sd.length) return {cls:"off", html:`📅 ${lbl}: fechado (dia de folga)`};
+      return {cls:"fut", html:`📅 ${lbl}: aberto ${sd.map(([a,b])=>hh(a)+"–"+hh(b)).join(" e ")}${parcial}`}; }
     const s0 = sessions(r,today);
     if(s0===null) return {cls:"unk", html:`🟡 Temporada aberta · horário não divulgado${parcial}`};
     const agora = s0.find(([a,b])=>today.min>=a && today.min<b);
@@ -779,17 +824,7 @@ const OPEN = (()=>{
 setInterval(()=>document.querySelectorAll(".ost[data-id]").forEach(el=>{
   const r=R.find(x=>x.id===el.dataset.id); if(r){const st=OPEN.status(r); el.className="ost "+st.cls; el.innerHTML=st.html;}}), 60000);
 
-// Padrão: fim de semana se hoje (horário do Japão) for sábado, domingo, feriado ou fim de ano
-{ const nowJP = new Date(Date.now()+9*3600e3), wdJP = nowJP.getUTCDay();
-  const ymd = nowJP.toISOString().slice(0,10), md = ymd.slice(5);
-  // Feriados nacionais da temporada e fim de ano (29/12 a 3/1)
-  const FERIADOS = ["2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-22"];
-  const fimDeAno = md >= "12-29" || md <= "01-03";
-  state.day = (wdJP===0||wdJP===6||FERIADOS.includes(ymd)||fimDeAno) ? "we" : "wd";
-  document.querySelectorAll("#day button").forEach(x=>x.classList.toggle("on", x.dataset.v===state.day)); }
-document.querySelectorAll("#day button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#day button").forEach(x=>x.classList.remove("on"));
-  b.classList.add("on"); state.day=b.dataset.v; render();});
+state.day = dayInfo(0).we ? "we" : "wd";
 document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", b.dataset.v===state.from); b.onclick=()=>{
   document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
   try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
@@ -808,7 +843,7 @@ render();
 (async()=>{
   const ids=R.map(r=>r.id).filter(id=>LL[id]);
   const q=k=>ids.map(id=>k(id)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,snowfall,precipitation&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=3&models=jma_seamless";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,snowfall,precipitation&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&models=jma_seamless";
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; HR={}; ids.forEach((id,i)=>HR[id]=j[i]&&j[i].hourly); } }catch(e){}
   if(!HR) HR={};
   try{ const ud="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Asia%2FTokyo&forecast_days=10";
@@ -824,7 +859,8 @@ render();
   const n=document.querySelectorAll("article.card").length, act=state.f.size+(state.tmax?1:0);
   const pi=document.getElementById("pinfo"); if(pi) pi.textContent=act?`${n} de ${R.length}`:`${R.length} estações`;
   const pb=document.getElementById("preset"); if(pb) pb.hidden=!act;
-  requestAnimationFrame(()=>document.querySelectorAll(".stat.hr .hrow").forEach(el=>{const c=el.querySelector('[data-h="'+el.dataset.start+'"]'); if(c) el.scrollLeft=c.offsetLeft-el.offsetLeft;})); }; render(); })();
+  requestAnimationFrame(()=>{ document.querySelectorAll(".stat.hr .hrow").forEach(el=>{const c=el.querySelector('[data-h="'+el.dataset.start+'"]'); if(c) el.scrollLeft=c.offsetLeft-el.offsetLeft;});
+    document.querySelectorAll(".fcrow.f10").forEach(el=>{const c=el.querySelector(".fcd.sel"); if(c){ const x=c.offsetLeft-el.offsetLeft; if(x+c.offsetWidth>el.clientWidth) el.scrollLeft=x-el.clientWidth+c.offsetWidth+4; else el.scrollLeft=0; }}); }); }; render(); })();
 document.getElementById("preset").onclick=()=>{ state.f.clear(); state.tmax=0; document.getElementById("tmax").value="";
   document.querySelectorAll(".filters input").forEach(i=>i.checked=false); render(); };
 </script>
