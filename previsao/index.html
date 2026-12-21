@@ -71,27 +71,25 @@
   .rh .tot.on{background:#1c7ed6;color:#fff}
   .badge{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:1px}
   .badge.op{background:var(--goodbg);color:var(--good)} .badge.cl{background:var(--chip);color:var(--muted)}
-  .fcd{min-width:58px;background:var(--chip);border-radius:8px;padding:5px 3px;text-align:center;font-size:.72rem;line-height:1.3}
+  .fcd{min-width:58px;background:#fff;border:1px solid #dee2e6;border-radius:9px;padding:4px 3px 5px;text-align:center;font-size:.72rem;line-height:1.3}
   .fcd .ic{font-size:1.15rem;line-height:1.35}
-  .wi{width:32px;height:32px;display:block;margin:0 auto}
+  .wi{width:38px;height:38px;display:block;margin:0 auto 3px}
   .fcd .ic{line-height:0}
-  .fcd .wl{font-size:.56rem;color:var(--muted);line-height:1.15;margin:1px 0 2px;white-space:nowrap}
   .hic .wi{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.3em;margin:0}
   .legic{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
   .legic span{display:inline-flex;align-items:center;gap:3px}
   .legic .wi{width:22px;height:22px;margin:0}
-  .fcd .tp{margin-top:2px;font-size:.62rem;opacity:.8}
+  .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
+  .fcd .tp{margin-top:2px;font-size:.66rem}
   .fcd .hi{color:#d9480f;font-weight:600}
   .fcd .lo{color:#1c7ed6;font-weight:600}
-  .fcd .pz{font-size:.72rem;color:var(--muted);white-space:nowrap;line-height:1.25;min-height:1.2rem}
+  .fcd .pz{font-size:.72rem;color:#868e96;white-space:nowrap;line-height:1.25;min-height:1.2rem}
   .fcd .pz small{font-size:.6rem;font-weight:600;margin-left:1px}
   .fcd .pz.on{color:#0b4f8a;font-weight:800;font-size:.98rem} .fcd .pz.on .sm{font-size:.85rem;margin-right:1px}
   .fcd .pz.rain{color:#5c7cfa;font-weight:600}
-  .fcd.g1{background:#e7f5ff} .fcd.g2{background:#d0ebff} .fcd.g3{background:#a5d8ff}
-  .fcd.g3 .pz.on{color:#08355c}
   .fcd.sel{outline:2px solid var(--accent);outline-offset:-2px}
   .fcd.top{box-shadow:inset 0 0 0 2px #1c7ed6}
-  @media (prefers-color-scheme: dark){ .fcd.g1{background:#13324d} .fcd.g2{background:#1b4b73} .fcd.g3{background:#1f5f99} .fcd .hi{color:#ff8a5c} .fcd .lo{color:#74c0fc} .fcd.g3 .pz.on{color:#fff} .rh .tot.on{background:#1f5f99} }
+  @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
   .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
   .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
   @media (max-width:420px){ .seg button{font-size:.8rem} .best{gap:6px} .best div{padding:8px 12px} .rh{min-width:92px;max-width:100px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
@@ -124,22 +122,12 @@
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">mín</b> / <b style="color:#d9480f">máx</b> °C</span>
       <span><b style="color:#0b4f8a">cm</b> neve nova · 💧 chuva (mm)</span>
-      <span><i style="background:#e7f5ff"></i>neve 0,5+ cm</span>
-      <span><i style="background:#d0ebff"></i>3+ cm</span>
-      <span><i style="background:#a5d8ff"></i>10+ cm</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>mais neve do dia</span>
     </div>
     <div class="legic" id="legic"></div>
+    <div class="src">Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de 5 dias mudam bastante.</div>
   </div>
 
-  <ul class="notes">
-    <li><b>Previsão</b>: Open-Meteo (melhor modelo disponível para cada lugar), na altitude média das pistas de cada estação. Os valores são do dia inteiro (0h às 24h, horário do Japão) e a página atualiza sozinha cada vez que é aberta.</li>
-    <li><b>Ícones</b>: pictogramas no estilo da previsão japonesa: sol, nuvem, guarda-chuva (chuva) e boneco de neve (neve). Dois desenhos separados por uma barra = os dois no mesmo dia (por exemplo, nuvem / boneco de neve = nublado com um pouco de neve). Os ícones são escolhidos pela quantidade prevista no dia, para combinar com os números: "Neve" quando a neve passa de 0,5 cm; "Chuva e neve" quando também chove 1 mm ou mais; "Neve fraca" quando neva menos de 0,5 cm; "Chuva" com 1 mm ou mais de chuva. Nos outros dias vale o tempo predominante (sol, nuvens, nublado, névoa, garoa ou trovoada).</li>
-    <li><b>Neve nova</b>: soma da neve prevista no dia, em cm (o número em destaque no quadro de cada dia). Com 0,5 cm ou mais o dia fica azul; quanto mais neve, mais forte o azul. Se não houver neve, mostramos a chuva (1 mm ou mais).</li>
-    <li><b>Estações</b>: toque no nome para mostrar ou esconder cada estação; a escolha fica salva neste aparelho. Os destaques do topo consideram só as estações mostradas.</li>
-    <li>As estações aparecem em ordem alfabética. Em cada dia, a estação com mais neve prevista ganha contorno azul.</li>
-    <li><b>Aberta / fechada</b>: situação da temporada atualizada pelo robô a cada 3 horas (Weathernews e sites oficiais). Detalhes de preço, pistas e horários na <a href="https://massakio-png.github.io/snow_izumo/">página principal</a>.</li>
-    <li>As datas de abertura podem mudar com a falta de neve; confira na página principal. Previsões de mais de 5 dias mudam bastante: confira de novo na véspera.</li>
-  </ul>
 </main>
 <script>
 const ST=[
@@ -156,28 +144,31 @@ const ST=[
 const LL={kotobiki:[35.0549,132.7682],daisen:[35.3970,133.5341],masumizu:[35.3688,133.5163],mizuho:[34.8159,132.3999],yawata:[34.6945,132.1598],saioto:[34.7859,132.3173],osorakan:[34.5953,132.1457],megahira:[34.4983,132.1438],wakasa:[35.3527,134.4887],hachikita:[35.4076,134.5539]};
 const WD=["dom","seg","ter","qua","qui","sex","sáb"];
 const FER_JP={"2027-01-01":"Ano-Novo","2027-01-11":"Seijin","2027-02-11":"Fundação","2027-02-23":"Imperador","2027-03-22":"Equinócio"};
-// Ícones do tempo no estilo pictograma (SVG 32×32): sol, nuvem, guarda-chuva, boneco de neve
+// Ícones do tempo no estilo Weathernews: fundo colorido (contraforma) e desenho branco (forma)
 const IC=(()=>{
+  const W="#fff";
+  const BG={sun:"#ff8a1f",cloud:"#9aa5b1",umb:"#2f6fd6",man:"#4dabf7",fog:"#b8c0c8",storm:"#6c7682"};
   const P={
-    sun:`<circle cx="16" cy="16" r="7.5" fill="#ff6b1a"/>`+[0,45,90,135,180,225,270,315].map(a=>`<rect x="14.6" y="1.6" width="2.8" height="5" rx="1.4" fill="#ff6b1a" transform="rotate(${a} 16 16)"/>`).join(""),
-    cloud:`<path d="M8.5 25h15.5a6 6 0 0 0 .9-11.93A8.3 8.3 0 0 0 9.4 12.4 6.3 6.3 0 0 0 8.5 25z" fill="#98a2ad"/>`,
-    umb:`<path d="M16 4.5c-7 0-12 5-12.3 10.8.9-1.2 2.2-1.8 3.6-1.8s2.8.7 3.7 1.9c.9-1.2 2.4-1.9 4-1.9h2c1.6 0 3.1.7 4 1.9.9-1.2 2.3-1.9 3.7-1.9s2.7.6 3.6 1.8C28 9.5 23 4.5 16 4.5z" fill="#1c7ed6"/><path d="M16 13.2v11.3a3 3 0 0 1-6 0" fill="none" stroke="#1c7ed6" stroke-width="2.4" stroke-linecap="round"/><path d="M16 2.5v2.3" stroke="#1c7ed6" stroke-width="2.4" stroke-linecap="round"/>`,
-    man:`<circle cx="16" cy="22.2" r="7.6" fill="#fff" stroke="#4dabf7" stroke-width="2"/><circle cx="16" cy="11" r="5.4" fill="#fff" stroke="#4dabf7" stroke-width="2"/><rect x="12.4" y="2.6" width="7.2" height="4.4" rx=".8" fill="#343a40"/><rect x="10.4" y="6.2" width="11.2" height="1.8" rx=".9" fill="#343a40"/><circle cx="14" cy="10.6" r="1.05" fill="#343a40"/><circle cx="18" cy="10.6" r="1.05" fill="#343a40"/><path d="M16 12.2l3 .9-3 .8z" fill="#ff6b1a"/>`,
-    bolt:`<path d="M17.8 14l-6.2 9h4.4l-2.6 7.2 8.8-10.3h-4.6l3-5.9z" fill="#fab005"/>`,
-    fog:`<rect x="4" y="9" width="24" height="3.2" rx="1.6" fill="#98a2ad"/><rect x="7" y="15" width="21" height="3.2" rx="1.6" fill="#98a2ad"/><rect x="4" y="21" width="20" height="3.2" rx="1.6" fill="#98a2ad"/>`,
+    sun:`<circle cx="16" cy="16" r="6.6" fill="${W}"/>`+[0,45,90,135,180,225,270,315].map(a=>`<rect x="14.8" y="3" width="2.4" height="4.4" rx="1.2" fill="${W}" transform="rotate(${a} 16 16)"/>`).join(""),
+    cloud:`<path d="M9.6 23.5h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 12.8a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/>`,
+    umb:`<path d="M16 6c-6 0-10.2 4.2-10.5 9.2.8-1 1.9-1.5 3.1-1.5s2.4.6 3.2 1.6c.8-1 2-1.6 3.4-1.6h1.6c1.4 0 2.6.6 3.4 1.6.8-1 2-1.6 3.2-1.6s2.3.5 3.1 1.5C26.2 10.2 22 6 16 6z" fill="${W}"/><path d="M16 14v9.4a2.6 2.6 0 0 1-5.2 0" fill="none" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>`,
+    man:`<circle cx="16" cy="20.6" r="7.4" fill="${W}"/><circle cx="16" cy="11" r="5.2" fill="${W}"/>`,
+    fog:`<rect x="6" y="10" width="20" height="2.8" rx="1.4" fill="${W}"/><rect x="8" y="15" width="18" height="2.8" rx="1.4" fill="${W}"/><rect x="6" y="20" width="16" height="2.8" rx="1.4" fill="${W}"/>`,
+    storm:`<path d="M9.6 19h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 8.3a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/><path d="M17.6 15.5l-5 7h3.6l-2 5.5 7-8h-3.7l2.4-4.5z" fill="#ffd43b"/>`,
   };
   const svg=b=>`<svg class="wi" viewBox="0 0 32 32" aria-hidden="true">${b}</svg>`;
-  // "A às vezes B": A em cima à esquerda, B embaixo à direita, separados por uma barra (como na previsão japonesa)
-  const two=(a,b)=>svg(`<g transform="translate(-1.6 -1.6) scale(.66)">${P[a]}</g><path d="M22.5 6.5L9.5 25.5" stroke="#adb5bd" stroke-width="1.4" stroke-linecap="round"/><g transform="translate(11 11) scale(.66)">${P[b]}</g>`);
+  const one=k=>svg(`<rect width="32" height="32" rx="7" fill="${BG[k]}"/>${P[k]}`);
+  // dois tempos no mesmo dia: canto de cima à esquerda = A, canto de baixo à direita = B
+  const two=(a,b)=>svg(`<defs><clipPath id="r${a}${b}"><rect width="32" height="32" rx="7"/></clipPath></defs><g clip-path="url(#r${a}${b})"><path d="M0 0H32L0 32z" fill="${BG[a]}"/><path d="M32 0V32H0z" fill="${BG[b]}"/><path d="M33 -1L-1 33" stroke="#fff" stroke-width="1.6"/></g><g transform="translate(-.6 -.6) scale(.6)">${P[a]}</g><g transform="translate(13.4 13.4) scale(.6)">${P[b]}</g>`);
   return {
-    sol: svg(P.sun),
+    sol: one("sun"),
     nuvens: two("sun","cloud"),
-    nublado: svg(P.cloud),
-    nevoa: svg(P.fog),
+    nublado: one("cloud"),
+    nevoa: one("fog"),
     garoa: two("cloud","umb"),
-    chuva: svg(P.umb),
-    trovoada: svg(`<g transform="translate(0 -4)">${P.cloud}</g>`+P.bolt),
-    neve: svg(P.man),
+    chuva: one("umb"),
+    trovoada: one("storm"),
+    neve: one("man"),
     nevefraca: two("cloud","man"),
     chuvaneve: two("umb","man"),
   };
@@ -245,8 +236,8 @@ function render(){
       if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
       const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; 0,5<small>cm</small></div>`:`<div class="pz">–</div>`;
-      const cl=["fcd",gcls(sn),topDay[i]===s.id?"top":""].join(" ");
-      return `<td><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div><div class="wl">${ICL[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+      const cl=["fcd",topDay[i]===s.id?"top":""].join(" ");
+      return `<td><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
     return `<tr><th class="rh" scope="row"><span class="nm">${s.name}${openLbl(s.id)}</span><span class="mt">🚗 ${hm(s.min)} de Izumo</span><span class="tot${tot>=0.5?" on":""}">neve ${fmt(tot)} cm</span></th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">Escolha pelo menos uma estação no painel.</div>`;
