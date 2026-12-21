@@ -118,6 +118,49 @@
   .msg{padding:24px;text-align:center;color:var(--muted);font-size:.9rem}
   .notes{margin-top:22px;font-size:.85rem;color:var(--muted)} .notes li{margin:4px 0}
   .notes a{color:var(--head)}
+
+  .rh[data-st]{cursor:pointer}
+  .rh[data-st] .nm{text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+  .rh[data-st] .nm::after{content:" ›";color:var(--accent);font-weight:800}
+  body.noscroll{overflow:hidden}
+  #cardov{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow-y:auto}
+  #cardov[hidden]{display:none}
+  .cd{background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 28px);overflow-y:auto}
+  .cdh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .cdh h2{margin:0;font-size:1.2rem}
+  .cds{font-size:.76rem;color:var(--muted);margin-top:2px}
+  .stt{font-weight:700;border-radius:6px;padding:0 6px} .stt.on{background:var(--goodbg);color:var(--good)} .stt.off{background:var(--chip);color:var(--muted)}
+  .cdx{flex:none;font:inherit;font-size:1rem;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .cbox{background:var(--chip);border-radius:10px;padding:8px}
+  .cbox small{display:block;color:var(--muted);font-size:.7rem}
+  .cbox b{font-size:.95rem;display:block;line-height:1.3}
+  .cbox em{display:block;font-style:normal;font-size:.68rem;color:var(--muted);margin-top:1px}
+  .ct2{font-size:.78rem;font-weight:700;margin-bottom:5px}
+  .mut{color:var(--muted);font-weight:500}
+  .mrow{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+  .mc{flex:0 0 58px;background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:3px 2px 4px;text-align:center;font-size:.7rem}
+  .mc .wi{width:30px;height:30px;margin:1px auto 2px}
+  .mc .mh{font-size:.6rem;color:#868e96;white-space:nowrap}
+  .mc.past{opacity:.45} .mc.now{border:2px solid var(--accent)} .mc.far{opacity:.55;border-style:dashed}
+  .mc .tp{font-size:.66rem;font-weight:600} .mc .lo{color:#1c7ed6} .mc .hi{color:#d9480f}
+  .mc .pz{font-size:.66rem;color:#868e96;white-space:nowrap;min-height:1rem} .mc .pz.on{color:#0b4f8a;font-weight:800;font-size:.82rem} .mc .pz.rain{color:#5c7cfa;font-weight:600}
+  .mc .pz small{font-size:.56rem;margin-left:1px}
+  .hbars{display:flex;gap:6px;align-items:flex-end;height:96px}
+  .hb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.62rem;color:var(--muted)}
+  .hb b{font-size:.7rem;color:#0b4f8a} .hb i{display:block;width:70%;background:linear-gradient(#e7f5ff,#74c0fc);border-radius:5px 5px 2px 2px;border:1px solid #a5d8ff}
+  .cdet summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:8px 4px;list-style:none}
+  .cdet summary::-webkit-details-marker{display:none}
+  .cdet[open] summary{margin-bottom:4px} .cdet>.cbox{margin-bottom:6px}
+  .alt{position:relative;height:10px;background:#fff;border-radius:6px;border:1px solid var(--line)} .alt i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#74c0fc,#1c7ed6);border-radius:6px}
+  .alts{display:flex;justify-content:space-between;font-size:.6rem;color:var(--muted);margin-top:2px}
+  .lvb{display:flex;border-radius:7px;overflow:hidden;font-size:.64rem;font-weight:700;color:#fff}
+  .lvb i{font-style:normal;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lvb .l1{background:#2f9e44} .lvb .l2{background:#1c7ed6} .lvb .l3{background:#343a40}
+  .prl{margin:0;font-size:.76rem} .prl dt{font-weight:700;margin-top:4px} .prl dd{margin:0 0 0 8px} .prl dd.nt{color:var(--muted);font-size:.68rem}
+  .ln{font-size:.76rem;margin:1px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:4px} .chips span{font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:7px;padding:1px 7px}
+  .lnk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px} .lnk a{font-size:.76rem;font-weight:600;color:var(--accent);background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 9px;text-decoration:none}
+  .msg.sm{padding:8px;font-size:.78rem}
 </style>
 </head>
 <body>
@@ -130,7 +173,7 @@
 
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
-    <div class="tap" id="tap">👆 日付や予報をタップすると、その日の<b>1時間ごとの予報</b>が見られます</div>
+    <div class="tap" id="tap">👆 日付や予報をタップすると<b>1時間ごとの予報</b>、スキー場名をタップすると<b>詳しい情報</b>が見られます</div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
@@ -263,7 +306,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -299,7 +342,7 @@ function renderHour(times, rows){
       const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`:`<div class="pz">–</div>`;
       const tc=t<=0?"lo":"hi";
       return `<td><div class="fcd${ds===td&&k<nowH?" past":""}" title="${nm(s)} · ${k}時 · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="${tc}">${Math.round(t)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;}).join("");
   wrap.innerHTML=nav+`<div class="hw"><table class="htab">${head}<tbody>${body}</tbody></table></div>`;
   bindNav(times);
   const hw=wrap.querySelector(".hw"), start=ds===td?Math.max(0,nowH-1):6, th=hw.querySelectorAll("thead th.hh")[start];
@@ -344,6 +387,108 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
   render();
 })();
+
+// ===== Card da estação (toque no nome) =====
+let INFO=null, CARD=null;
+(async()=>{
+  for(const u of ["../info.json","https://massakio-png.github.io/snow_izumo/info.json"]){
+    try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ INFO=await r.json(); break; } }catch(e){}
+  }
+  if(CARD) showCard(CARD);
+})();
+function yenJ(n){ return "¥"+Number(n).toLocaleString("ja-JP"); }
+function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pass1(pr){
+  const n=new Date(Date.now()+9*3600e3), ymd=n.toISOString().slice(0,10), md=ymd.slice(5), wd=n.getUTCDay();
+  const we=wd===0||wd===6||!!FER_JP[ymd]||md>="12-29"||md<="01-03";
+  const c=[];
+  for(let i=0;i<(pr||[]).length-1;i++){
+    if(/^◆/.test(pr[i])&&/1日|１日|一日|9時間/.test(pr[i])&&!/共通|2日|２日|3日|障|シーズン/.test(pr[i])){ const m=pr[i+1].match(/大人\s*([\d,]+)円/); if(m) c.push({t:pr[i].replace(/^◆/,""),v:+m[1].replace(/,/g,"")}); }
+  }
+  if(!c.length) return null;
+  const wk=c.find(x=>we?/土日|休日|祝/.test(x.t):/平日/.test(x.t));
+  return wk||c[0];
+}
+function parkTxt(p){
+  if(!p||!p.length) return null;
+  const wd=(p.find(x=>/^平日/.test(x))||"").replace(/^平日\s*/,""), we=(p.find(x=>/^休日/.test(x))||"").replace(/^休日\s*/,"");
+  const cnt=p.find(x=>/台/.test(x))||"";
+  const fee=wd&&we&&wd===we?wd:[wd&&("平日 "+wd),we&&("休日 "+we)].filter(Boolean).join(" / ");
+  return {fee:fee||"—", cnt};
+}
+function hoursTxt(h){
+  if(!h||!h.length) return null;
+  const g=k=>((h.find(x=>x.startsWith(k))||"").replace(/^[^：:]+[：:]\s*/,"").split(/[（(]/)[0].trim());
+  const wd=g("平日"), we=g("休日"), nt=(h.find(x=>x.startsWith("ナイター"))||"").replace(/^ナイター[：:]\s*/,"");
+  return {main: wd&&we&&wd!==we?`平日 ${wd} / 休日 ${we}`:(wd||we||"—"), night: nt&&!/^(なし|無し|ナイター営業はございません)/.test(nt)?(/^早朝/.test(nt)?nt:"ナイター "+nt):""};
+}
+function miniCell(kd,sn,pr,t1,t2,sub,ex){
+  const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧${fmt(pr)}</div>`:`<div class="pz">–</div>`;
+  return `<div class="mc${ex||""}"><div class="mh">${sub}</div>${IC[kd]}${pz}<div class="tp">${t1}${t2!=null?` ${t2}`:""}</div></div>`;
+}
+function showCard(id){
+  CARD=id; const s=ST.find(x=>x.id===id); if(!s) return;
+  const sp=SNOW&&SNOW.spots&&SNOW.spots[id]||{}, se=sp.season||{}, inf=INFO&&INFO.spots&&INFO.spots[id]||null;
+  const st=preOpen(id)||se.st||"", dp=depth(id);
+  const p1=inf&&pass1(inf.price), pk=inf&&parkTxt(inf.park), hr=inf&&hoursTxt(inf.hours);
+  const td=todayYMD(), H=HRC[td];
+  if(!H) loadHour(td);
+  // hora a hora de hoje
+  let hrRow=`<div class="msg sm">読み込み中…</div>`;
+  if(H&&H!=="loading"&&H[id]){ const h=H[id], nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13);
+    hrRow=`<div class="mrow" id="cdhr">`+[...Array(24).keys()].map(k=>{ const sn=h.snowfall[k]||0, pr=h.rain[k]||0, kd=wxKind(h.weather_code[k],sn,pr,0.1,0.1,h.is_day?h.is_day[k]:1);
+      return miniCell(kd,sn,pr,`<span class="${h.temperature_2m[k]<=0?"lo":"hi"}">${Math.round(h.temperature_2m[k])}°</span>`,null,`${k}時`,k<nowH?" past":k===nowH?" now":""); }).join("")+`</div>`; }
+  // 16 dias
+  let dRow="";
+  const d=DAY&&DAY[id];
+  if(d){ dRow=`<div class="mrow">`+d.time.map((ds,i)=>{ const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      return miniCell(kd,sn>=0.5?sn:0,pr>=1?pr:0,`<span class="lo">${Math.round(d.temperature_2m_min[i])}°</span>`,`<span class="hi">${Math.round(d.temperature_2m_max[i])}°</span>`,dl(ds).replace(/^(\d+\/\d+)/,"$1"),i>=10?" far":""); }).join("")+`</div>`; }
+  // histórico medido
+  const hist=sp.hist?Object.entries(sp.hist):[];
+  const hmax=Math.max(1,...hist.map(x=>x[1]));
+  const histBox=hist.length>=2?`<div class="cbox"><div class="ct2">積雪の推移（スキー場発表）</div><div class="hbars">${hist.map(([k,v])=>`<div class="hb"><b>${v}</b><i style="height:${Math.max(4,v/hmax*60)}px"></i><span>${+k.slice(5,7)}/${+k.slice(8)}</span></div>`).join("")}</div></div>`:"";
+  // detalhes
+  const lv=inf&&inf.lv, alt=inf&&inf.base!=null?[inf.base,inf.top]:[s.base,s.top];
+  const facs=inf?[...(inf.fac||[]),inf.kids?"キッズパーク":null,inf.sp?"スノーパーク":null].filter(Boolean):[];
+  const map=inf&&inf.ll?`https://www.google.com/maps/search/?api=1&query=${inf.ll[0]},${inf.ll[1]}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.ja+" スキー場")}`;
+  const prices=inf?inf.price.map(x=>/^◆/.test(x)?`<dt>${esc(x.replace(/^◆/,""))}</dt>`:/^大人|^小人/.test(x)?`<dd>${esc(x).replace(/(\d+)円/g,(m,n)=>yenJ(n))}</dd>`:`<dd class="nt">${esc(x)}</dd>`).join(""):"";
+  const el=document.getElementById("cardov");
+  el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(nm(s))}">
+    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>${inf&&inf.period?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="cgrid">
+      <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表`:"発表なし"}</em></div>
+      <div class="cbox"><small>リフト1日券（大人）</small><b>${p1?yenJ(p1.v):"—"}</b><em>${p1?esc(p1.t):""}</em></div>
+      <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
+      <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
+    </div>
+    ${histBox}
+    <div class="cbox"><div class="ct2">今日の1時間ごとの予報</div>${hrRow}</div>
+    <div class="cbox"><div class="ct2">16日間予報</div>${dRow||`<div class="msg sm">読み込み中…</div>`}</div>
+    <details class="cdet"><summary>ℹ️ 詳しい情報</summary>
+      <div class="cbox"><div class="ct2">⛰️ 標高 ${alt[0]} m → ${alt[1]} m <span class="mut">（標高差 ${alt[1]-alt[0]} m）</span></div>
+        <div class="alt"><i style="left:${(alt[0]-300)/16}%;width:${(alt[1]-alt[0])/16}%"></i></div><div class="alts"><span>300</span><span>1000</span><span>1900 m</span></div></div>
+      ${inf?`<div class="cbox"><div class="ct2">🏂 コース ${inf.courses||"—"}本 · リフト ${inf.lifts||"—"}基</div>${lv?`<div class="lvb"><i class="l1" style="width:${lv[0]}%">初級 ${lv[0]}%</i><i class="l2" style="width:${lv[1]}%">中級 ${lv[1]}%</i><i class="l3" style="width:${lv[2]}%">上級 ${lv[2]}%</i></div>`:""}</div>`:""}
+      ${prices?`<div class="cbox"><div class="ct2">🎫 リフト料金</div><dl class="prl">${prices}</dl></div>`:""}
+      ${inf?`<div class="cbox"><div class="ct2">🕗 営業時間</div>${inf.hours.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}<div class="ln mut">営業期間：${esc(inf.period||"—")}</div></div>`:""}
+      ${inf&&inf.park.length?`<div class="cbox"><div class="ct2">🅿️ 駐車場</div>${inf.park.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}</div>`:""}
+      ${facs.length?`<div class="cbox"><div class="ct2">🏠 施設</div><div class="chips">${facs.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`:""}
+      ${inf?`<div class="cbox"><div class="ct2">📍 アクセス・問い合わせ</div><div class="ln">${esc(inf.addr)}</div><div class="lnk"><a href="${map}" target="_blank" rel="noopener">Googleマップ</a>${inf.tel?`<a href="tel:${esc(inf.tel.split(/[（(/]/)[0].replace(/[^\d-]/g,""))}">📞 ${esc(inf.tel)}</a>`:""}${inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイト</a>`:""}<a href="https://weathernews.jp/ski/spot/${inf.wn}/" target="_blank" rel="noopener">ウェザーニュース</a></div></div>`:""}
+      <div class="src">施設・料金：ウェザーニュース掲載の情報（${INFO?esc(INFO.updated):"—"} 取得）。料金や営業時間は変わることがあるので、公式サイトで確認してください。</div>
+    </details>
+  </div>`;
+  el.hidden=false; document.body.classList.add("noscroll");
+  el.querySelector(".cdx").onclick=closeCard;
+  const r=document.getElementById("cdhr"); if(r){ const nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13); const c=r.children[Math.max(0,nowH-1)]; if(c) r.scrollLeft=c.offsetLeft-r.offsetLeft; }
+}
+function closeCard(){ CARD=null; const el=document.getElementById("cardov"); el.hidden=true; el.innerHTML=""; document.body.classList.remove("noscroll"); }
+(function(){
+  const ov=document.createElement("div"); ov.id="cardov"; ov.hidden=true; document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov) closeCard(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&CARD) closeCard(); });
+  document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th[data-st]"); if(t) showCard(t.dataset.st); });
+  const _r=render; render=function(){ _r(); if(CARD){ const sc=document.querySelector("#cardov .cd"); const y=sc?sc.scrollTop:0, op=sc&&sc.querySelector(".cdet")&&sc.querySelector(".cdet").open; showCard(CARD); const n=document.querySelector("#cardov .cd"); if(n){ if(op) n.querySelector(".cdet").open=true; n.scrollTop=y; } } };
+})();
+
 </script>
 </body>
 </html>
