@@ -88,6 +88,10 @@
   .fcd .pz.on{color:#0b4f8a;font-weight:800;font-size:.98rem} .fcd .pz.on .sm{font-size:.85rem;margin-right:1px}
   .fcd .pz.rain{color:#5c7cfa;font-weight:600}
   .fcd.sel{outline:2px solid var(--accent);outline-offset:-2px}
+  .fcd.far{opacity:.5;border-style:dashed}
+  thead th.far{opacity:.55}
+  td.far1,th.far1{border-left:2px dashed #adb5bd;padding-left:4px}
+  thead th.far1{border-left:2px dashed #adb5bd}
   .fcd.top{box-shadow:inset 0 0 0 2px #1c7ed6}
   @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
   .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
@@ -123,6 +127,7 @@
       <span><b class="lo" style="color:#1c7ed6">mín</b> / <b style="color:#d9480f">máx</b> °C</span>
       <span><b style="color:#0b4f8a">cm</b> neve nova · 💧 chuva (mm)</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>mais neve do dia</span>
+      <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>do 11º ao 16º dia: só tendência, menos confiável</span>
     </div>
     <div class="legic" id="legic"></div>
     <div class="src">Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de 5 dias mudam bastante.</div>
@@ -228,7 +233,7 @@ function render(){
   const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
   const head=`<thead><tr><th class="rh">Estação</th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
-      const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":""].join(" ");
+      const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
       const t=ds===td?"hoje":hol?"feriado":ano?"festas":"";
       return `<th class="${cls}" data-i="${i}">${WD[wd]}<span class="n">${+ds.slice(8)}/${+ds.slice(5,7)}</span><span class="t">${t}</span></th>`;}).join("")}</tr></thead>`;
   const body=rows.map(s=>{ const d=DAY[s.id], tot=snowTot(d);
@@ -236,8 +241,8 @@ function render(){
       if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
       const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; 0,5<small>cm</small></div>`:`<div class="pz">–</div>`;
-      const cl=["fcd",topDay[i]===s.id?"top":""].join(" ");
-      return `<td><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+      const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
+      return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
     return `<tr><th class="rh" scope="row"><span class="nm">${s.name}</span></th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">Escolha pelo menos uma estação no painel.</div>`;
