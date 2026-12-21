@@ -173,7 +173,7 @@
 <body>
 <header>
   <h1>🌤️ 広島 16日間予報</h1>
-  <p class="sub">恐羅漢・女鹿平・大佐・瑞穂の天気を比較</p>
+  <p class="sub">恐羅漢・女鹿平・大佐・瑞穂・わかさ氷ノ山の天気を比較</p>
   <a class="back xl" id="xlink" href="https://massakio-png.github.io/snow_izumo/chubu/">🗾 遠征 16日間予報 →</a>
   <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
 </header>
@@ -209,10 +209,10 @@ const ST=[
   {id:"saioto",name:"Saioto",ja:"サイオト",yo:"さいおと",base:736,top:1150,min:119},
   {id:"osorakan",name:"Osorakan",ja:"恐羅漢",yo:"おそらかん",base:845,top:1346,min:152},
   {id:"megahira",name:"Megahira",ja:"女鹿平",yo:"めがひら",base:592,top:1066,min:145},
-  {id:"wakasa",name:"Wakasa",ja:"わかさ",yo:"わかさ",base:770,top:1200,min:192},
+  {id:"wakasa",name:"Wakasa Hyōnosen",ja:"わかさ氷ノ山",yo:"わかさひょうのせん",base:770,top:1200,min:192},
   {id:"osa",name:"Osa",ja:"大佐",yo:"おおさ",base:720,top:1030,min:0},
   {id:"hachikita",name:"Hachi Kita",ja:"ハチ北",yo:"はちきた",base:560,top:1221,min:230}];
-ST.splice(0,ST.length,...ST.filter(s=>["osorakan","megahira","osa","mizuho"].includes(s.id)));
+ST.splice(0,ST.length,...ST.filter(s=>["osorakan","megahira","osa","mizuho","wakasa"].includes(s.id)));
 const LL={osa:[34.7478,132.2200],kotobiki:[35.0549,132.7682],daisen:[35.3970,133.5341],masumizu:[35.3688,133.5163],mizuho:[34.8159,132.3999],yawata:[34.6945,132.1598],saioto:[34.7859,132.3173],osorakan:[34.5953,132.1457],megahira:[34.4983,132.1438],wakasa:[35.3527,134.4887],hachikita:[35.4076,134.5539]};
 const WD=["dom","seg","ter","qua","qui","sex","sáb"];
 const JM=true;
