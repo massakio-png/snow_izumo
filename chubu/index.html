@@ -168,6 +168,17 @@
   .tips ul{margin:0;padding-left:1.1em;font-size:.76rem} .tips li{margin:3px 0}
   .tips li a{font-size:.7rem;color:var(--accent)}
   .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
+  tr.grp th.ga{cursor:pointer}
+  tr.grp th.ga::after{content:" 🍴🏨";font-size:.7rem}
+  .pgr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pc{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-decoration:none;color:var(--ink)}
+  .pc .pn{font-weight:700;font-size:.8rem;line-height:1.25}
+  .pc .pr{font-size:.7rem;color:#e8590c;margin-top:2px} .pc .pr span{color:var(--muted)}
+  .pc .pp{font-size:.82rem;font-weight:700;margin-top:3px} .pc .pp small{font-size:.62rem;color:var(--muted);font-weight:500}
+  .pc .p2{font-size:.68rem;color:#2b8a3e;font-weight:600}
+  .eco{background:#ebfbee;border:1px solid #b2f2bb}
+  .eco .ct2::after{content:"お得";margin-left:6px;font-size:.64rem;background:#2f9e44;color:#fff;border-radius:6px;padding:1px 6px}
+  @media (max-width:340px){ .pgr{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -182,7 +193,7 @@
 
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
-    <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div></div>
+    <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div><div>👆 <b>エリア名</b>（北信州・白馬など）をタップ → <b>食事と宿泊のおすすめ</b>（Googleの評価・料金）</div></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
@@ -544,6 +555,34 @@ function closeCard(){ CARD=null; const el=document.getElementById("cardov"); el.
   document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th[data-st]"); if(t) showCard(t.dataset.st); });
   const _r=render; render=function(){ _r(); if(CARD){ const sc=document.querySelector("#cardov .cd"); const y=sc?sc.scrollTop:0, op=sc&&sc.querySelector(".cdet")&&sc.querySelector(".cdet").open; showCard(CARD); const n=document.querySelector("#cardov .cd"); if(n){ if(op) n.querySelector(".cdet").open=true; n.scrollTop=y; } } };
 })();
+
+
+// ===== Card da área: onde comer e dormir (Google Maps, 21/12/2026) =====
+const AREA_INFO={"北信州": {"R": [["鳥らんまん", 4.9, 40, "￥2,000～7,000", "焼き鳥", "ChIJTeCHLgAZ9l8RtSgDvnoC-8g"], ["Harding's", 4.8, 88, "￥1,000～2,000", "タパス", "ChIJX9wOQUAF9l8RpyFr7B1Hg7g"], ["FF フォルテシモ", 4.7, 63, "￥1,000～2,000", "レストラン", "ChIJAwIaFywF9l8ROVbRdbl1Q4U"], ["GO-CHI-SOU Pizza BAR", 4.7, 203, "￥2,000～3,000", "ピザ・バー", "ChIJB9yptooF9l8R9pWX7cPM_ss"], ["なっぱカフェ「78cafe」", 4.7, 185, "￥1,000～2,000", "カフェ", "ChIJrW2ppS8F9l8RXNnNfzHRIKM"], ["カリースパイス山路", 4.7, 112, "￥1,000～2,000", "カレー", "ChIJUQqYor4Z9l8RcH677gvIJTA"], ["樹庵", 4.7, 41, "￥3,000～4,000", "洋食", "ChIJJcYj2CQZ9l8RivUHTFC82FM"], ["あけび亭", 4.6, 140, "￥1,000～2,000", "お好み焼き", "ChIJhUBMEC4F9l8RiH2mgDQiKnI"]], "H": [["野沢温泉ロッヂ", 4.8, 111, "￥11万", "ロッジ", "ChIJY-2RnykF9l8ReAM0Y79mHzI"], ["野沢温泉 村のホテル 住吉屋", 4.7, 166, "￥4.85万", "4つ星ホテル", "ChIJ0xEVvC8F9l8RZfO3sI_bkNk"], ["ピーナッツハウスくまくま", 4.7, 60, "￥2.21万", "3つ星ホテル", "ChIJ75X4gSwF9l8Rck37n0BtlIc"], ["民宿 梅之屋", 4.6, 64, "￥9,800", "民宿", "ChIJpXB3ZCsF9l8RV3DCEMQb3pQ"], ["野沢温泉 畔上館", 4.6, 98, "￥4.35万", "旅館", "ChIJA1EC8S8F9l8RWguOon89iUE"]], "C": [["ログコテージ さくら", 4.2, 60, "￥8,000", "コテージ", "ChIJWwuso7wk9l8RwRjfEmf63lo"], ["御宿 ふぶき", 4.2, 111, "￥1.37万", "旅館", "ChIJ13I85C8F9l8RV-NuHv8KJ2w"], ["野沢温泉 くつろぎの宿 池元", 4.0, 120, "￥1.6万", "旅館", "ChIJ9c9wGCwF9l8RXu9FMhGimDE"]]}, "白馬": {"R": [["田園詩", 4.9, 78, "￥10,000 以上", "レストラン", "ChIJP2I4derR918R-D_6faDB_40"], ["Goldy's Hakuba Cafe & Pub", 4.8, 87, "￥2,000～3,000", "洋食", "ChIJxYyMgrLT918RoUiSt_7DWxc"], ["バッカス白馬", 4.8, 46, "￥2,000～5,000", "洋食", "ChIJrx3UCATS918R5Uw5RGipziI"], ["NIKU雅（にくまさ）前営業日予約制", 4.7, 157, "￥3,000～6,000", "ステーキ", "ChIJNXVxteXR918RsqsqgseFWuw"], ["肉駅停車", 4.7, 131, "￥2,000～5,000", "モダン居酒屋レストラン", "ChIJf7hvfADT918RwrYm0Q6qt8Q"], ["ゴッホ 白馬", 4.7, 68, "￥2,000～3,000", "レストラン", "ChIJBZedAyvR918RXuKziZCucDs"], ["Lake view Capella", 4.6, 422, "￥1,000～2,000", "レストラン", "ChIJf9Tz6LPR918RE9sCImbOw9k"], ["鉄板Diningやまなみ 〜ディナータイム事前予約制〜", 4.6, 394, "￥10,000 以上", "ステーキ", "ChIJ4YqD-QHO918R_e6hzMEyVQ4"]], "H": [["はくば Moegi HOTEL", 4.8, 163, "￥3.29万", "3つ星ホテル", "ChIJB0YdOQrO918RXNUrw31c9pw"], ["Wadano Gateway", 4.7, 129, "￥4.57万", "4つ星ホテル", "ChIJJb4C_5rN918RHZM-nQA8gX4"], ["白馬 山のホテル", 4.6, 199, "￥2.8万", "3つ星ホテル", "ChIJ2YoxxxzO918RgeQvSS3g-3s"], ["白馬八方温泉 まるいし", 4.6, 186, "￥1.83万", "2つ星ホテル", "ChIJ02UXCQjO918RDM32hvkFxTU"], ["SUMMIT VIEWS HAKUBA（サミットビューハクバ）", 4.6, 99, "￥2.4万", "3つ星ホテル", "ChIJFyOekeTN918RBvqdf0tyK7Y"]], "C": [["Keimichi Guesthouse", 4.5, 71, "￥1.1万", "1つ星ホテル", "ChIJF7kph_vR918RmRq-MXetZHg"], ["ヴィラ ブライトホーン", 4.4, 135, "￥1.1万", "1つ星ホテル", "ChIJ-4w2K-PR918RjJrbmY0XXAw"], ["Square8 HAKUBA RETREAT by UNPLAN（スクエア エイト リトリート）", 4.3, 42, "￥2.05万", "", "ChIJn1itGivN918R9nN9njINxIE"]]}, "妙高・糸魚川": {"R": [["Panorama Cafe & Dining", 4.9, 32, "￥1,000～2,000", "カフェ", "ChIJhSux3TI99l8R1Sgrz8oKb8w"], ["赤倉観光ホテル アクア ダイニング", 4.7, 37, "￥10,000 以上", "洋食", "ChIJJVpT8ZA99l8RCsYiXsexIv0"], ["のれん Noren Akakura Sushi", 4.7, 39, "￥4,000～5,000", "寿司", "ChIJY335_O099l8R-keNeE_eyg4"], ["うどんの歩(ふ)", 4.6, 112, "￥1,000～2,000", "うどん", "ChIJuYnjYus99l8RzPd_on4YTIA"], ["赤倉観光ホテル カフェテラス", 4.4, 139, "￥1,000～2,000", "カフェ", "ChIJvZN848c99l8R6BU0ZbMmupE"], ["食堂 こやま", 4.4, 73, "￥1,000～2,000", "定食", "ChIJv4suC-s99l8ReBNYU22z1g8"], ["食道園", 4.3, 58, "￥1,000～7,000", "焼き肉", "ChIJx62uhuw99l8R7FaghFZGdiU"], ["GRILL & BAR MARK", 4.2, 45, "￥2,000～3,000", "グリル・バー", "ChIJMyh93S899l8R1pUbG2hrYQM"]], "H": [["JAPOWHOUSE", 5.0, 77, "￥2.72万", "2つ星ホテル", "ChIJuYE8gJM99l8R2Oop7slsk5o"], ["アドレス赤倉", 4.7, 53, "￥5.39万", "4つ星ホテル", "ChIJ_ZPYaes99l8RzVr5UKSN6Fw"], ["赤倉観光ホテル", 4.5, 1387, "￥9.14万", "4つ星ホテル", "ChIJI4TBMJ0qVTURe21XVn7CbFM"], ["旅館おかやま", 4.3, 170, "￥5.76万", "旅館", "ChIJZXaFapY99l8R6pdhP60Iib0"], ["妙高薫風", 4.2, 57, "￥1.98万", "3つ星ホテル", "ChIJq0Pf9ew99l8R2EhscwuTUls"]], "C": [["赤倉ワクイホテル", 3.8, 107, "￥1.29万", "2つ星ホテル", "ChIJu6vMoe499l8RYRqnat940iI"], ["燕温泉の旅館 源泉の湯 花文", 4.2, 227, "￥1.44万", "旅館", "ChIJEflWpXM-9l8RorQuGvhV8Xo"], ["休暇村妙高", 4.0, 717, "￥1.76万", "リゾートホテル", "ChIJ7USzjvgV9l8RWNTIdhTIMLw"]]}, "奥美濃": {"R": [["つたや", 4.6, 66, "￥1,000～2,000", "日本料理", "ChIJDa5eaTCKAmARrZg_lEh7cxk"], ["麺屋そわか", 4.5, 194, "￥1,000～2,000", "ラーメン", "ChIJ8Xe1BX-LAmARud0-W9QB9x8"], ["鶏匠庵 白鳥荘", 4.5, 154, "￥2,000～3,000", "鶏料理", "ChIJYRoRAQWLAmARBNDWDWlj9pE"], ["ピッツェリアゴンザ", 4.4, 207, "￥2,000～3,000", "イタリアン", "ChIJ___P4keKAmARm9G5m1QRv5U"], ["ひるがのラシェーズ", 4.4, 170, "￥1,000～2,000", "カフェ", "ChIJiftqDGnwAmAR2kn2bygdug0"], ["蕎麦茶寮文福笠井", 4.4, 155, "￥2,000～3,000", "蕎麦", "ChIJUwitbK2NAmAR2svIeM87QZE"], ["カフェルーム さんさろ", 4.4, 91, "￥1～1,000", "カフェ", "ChIJq_mEakyKAmARZ1LIGsaHY94"], ["ごとく", 4.4, 77, "￥2,000～3,000", "郷土料理", "ChIJJ_Jy-xiLAmARnICreZlfIps"]], "H": [["フェアフィールド・バイ・マリオット 岐阜高山白川郷", 4.6, 200, "￥1.41万", "3つ星ホテル", "ChIJgeJC3NuVHmARw5wSRLJmIPo"], ["ホリデイハウス グリーンガーデン", 4.6, 157, "", "ペンション", "ChIJP7Q-TP2FAmARmMmCKmj-f5c"], ["TABI-YADO 分水嶺", 4.6, 89, "", "宿", "ChIJgUmyEASGAmARxhkkhmD1oWg"], ["シェソワ ワカミヤ", 4.6, 65, "", "ペンション", "ChIJ7e9AyfyFAmARvQR0MPgfxDQ"], ["ペンション グリーンレイク", 4.6, 52, "￥1.54万", "ペンション", "ChIJvyCuRGCPAmARtFQquvT9R0A"]], "C": [["ペンション リトルパイン", 4.4, 38, "￥1.1万", "ペンション", "ChIJ9Xvtwe-MAmARtxhKhb5Sk0U"], ["宿Cafeレンタル 小左エ門", 4.4, 151, "￥1.16万", "宿", "ChIJH5mg6OGIAmARLJMPwAG_zAE"], ["民宿いよじ", 4.2, 72, "￥1.18万", "民宿", "ChIJbdqKfwCLAmARL5zejM9VXMk"]]}};
+function pval(p){ if(!p) return null; const m=p.match(/[\d,.]+/); if(!m) return null; let v=parseFloat(m[0].replace(/,/g,"")); if(/万/.test(p)) v*=10000; return Math.round(v); }
+function food2(p){ if(!p) return ""; const m=p.match(/[￥¥]([\d,]+)(?:～([\d,]+))?(\s*以上)?/); if(!m) return ""; const a=+m[1].replace(/,/g,"")*2, b=m[2]?+m[2].replace(/,/g,"")*2:null; return `2名 ${yenJ(a)}${b?"～"+yenJ(b):m[3]?"～":""}`; }
+function gmap(x){ return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x[0])}&query_place_id=${x[5]}`; }
+function placeCard(x,kind){
+  const v=pval(x[3]);
+  let price="";
+  if(kind==="R") price=x[3]?`<div class="pp">${esc(x[3].replace("￥","¥"))}<small>/人</small></div><div class="p2">${food2(x[3])}</div>`:`<div class="pp mut">料金情報なし</div>`;
+  else price=v?`<div class="pp">${yenJ(v)}<small>/1泊</small></div><div class="p2">2名で ${yenJ(v)}（1人 ${yenJ(Math.round(v/2))}）</div>`:`<div class="pp mut">料金は要確認</div>`;
+  return `<a class="pc" href="${gmap(x)}" target="_blank" rel="noopener"><div class="pn">${esc(x[0])}</div><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${price}</a>`;
+}
+function showArea(a){
+  const d=AREA_INFO[a]; if(!d) return; CARD="area:"+a;
+  const el=document.getElementById("cardov");
+  el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(a)}">
+    <div class="cdh"><div><h2>${esc(a)}エリア</h2><div class="cds">食事と宿泊のおすすめ（Googleマップの評価）</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="cbox"><div class="ct2">🍴 評価の高いお店 <span class="mut">（料金は1人あたりの目安・2名の目安）</span></div><div class="pgr">${d.R.map(x=>placeCard(x,"R")).join("")}</div></div>
+    <div class="cbox"><div class="ct2">🏨 評価の高い宿</div><div class="pgr">${d.H.map(x=>placeCard(x,"H")).join("")}</div></div>
+    <div class="cbox eco"><div class="ct2">💴 エコノミー：安くて評価の良い宿</div><div class="pgr">${d.C.map(x=>placeCard(x,"C")).join("")}</div></div>
+    <div class="src">★はGoogleマップの評価（カッコ内は口コミ数）、2026/12/21 調べ。宿の料金はGoogleマップに表示された 12/22〜23・1泊・大人2名1室の料金で、日付や予約サイトで変わります。お店の料金は1人あたりの目安を2倍にした2名分の目安です。カードをタップするとGoogleマップが開きます。</div>
+  </div>`;
+  el.hidden=false; document.body.classList.add("noscroll");
+  el.querySelector(".cdx").onclick=closeCard;
+}
+document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th.ga"); if(t) showArea(t.textContent.trim()); });
 
 </script>
 </body>
