@@ -70,6 +70,8 @@
   .rh .mt{font-size:.66rem;color:var(--muted);display:block;white-space:nowrap}
   .rh .tot{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:0 5px;background:var(--chip);color:var(--muted)}
   thead .rh .tl{display:block;font-size:.6rem;font-weight:500;margin-top:2px}
+  .rh .tot.est{background:transparent;color:var(--muted);border:1px dashed #adb5bd}
+  .rh .tot.on.est{background:#e7f5ff;color:#1864ab;border:1px dashed #74c0fc}
   .rh .tot.on{background:#1c7ed6;color:#fff}
   .badge{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:1px}
   .badge.op{background:var(--goodbg);color:var(--good)} .badge.cl{background:var(--chip);color:var(--muted)}
@@ -81,6 +83,7 @@
   .legic{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
   .legic span{display:inline-flex;align-items:center;gap:3px}
   .legic .wi{width:22px;height:22px;margin:0}
+  .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
   .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
   .fcd .tp{margin-top:2px;font-size:.66rem}
   .fcd .hi{color:#d9480f;font-weight:600}
@@ -129,6 +132,7 @@
       <span><b class="lo" style="color:#1c7ed6">mín</b> / <b style="color:#d9480f">máx</b> °C</span>
       <span><b style="color:#0b4f8a">cm</b> neve nova · 💧 chuva (mm)</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>mais neve do dia</span>
+      <span><b class="tot-l">40 cm</b> neve no chão medida na estação · <b class="tot-e">≈ 2 cm</b> estimativa (Open-Meteo)</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>do 11º ao 16º dia: só tendência, menos confiável</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -205,7 +209,7 @@ function wxKind(code,sn,rain){
 
 const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); return JM?t:t.replace(".",",");};
 const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
-let DAY=null, SNOW=null;
+let DAY=null, SNOW=null, CUR={};
 let PICK=new Set(ST.map(s=>s.id));
 try{ const v=JSON.parse(localStorage.getItem("prevPick")||"null"); if(Array.isArray(v)) PICK=new Set(v.filter(id=>ST.some(s=>s.id===id))); }catch(e){}
 function savePick(){ try{ localStorage.setItem("prevPick",JSON.stringify([...PICK])); }catch(e){} }
@@ -224,6 +228,11 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(isOpen(id)) return `<span class="badge op">aberta</span>`;
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
+function depth(id){
+  const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
+  if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
+  if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
+  return null; }
 function snowTot(d){ return d.snowfall_sum.reduce((a,b)=>a+(b||0),0); }
 function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
 
@@ -234,11 +243,12 @@ function render(){
   const any=ST.find(s=>DAY[s.id]);
   if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
   const times=DAY[any.id].time;
-  rows.sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id])||byName(a,b));
+  const dv=s=>{const x=depth(s.id); return x?x.v:-1;};
+  rows.sort((a,b)=>dv(b)-dv(a)||byName(a,b));
   const td=todayYMD();
   // destaque: mais neve em cada dia
   const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
-  const head=`<thead><tr><th class="rh">Estação<span class="tl">neve em 16 dias ↓</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
+  const head=`<thead><tr><th class="rh">Estação<span class="tl">neve no chão ↓</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
       const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
       const t=ds===td?L("hoje","今日"):hol?L("feriado","祝日"):ano?L("festas","年末年始"):"";
@@ -250,7 +260,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span><span class="tot${tot>=0.5?" on":""}">${fmt(tot)} cm</span></th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -285,9 +295,9 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 })();
 (async()=>{
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
   DAY={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) CUR[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
   render();
@@ -297,7 +307,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 // ===== Idioma: português / japonês =====
 (function(){
   let LANG="pt"; try{ LANG=localStorage.getItem("snowLang")||"pt"; }catch(e){}
-  const JA={"Previsão # dias · Snowboard em Izumo": "#日間予報 · 出雲からスノーボード", "🌤️ Previsão de # dias": "🌤️ #日間予報", "Comparativo do tempo nas # estações perto de Izumo": "出雲近郊#スキー場の天気を比較", "← Snowboard em Izumo": "← 出雲からスノーボード", "🎛️ Painel de seleção": "🎛️ 条件パネル", "🏔️ Estações": "🏔️ スキー場", "Todas": "すべて", "Limpar": "クリア", "Previsão por estação": "スキー場別の予報", "deslize →": "スクロール →", "Estação": "スキー場", "mín": "最低", "máx": "最高", "neve nova · 💧 chuva (mm)": "新雪 · 💧 雨 (mm)", "mais neve do dia": "その日いちばん雪が多い", "do #º ao #º dia: só tendência, menos confiável": "#～#日目：傾向のみ（信頼度低）", "Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de # dias mudam bastante.": "予報：Open-Meteo（ゲレンデの平均標高）。#日以上先の予報は大きく変わることがあります。", "neve em # dias ↓": "#日間の降雪量順 ↓"};
+  const JA={"Previsão # dias · Snowboard em Izumo": "#日間予報 · 出雲からスノーボード", "🌤️ Previsão de # dias": "🌤️ #日間予報", "Comparativo do tempo nas # estações perto de Izumo": "出雲近郊#スキー場の天気を比較", "← Snowboard em Izumo": "← 出雲からスノーボード", "🎛️ Painel de seleção": "🎛️ 条件パネル", "🏔️ Estações": "🏔️ スキー場", "Todas": "すべて", "Limpar": "クリア", "Previsão por estação": "スキー場別の予報", "deslize →": "スクロール →", "Estação": "スキー場", "mín": "最低", "máx": "最高", "neve nova · 💧 chuva (mm)": "新雪 · 💧 雨 (mm)", "mais neve do dia": "その日いちばん雪が多い", "do #º ao #º dia: só tendência, menos confiável": "#～#日目：傾向のみ（信頼度低）", "Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de # dias mudam bastante.": "予報：Open-Meteo（ゲレンデの平均標高）。#日以上先の予報は大きく変わることがあります。", "neve no chão ↓": "積雪の多い順 ↓", "estimativa (Open-Meteo)": "推定値（Open-Meteo）", "neve no chão medida na estação ·": "スキー場発表の積雪 ·"};
   const WDJ={dom:"日",seg:"月",ter:"火",qua:"水",qui:"木",sex:"金","sáb":"土"};
   const TOKRE=/\d+(?:[.,:]\d+)*|\b(?:dom|seg|ter|qua|qui|sex|sáb)\.?(?=\s+\d|\s+às|$)/gi;
   const conv=x=>/^\d/.test(x)?x:(WDJ[x.toLowerCase().replace(".","")]||x);
