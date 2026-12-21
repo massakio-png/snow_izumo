@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Previsão 10 dias · Snowboard em Izumo</title>
+<title>Previsão 16 dias · Snowboard em Izumo</title>
 <style>
   :root{
     --bg:#b9d4f2; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
@@ -63,7 +63,7 @@
   thead th.sun,thead th.sun .n,thead th.hol,thead th.hol .n{color:#e03131}
   thead th.today{outline:2px solid var(--accent);outline-offset:-2px}
   thead th.sel{background:var(--accent);color:#fff} thead th.sel .n{color:#fff}
-  .rh{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:104px;max-width:120px;padding:4px 6px 4px 2px;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
+  .rh{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:84px;max-width:96px;padding:4px 6px 4px 2px;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
   thead .rh{background:var(--card);cursor:default;text-transform:none;font-size:.72rem;color:var(--muted);font-weight:600}
   .rh .nm{font-weight:700;font-size:.82rem;color:var(--ink);line-height:1.2;display:block}
   .rh .mt{font-size:.66rem;color:var(--muted);display:block;white-space:nowrap}
@@ -92,7 +92,7 @@
   @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
   .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
   .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
-  @media (max-width:420px){ .seg button{font-size:.8rem} .best{gap:6px} .best div{padding:8px 12px} .rh{min-width:92px;max-width:100px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
+  @media (max-width:420px){ .seg button{font-size:.8rem} .best{gap:6px} .best div{padding:8px 12px} .rh{min-width:72px;max-width:80px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
   .msg{padding:24px;text-align:center;color:var(--muted);font-size:.9rem}
   .notes{margin-top:22px;font-size:.85rem;color:var(--muted)} .notes li{margin:4px 0}
   .notes a{color:var(--head)}
@@ -101,7 +101,7 @@
 <body>
 <header>
   <a class="back" href="https://massakio-png.github.io/snow_izumo/">← Snowboard em Izumo</a>
-  <h1>🌤️ Previsão de 10 dias</h1>
+  <h1>🌤️ Previsão de 16 dias</h1>
   <p class="sub">Comparativo do tempo nas 10 estações perto de Izumo</p>
 </header>
 <main>
@@ -226,7 +226,7 @@ function render(){
   const td=todayYMD();
   // destaque: mais neve em cada dia
   const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
-  const head=`<thead><tr><th class="rh">Estação<br><span style="font-weight:500;font-size:.62rem">neve = total em 10 dias</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
+  const head=`<thead><tr><th class="rh">Estação</th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
       const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":""].join(" ");
       const t=ds===td?"hoje":hol?"feriado":ano?"festas":"";
@@ -238,7 +238,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; 0,5<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":""].join(" ");
       return `<td><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${s.name}${openLbl(s.id)}</span><span class="mt">🚗 ${hm(s.min)} de Izumo</span><span class="tot${tot>=0.5?" on":""}">neve ${fmt(tot)} cm</span></th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${s.name}</span></th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">Escolha pelo menos uma estação no painel.</div>`;
   wrap.scrollLeft=sl;
@@ -254,7 +254,7 @@ function renderBest(times, rows){
   let big=null; all.forEach(s=>DAY[s.id].snowfall_sum.forEach((v,i)=>{ if(v!=null&&(!big||v>big.v)) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
   document.getElementById("best").innerHTML=
-    `<div><small><span class="hic">${IC.neve}</span> Mais neve nos 10 dias</small><b>${mt>=0.5?most.name:"Sem neve prevista"}</b><span>${mt>=0.5?`${fmt(mt)} cm no total`:"nenhuma estação passa de 0,5 cm"}</span></div>`+
+    `<div><small><span class="hic">${IC.neve}</span> Mais neve nos 16 dias</small><b>${mt>=0.5?most.name:"Sem neve prevista"}</b><span>${mt>=0.5?`${fmt(mt)} cm no total`:"nenhuma estação passa de 0,5 cm"}</span></div>`+
     `<div><small>📅 Dia com mais neve na região</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?`maior nevada: ${big.s.name}, ${fmt(big.v)} cm em ${dl(times[big.i])}`:"sem neve prevista"}</span></div>`+
     `<div><small>🥶 Mais fria (média das mínimas)</small><b>${cold.name}</b><span>${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média</span></div>`;
 }
@@ -273,7 +273,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 })();
 (async()=>{
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=10";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
   DAY={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; }); } }catch(e){}
   const n=new Date(Date.now()+9*3600e3);
