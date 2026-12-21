@@ -83,6 +83,7 @@
   .legic{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
   .legic span{display:inline-flex;align-items:center;gap:3px}
   .legic .wi{width:22px;height:22px;margin:0}
+  .rh .tot.pre{background:var(--chip);color:var(--muted);font-weight:600;font-size:.62rem;white-space:nowrap;padding:1px 5px}
   .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
   .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
   .fcd .tp{margin-top:2px;font-size:.66rem}
@@ -122,7 +123,7 @@
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
       <span><b style="color:#0b4f8a">cm</b> 新雪 · 💧 雨 (mm)</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>その日いちばん雪が多い</span>
-      <span><b class="tot-l">40 cm</b> スキー場発表の積雪 · <b class="tot-e">≈ 2 cm</b> 推定値（Open-Meteo）</span>
+      <span><b class="tot-l">40 cm</b> スキー場発表の積雪</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -212,6 +213,7 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(isOpen(id)) return `<span class="badge op">aberta</span>`;
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
+function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; return !!(sp&&sp.season&&sp.season.st==="オープン前"); }
 function depth(id){
   const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
@@ -227,7 +229,7 @@ function render(){
   const any=ST.find(s=>DAY[s.id]);
   if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
   const times=DAY[any.id].time;
-  const dv=s=>{const x=depth(s.id); return x?x.v:-1;};
+  const dv=s=>{ if(preOpen(s.id)) return -2; const x=depth(s.id); return x?x.v:-1;};
   rows.sort((a,b)=>dv(b)-dv(a)||byName(a,b));
   const td=todayYMD();
   // destaque: mais neve em cada dia
@@ -244,7 +246,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">オープン前</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
