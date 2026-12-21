@@ -162,6 +162,7 @@
   .hosp .l2 a.tel{white-space:nowrap}
   .hosp .hi em{font-style:normal;font-size:.75rem}
   .pistas{margin:10px 0 0;padding:9px 10px;border-radius:12px;background:#e9f7ee;border:1px solid #b7e1c4}
+  .stats>.pistas{grid-column:span 12;order:2;margin:0}
   .pistas.old{background:var(--chip);border-color:var(--line);opacity:.8}
   .pistas .ph1{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;font-size:.86rem;color:#1a6b34}
   .pistas.old .ph1{color:var(--muted)}
@@ -743,11 +744,11 @@ function render(){
         <div class="name"><h2>${r.name}</h2><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||(HINT[r.id].day===state.day&&!(state.day==="wd"&&weDia(r))))?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/"+c.promo.to.slice(5,7)+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/${c.promo.from.slice(5,7)}: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
-      ${pistasBlock(r)}
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         ${tollBox(r)}
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})${trip(r).nt?" "+NT_ICO:""}</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
+        ${pistasBlock(r)}
         ${snowBlock(r)}
         ${hrBlock(r)}
       </div>
