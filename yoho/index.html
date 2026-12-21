@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恐羅漢・女鹿平・大佐・瑞穂 16日間予報</title>
+<style>
+  :root{
+    --bg:#b9d4f2; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
+    --accent:#1f6feb; --good:#16794c; --goodbg:#e6f4ec; --warn:#9a5b00; --warnbg:#fff4e0;
+    --chip:#eef2f7; --radius:14px; --head:#1f3350;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1a33; --card:#1c242e; --ink:#e7edf3; --muted:#9aa8b6; --line:#2a3440;
+      --accent:#5b9cff; --good:#5fd39a; --goodbg:#16301f; --warn:#f0b35a; --warnbg:#33260f; --chip:#222c37; --head:#cfdcec; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
+  h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px}
+  .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
+  .langbtn{display:block;margin:0 0 8px auto;font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .back{display:inline-block;margin:0 0 10px;font-size:.85rem;font-weight:600;color:var(--head);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px}
+  main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
+  @media (max-width:420px){ main,header{padding-left:12px;padding-right:12px} }
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(15,40,80,.08)}
+  .ptitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;margin-bottom:10px;white-space:nowrap}
+  .ptitle #upd{font-weight:500;font-size:.75rem;color:var(--muted);margin-left:auto}
+  .pgrid{display:grid;grid-template-columns:1fr;gap:10px 12px}
+  @media (max-width:760px){ .pgrid{grid-template-columns:1fr} }
+  .pgrid .c-st{grid-column:1/-1}
+  .c-st .pl{display:flex;align-items:center;gap:6px}
+  .stinfo{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+  .mini{font:inherit;font-size:.72rem;font-weight:500;text-transform:none;letter-spacing:0;padding:2px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  #stall{margin-left:auto}
+  .ctl{display:flex;flex-direction:column;gap:5px}
+  .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
+  .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px}
+  .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 4px;border-radius:8px;font:inherit;font-size:.86rem;cursor:pointer;white-space:nowrap;font-weight:400}
+  .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .filters label{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer;user-select:none;display:inline-flex;align-items:center}
+  .filters input{display:none}
+  .filters label:has(input:checked){background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}
+
+  .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+  .best div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .best small{color:var(--muted);display:block;font-size:.78rem}
+  .best b{display:block;font-size:1.02rem;margin-top:2px}
+  .best span{font-size:.85rem;color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:var(--radius);padding:12px}
+  .ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.8rem;color:var(--muted);margin:0 2px 8px}
+  .ct b{color:var(--ink);font-size:.95rem}
+  .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+  table{border-collapse:separate;border-spacing:4px;min-width:100%}
+  th,td{padding:0}
+  thead th{font-size:.66rem;font-weight:700;color:var(--muted);text-transform:uppercase;padding:4px 2px;border-radius:8px;background:var(--chip);min-width:58px;line-height:1.2}
+  thead th .n{display:block;font-size:.95rem;font-weight:800;color:var(--ink);text-transform:none}
+  thead th .t{display:block;font-size:.55rem;font-weight:600;text-transform:none;min-height:.7rem}
+  thead th.sat,thead th.sat .n{color:#1c7ed6}
+  thead th.sun,thead th.sun .n,thead th.hol,thead th.hol .n{color:#e03131}
+  thead th.today{outline:2px solid var(--accent);outline-offset:-2px}
+  thead th.sel{background:var(--accent);color:#fff} thead th.sel .n{color:#fff}
+  .rh{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:84px;max-width:96px;padding:4px 6px 4px 2px;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
+  thead .rh{background:var(--card);cursor:default;text-transform:none;font-size:.72rem;color:var(--muted);font-weight:600}
+  .rh .nm{font-weight:700;font-size:.82rem;color:var(--ink);line-height:1.2;display:block}
+  .rh .mt{font-size:.66rem;color:var(--muted);display:block;white-space:nowrap}
+  .rh .tot{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:0 5px;background:var(--chip);color:var(--muted)}
+  thead .rh .tl{display:block;font-size:.6rem;font-weight:500;margin-top:2px}
+  .rh .tot.est{background:transparent;color:var(--muted);border:1px dashed #adb5bd}
+  .rh .tot.on.est{background:#e7f5ff;color:#1864ab;border:1px dashed #74c0fc}
+  .rh .tot.on{background:#1c7ed6;color:#fff}
+  .badge{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:1px}
+  .badge.op{background:var(--goodbg);color:var(--good)} .badge.cl{background:var(--chip);color:var(--muted)}
+  .fcd{min-width:58px;background:#fff;border:1px solid #dee2e6;border-radius:9px;padding:4px 3px 5px;text-align:center;font-size:.72rem;line-height:1.3}
+  .fcd .ic{font-size:1.15rem;line-height:1.35}
+  .wi{width:38px;height:38px;display:block;margin:0 auto 3px}
+  .fcd .ic{line-height:0}
+  .hic .wi{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.3em;margin:0}
+  .legic{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
+  .legic span{display:inline-flex;align-items:center;gap:3px}
+  .legic .wi{width:22px;height:22px;margin:0}
+  .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
+  .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
+  .fcd .tp{margin-top:2px;font-size:.66rem}
+  .fcd .hi{color:#d9480f;font-weight:600}
+  .fcd .lo{color:#1c7ed6;font-weight:600}
+  .fcd .pz{font-size:.72rem;color:#868e96;white-space:nowrap;line-height:1.25;min-height:1.2rem}
+  .fcd .pz small{font-size:.6rem;font-weight:600;margin-left:1px}
+  .fcd .pz.on{color:#0b4f8a;font-weight:800;font-size:.98rem} .fcd .pz.on .sm{font-size:.85rem;margin-right:1px}
+  .fcd .pz.rain{color:#5c7cfa;font-weight:600}
+  .fcd.sel{outline:2px solid var(--accent);outline-offset:-2px}
+  .fcd.far{opacity:.5;border-style:dashed}
+  thead th.far{opacity:.55}
+  td.far1,th.far1{border-left:2px dashed #adb5bd;padding-left:4px}
+  thead th.far1{border-left:2px dashed #adb5bd}
+  .fcd.top{box-shadow:inset 0 0 0 2px #1c7ed6}
+  @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
+  .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
+  .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
+  @media (max-width:420px){ .seg button{font-size:.8rem} .best{gap:6px} .best div{padding:8px 12px} .rh{min-width:72px;max-width:80px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
+  .msg{padding:24px;text-align:center;color:var(--muted);font-size:.9rem}
+  .notes{margin-top:22px;font-size:.85rem;color:var(--muted)} .notes li{margin:4px 0}
+  .notes a{color:var(--head)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌤️ 16日間予報</h1>
+  <p class="sub">恐羅漢・女鹿平・大佐・瑞穂の天気を比較</p>
+</header>
+<main>
+  <div class="best" id="best"></div>
+
+  <div class="card">
+    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> スキー場別の予報</b><span><span id="upd"></span> →</span></div>
+    <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
+    <div class="leg">
+      <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
+      <span><b style="color:#0b4f8a">cm</b> 新雪 · 💧 雨 (mm)</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>その日いちばん雪が多い</span>
+      <span><b class="tot-l">40 cm</b> スキー場発表の積雪 · <b class="tot-e">≈ 2 cm</b> 推定値（Open-Meteo）</span>
+      <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
+    </div>
+    <div class="legic" id="legic"></div>
+    <div class="src">予報：Open-Meteo（ゲレンデの平均標高）。5日以上先の予報は大きく変わることがあります。</div>
+  </div>
+
+</main>
+<script>
+const ST=[
+  {id:"kotobiki",name:"Kotobiki",ja:"琴引",yo:"ことびき",base:540,top:720,min:62},
+  {id:"daisen",name:"Daisen",ja:"大山",yo:"だいせん",base:655,top:1120,min:91},
+  {id:"masumizu",name:"Masumizu",ja:"ますみず",yo:"ますみず",base:740,top:950,min:95},
+  {id:"mizuho",name:"Mizuho",ja:"瑞穂",yo:"みずほ",base:491,top:1212,min:108},
+  {id:"yawata",name:"Yawata",ja:"やわた",yo:"やわた",base:770,top:960,min:130},
+  {id:"saioto",name:"Saioto",ja:"サイオト",yo:"さいおと",base:736,top:1150,min:119},
+  {id:"osorakan",name:"Osorakan",ja:"恐羅漢",yo:"おそらかん",base:845,top:1346,min:152},
+  {id:"megahira",name:"Megahira",ja:"女鹿平",yo:"めがひら",base:592,top:1066,min:145},
+  {id:"wakasa",name:"Wakasa",ja:"わかさ",yo:"わかさ",base:770,top:1200,min:192},
+  {id:"osa",name:"Osa",ja:"大佐",yo:"おおさ",base:720,top:1030,min:0},
+  {id:"hachikita",name:"Hachi Kita",ja:"ハチ北",yo:"はちきた",base:560,top:1221,min:230}];
+ST.splice(0,ST.length,...ST.filter(s=>["osorakan","megahira","osa","mizuho"].includes(s.id)));
+const LL={osa:[34.7478,132.2200],kotobiki:[35.0549,132.7682],daisen:[35.3970,133.5341],masumizu:[35.3688,133.5163],mizuho:[34.8159,132.3999],yawata:[34.6945,132.1598],saioto:[34.7859,132.3173],osorakan:[34.5953,132.1457],megahira:[34.4983,132.1438],wakasa:[35.3527,134.4887],hachikita:[35.4076,134.5539]};
+const WD=["dom","seg","ter","qua","qui","sex","sáb"];
+const JM=true;
+const WDJ=["日","月","火","水","木","金","土"];
+const L=(pt,ja)=>JM?ja:pt;
+const nm=s=>JM?s.ja:s.name;
+const byName=(a,b)=>JM?a.yo.localeCompare(b.yo,"ja"):a.name.localeCompare(b.name);
+const FER_JP={"2027-01-01":"Ano-Novo","2027-01-11":"Seijin","2027-02-11":"Fundação","2027-02-23":"Imperador","2027-03-22":"Equinócio"};
+// Ícones do tempo no estilo Weathernews: fundo colorido (contraforma) e desenho branco (forma)
+const IC=(()=>{
+  const W="#fff";
+  const BG={sun:"#ff8a1f",cloud:"#9aa5b1",umb:"#2f6fd6",man:"#4dabf7",fog:"#b8c0c8",storm:"#6c7682"};
+  const P={
+    sun:`<circle cx="16" cy="16" r="6.6" fill="${W}"/>`+[0,45,90,135,180,225,270,315].map(a=>`<rect x="14.8" y="3" width="2.4" height="4.4" rx="1.2" fill="${W}" transform="rotate(${a} 16 16)"/>`).join(""),
+    cloud:`<path d="M9.6 23.5h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 12.8a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/>`,
+    umb:`<path d="M16 6c-6 0-10.2 4.2-10.5 9.2.8-1 1.9-1.5 3.1-1.5s2.4.6 3.2 1.6c.8-1 2-1.6 3.4-1.6h1.6c1.4 0 2.6.6 3.4 1.6.8-1 2-1.6 3.2-1.6s2.3.5 3.1 1.5C26.2 10.2 22 6 16 6z" fill="${W}"/><path d="M16 14v9.4a2.6 2.6 0 0 1-5.2 0" fill="none" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>`,
+    man:`<circle cx="16" cy="20.6" r="7.4" fill="${W}"/><circle cx="16" cy="11" r="5.2" fill="${W}"/>`,
+    fog:`<rect x="6" y="10" width="20" height="2.8" rx="1.4" fill="${W}"/><rect x="8" y="15" width="18" height="2.8" rx="1.4" fill="${W}"/><rect x="6" y="20" width="16" height="2.8" rx="1.4" fill="${W}"/>`,
+    storm:`<path d="M9.6 19h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 8.3a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/><path d="M17.6 15.5l-5 7h3.6l-2 5.5 7-8h-3.7l2.4-4.5z" fill="#ffd43b"/>`,
+  };
+  const svg=b=>`<svg class="wi" viewBox="0 0 32 32" aria-hidden="true">${b}</svg>`;
+  const one=k=>svg(`<rect width="32" height="32" rx="7" fill="${BG[k]}"/>${P[k]}`);
+  // dois tempos no mesmo dia: canto de cima à esquerda = A, canto de baixo à direita = B
+  const two=(a,b)=>svg(`<defs><clipPath id="r${a}${b}"><rect width="32" height="32" rx="7"/></clipPath></defs><g clip-path="url(#r${a}${b})"><path d="M0 0H32L0 32z" fill="${BG[a]}"/><path d="M32 0V32H0z" fill="${BG[b]}"/><path d="M33 -1L-1 33" stroke="#fff" stroke-width="1.6"/></g><g transform="translate(-.6 -.6) scale(.6)">${P[a]}</g><g transform="translate(13.4 13.4) scale(.6)">${P[b]}</g>`);
+  return {
+    sol: one("sun"),
+    nuvens: two("sun","cloud"),
+    nublado: one("cloud"),
+    nevoa: one("fog"),
+    garoa: two("cloud","umb"),
+    chuva: one("umb"),
+    trovoada: one("storm"),
+    neve: one("man"),
+    nevefraca: two("cloud","man"),
+    chuvaneve: two("umb","man"),
+  };
+})();
+const ICL=JM?{sol:"晴れ",nuvens:"晴れ時々くもり",nublado:"くもり",nevoa:"霧",garoa:"くもり時々雨",chuva:"雨",trovoada:"雷",neve:"雪",nevefraca:"くもり時々雪",chuvaneve:"雨か雪"}:{sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve"};
+// escolhe o ícone pelo código do tempo E pela quantidade prevista
+function wxKind(code,sn,rain){
+  sn=sn||0; rain=rain||0;
+  if(code>=95) return "trovoada";
+  if(sn>=0.5&&rain>=1) return "chuvaneve";
+  if(sn>=0.5) return "neve";
+  const snowCode=(code>=71&&code<=77)||code===85||code===86;
+  if(snowCode&&rain>=1) return "chuvaneve";
+  if(snowCode) return "nevefraca";
+  if(rain>=1||(code>=61&&code<=67)||(code>=80&&code<=82)) return "chuva";
+  if(code>=51&&code<=57) return "garoa";
+  if(code===45||code===48) return "nevoa";
+  if(code===3) return "nublado";
+  if(code===1||code===2) return "nuvens";
+  return "sol";
+}
+
+const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); return JM?t:t.replace(".",",");};
+const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
+let DAY=null, SNOW=null, CUR={};
+const PICK=new Set(ST.map(s=>s.id));
+
+function todayYMD(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
+function isOpen(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id]; const se=s&&s.season; if(!se) return null;
+  if(se.st==="一部滑走可"||se.st==="全面滑走可"||se.st==="滑走可"||/滑走可/.test(se.st)) return true;
+  return false; }
+function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; if(!se) return "";
+  if(isOpen(id)) return `<span class="badge op">aberta</span>`;
+  if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
+  return `<span class="badge cl">fechada</span>`; }
+function depth(id){
+  const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
+  if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
+  if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
+  return null; }
+function snowTot(d){ return d.snowfall_sum.reduce((a,b)=>a+(b||0),0); }
+function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
+
+function render(){
+  const wrap=document.getElementById("wrap");
+  if(!DAY){ return; }
+  let rows=ST.filter(s=>DAY[s.id]&&PICK.has(s.id));
+  const any=ST.find(s=>DAY[s.id]);
+  if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
+  const times=DAY[any.id].time;
+  const dv=s=>{const x=depth(s.id); return x?x.v:-1;};
+  rows.sort((a,b)=>dv(b)-dv(a)||byName(a,b));
+  const td=todayYMD();
+  // destaque: mais neve em cada dia
+  const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
+  const head=`<thead><tr><th class="rh">スキー場<span class="tl">積雪の多い順 ↓</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
+      const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
+      const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
+      const t=ds===td?L("hoje","今日"):hol?L("feriado","祝日"):ano?L("festas","年末年始"):"";
+      return `<th class="${cls}" data-i="${i}">${JM?WDJ[wd]:WD[wd]}<span class="n">${JM?`${+ds.slice(5,7)}/${+ds.slice(8)}`:`${+ds.slice(8)}/${+ds.slice(5,7)}`}</span><span class="t">${t}</span></th>`;}).join("")}</tr></thead>`;
+  const body=rows.map(s=>{ const d=DAY[s.id], tot=snowTot(d);
+    const cells=d.time.map((ds,i)=>{ const mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
+      if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
+      const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
+      const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
+      return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+  const sl=wrap.scrollLeft;
+  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
+  wrap.scrollLeft=sl;
+  renderBest(times, rows);
+}
+function renderBest(times, rows){
+  const all=rows;
+  if(!all.length){ document.getElementById("best").innerHTML=""; return; }
+  const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
+  const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
+  let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+(DAY[s.id].snowfall_sum[i]||0),0); if(v>bv){bv=v;bd=i;} });
+  let big=null; all.forEach(s=>DAY[s.id].snowfall_sum.forEach((v,i)=>{ if(v!=null&&(!big||v>big.v)) big={s,i,v}; }));
+  const mt=snowTot(DAY[most.id]);
+  document.getElementById("best").innerHTML=
+    `<div><small><span class="hic">${IC.neve}</span> ${L("Mais neve nos 16 dias","16日間で最も雪が多い")}</small><b>${mt>=0.5?nm(most):L("Sem neve prevista","雪の予報なし")}</b><span>${mt>=0.5?L(`${fmt(mt)} cm no total`,`合計 ${fmt(mt)} cm`):L("nenhuma estação passa de 0,5 cm","0.5 cm以上のスキー場なし")}</span></div>`+
+    `<div><small>📅 ${L("Dia com mais neve na região","地域で最も雪が多い日")}</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?L(`maior nevada: ${nm(big.s)}, ${fmt(big.v)} cm em ${dl(times[big.i])}`,`最大降雪：${nm(big.s)} ${fmt(big.v)} cm（${dl(times[big.i])}）`):L("sem neve prevista","雪の予報なし")}</span></div>`+
+    `<div><small>🥶 ${L("Mais fria (média das mínimas)","最も寒い（最低気温の平均）")}</small><b>${nm(cold)}</b><span>${L(`${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média`,`最低気温の平均 ${fmt(avg(DAY[cold.id].temperature_2m_min))}°`)}</span></div>`;
+}
+function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
+function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
+document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
+document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]}${ICL[k]}</span>`).join("");
+
+(async()=>{
+  for(const u of ["../snow.json","https://massakio-png.github.io/snow_izumo/snow.json"]){
+    try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ SNOW=await r.json(); break; } }catch(e){}
+  }
+  render();
+})();
+(async()=>{
+  const q=k=>ST.map(s=>k(s)).join(",");
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  DAY={};
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) CUR[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  const n=new Date(Date.now()+9*3600e3);
+  {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
+  render();
+})();
+</script>
+</body>
+</html>
