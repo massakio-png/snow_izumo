@@ -163,6 +163,10 @@
   .chips{display:flex;flex-wrap:wrap;gap:4px} .chips span{font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:7px;padding:1px 7px}
   .lnk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px} .lnk a{font-size:.76rem;font-weight:600;color:var(--accent);background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 9px;text-decoration:none}
   .msg.sm{padding:8px;font-size:.78rem}
+  .tips{background:#fff9db;border:1px solid #ffe066}
+  .tips ul{margin:0;padding-left:1.1em;font-size:.76rem} .tips li{margin:3px 0}
+  .tips li a{font-size:.7rem;color:var(--accent)}
+  .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -398,6 +402,46 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
   render();
 })();
 
+// ===== Dicas de passes mais baratos (conferidas em 21/12/2026, temporada 2026-27) =====
+const TIPS=(()=>{
+  const HV={t:"白馬バレー10スキー場共通1日券 ¥11,100（1日で複数のスキー場を回るなら）",u:"https://www.hakubavalley.com/en/ticket_en"};
+  const N7={t:"何度も行くなら共通シーズン券「NAGANO7」（野沢・斑尾・タングラム・ロマンスの神様など7か所）",u:"https://tabiris.com/archives/nagano7-2027/"};
+  const ESC="https://www.hakubaescal.com/winter-en/tickets/lift/";
+  return {
+    happo:[{t:"手持ちのICチケットにオンラインでチャージすると1日券 ¥9,500（新規 ¥9,800）"},{t:"シーズンイン・春は1日券 ¥6,400（チャージなら ¥6,200）"},{t:"長野・新潟・富山・岐阜・愛知・静岡・埼玉・群馬・山梨の住民はマイナンバー割：1日券＋食事券1,500円分で ¥8,100（18〜39歳）／¥8,400（40歳以上）",u:"https://tabiris.com/archives/happo2027/"},HV],
+    goryu:[{t:"公式サイトで事前購入すると1日券 ¥8,200（窓口 ¥10,000）",u:ESC},{t:"毎月第3日曜（12〜4月）と5/5は12歳以下のリフト無料"},{t:"13〜22歳は窓口で身分証を見せるとユース料金"},HV],
+    h47:[{t:"公式サイトで事前購入すると1日券 ¥8,200（窓口 ¥10,000）。五竜と共通",u:ESC},{t:"毎月第3日曜（12〜4月）と5/5は12歳以下のリフト無料"},HV],
+    iwatake:[{t:"オンライン事前購入で1日券 ¥6,800（窓口 ¥7,500）"},{t:"12/18〜25と3/15〜28は1日券 ¥5,500"},HV],
+    tsugaike:[{t:"初心者エリアだけなら「エリア限定ビギナー券」¥5,900"},{t:"シーズンイン・春スキーは割引1日券 ¥8,000（通常 ¥9,800）"},HV],
+    cortina:[{t:"1日券 ¥6,500は乗鞍と共通で、両方滑れる"},{t:"ナイター券 ¥3,500（12/26〜1/2と特定日）"},HV],
+    norikura:[{t:"1日券 ¥6,500はコルチナと共通で、両方滑れる"},HV],
+    kashimayari:[{t:"親子券（大人＋小学生）¥7,500、未就学児は無料"},{t:"長野県民は県民割で1日券 ¥4,700"},HV],
+    nozawa:[{t:"4時間券 ¥6,700（1日券 ¥7,800）"},N7],
+    madarao:[{t:"斑尾とタングラムの両方を滑れる「マウンテンパス1日」¥9,000"},{t:"WEBチケットなら窓口に並ばず直接リフトへ",u:"https://madarao.jp/get-tickets"},{t:"東日本の高速を使うなら NEXCO東日本「ドラ割 ウィンターパス2027」に斑尾のリフト券セットあり",u:"https://www.driveplaza.com/assets/pdf/etc/drawari/2027_winter_pass/step_set_ski.pdf"},N7],
+    tangram:[{t:"タングラムだけなら1日券 ¥7,000、4時間券 ¥6,000"},{t:"斑尾も滑るなら共通「マウンテンパス」¥9,000",u:"https://madarao.jp/get-tickets"},N7],
+    romance:[{t:"平日1日券 ¥5,500（土日祝 ¥6,200）"},{t:"午後券 ¥5,000"},N7],
+    togari:[{t:"午前券・午後券 ¥4,800（1日券 ¥5,800）"}],
+    arai:[{t:"午後券（11:00〜）¥6,800（1日券 ¥7,777）"}],
+    akakura:[{t:"5時間券 ¥6,500、ナイター券 ¥3,500"},{t:"隣の赤倉観光も滑るなら「妙高赤倉共通1日券」¥10,000"}],
+    charmant:[{t:"午前券 ¥4,300、午後券 ¥3,500（1日券 ¥5,000）"}],
+    meiho:[{t:"平日1日券 ¥5,300（特定日 ¥6,300〜）"},{t:"平日の午後券 ¥4,500"}],
+    takasu:[{t:"1日券 ¥6,400はダイナランドと共通"},{t:"初心者は「初心者応援一日券」¥4,200"}],
+    dyna:[{t:"ダイナだけなら単独1日券 ¥5,900（高鷲SPとの共通 ¥6,400）"},{t:"ナイター券 ¥3,900"}],
+    whitepia:[{t:"5時間券 ¥4,700（1日券 ¥5,600）"},{t:"鷲ヶ岳と共通の1日券 ¥6,400"}],
+    washigatake:[{t:"5時間券 ¥5,000、ナイター券 ¥3,900"},{t:"ホワイトピアと共通の「ワシトピア共通1日券」¥6,400"}],
+    osorakan:[{t:"平日9時間券 ¥5,500（休日 ¥6,200）"},{t:"平日5時間券 ¥4,900"}],
+    megahira:[{t:"平日の午後は「ゴゴイチ」¥3,800（13〜17時、年末年始は除く）"},{t:"平日1日券 ¥6,300（土日祝 ¥6,800）"}],
+    mizuho:[{t:"公式LINEに登録すると1日券が¥500引き"},{t:"平日1日券 ¥5,600（休日 ¥6,800）"}],
+    osa:[{t:"平日1日券 ¥4,000で1,000円分の食事券付き（土日祝 ¥5,000）"}],
+  };
+})();
+function tipsBox(s,inf){
+  const t=TIPS[s.id]||[];
+  const q=encodeURIComponent(`${s.ja} スキー場 リフト券 割引 2026-2027`);
+  const own=inf&&inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイトのリフト券</a>`:"";
+  return `<div class="cbox tips"><div class="ct2">💰 お得なリフト券</div>${t.length?`<ul>${t.map(x=>`<li>${esc(x.t)}${x.u?` <a href="${esc(x.u)}" target="_blank" rel="noopener">詳しく</a>`:""}</li>`).join("")}</ul>`:`<div class="ln mut">特別な割引は見つかりませんでした。</div>`}<div class="lnk">${own}<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">🔎 割引リフト券を検索</a></div><div class="tnote">2026-27シーズンの情報（12/21確認）。販売期間や条件は変わることがあります。</div></div>`;
+}
+
 // ===== Card da estação (toque no nome) =====
 let INFO=null, CARD=null;
 (async()=>{
@@ -472,6 +516,7 @@ function showCard(id){
       <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
       <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
     </div>
+    ${tipsBox(s,inf)}
     ${histBox}
     <div class="cbox"><div class="ct2">今日の1時間ごとの予報</div>${hrRow}</div>
     <div class="cbox"><div class="ct2">16日間予報</div>${dRow||`<div class="msg sm">読み込み中…</div>`}</div>
