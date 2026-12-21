@@ -1,7 +1,7 @@
 """Atualiza snow.json com a neve acumulada (cm) de cada estação.
 
 Fontes:
-- Weathernews (spotobs/{id}.json, medição do dia; skiobslist.json como reserva) para 9 estações.
+- Weathernews (spotobs/{id}.json, medição do dia; skiobslist.json como reserva) para 10 estações (inclui Osa, usada na página yoho).
 - Site oficial da Utopia Saioto (bloco "ゲレンデNOW!").
 """
 import json, re, urllib.request, datetime, pathlib
@@ -14,6 +14,7 @@ WN = {  # id da página -> id do Weathernews
     "kotobiki": "36804", "daisen": "36904", "masumizu": "36907",
     "mizuho": "36801", "osorakan": "36706", "megahira": "36720", "wakasa": "36805",
     "hachikita": "36301", "yawata": "36712",
+    "osa": "36703",  # Geihoku Kōgen Osa (só na página 16日間予報 / yoho)
 }
 
 def get(url):
