@@ -168,6 +168,7 @@
   .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
   .altw{display:flex;align-items:center;gap:8px;margin:2px 0 8px} .altl{font-size:.78rem;font-weight:700;white-space:nowrap} .altw .seg{flex:1;max-width:300px}
   .smnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:0 0 8px;line-height:1.45}
+  .bmoon{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block}
 </style>
 </head>
 <body>
@@ -183,7 +184,7 @@
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
     <div class="altw"><span class="altl">⛰️ 予報の標高</span><div class="seg" id="altseg"><button data-alt="base">山麓</button><button data-alt="mid">中腹</button><button data-alt="top">山頂</button></div></div>
-    <div class="altw"><span class="altl">❄️ 雪の表示</span><div class="seg" id="smseg"><button data-sm="night">🌙 朝の新雪</button><button data-sm="day">☀️ 日中の降雪</button></div></div>
+    <div class="altw"><span class="altl">❄️ 雪の表示</span><div class="seg" id="smseg"><button data-sm="night"><svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg> 朝の新雪</button><button data-sm="day">☀️ 日中の降雪</button></div></div>
     <div class="smnote" id="smnote"></div>
     <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
@@ -307,7 +308,7 @@ function splitSnow(j){
 }
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
-  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":"🌙 <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
+  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
 document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); });
 smUI();
 function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
