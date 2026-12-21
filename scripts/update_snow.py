@@ -216,3 +216,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    try:
+        import update_info
+        update_info.main()
+    except Exception as e:
+        print("update_info falhou:", e)
