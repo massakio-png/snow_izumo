@@ -22,6 +22,7 @@
   .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
   td[data-i],thead th[data-i]{cursor:pointer}
   td[data-i]:hover .fcd{border-color:#74c0fc}
+  .tap{font-size:.76rem;color:#1864ab;background:#e7f5ff;border:1px solid #a5d8ff;border-radius:9px;padding:5px 10px;margin:0 2px 8px}
   .hnav{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
   .hnav .hsp{flex:1}
   .hnav button{font:inherit;font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -128,7 +129,8 @@
   <div class="best" id="best"></div>
 
   <div class="card">
-    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span> →</span></div>
+    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
+    <div class="tap" id="tap">👆 日付や予報をタップすると、その日の<b>1時間ごとの予報</b>が見られます</div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
@@ -283,7 +285,7 @@ async function loadHour(ds){
 }
 function renderHour(times, rows){
   const wrap=document.getElementById("wrap"), ds=times[VIEW], td=todayYMD();
-  document.getElementById("best").style.display="none";
+  document.getElementById("best").style.display="none"; document.getElementById("tap").style.display="none";
   document.getElementById("ctt").textContent=`${dl(ds)} 1時間ごとの予報`;
   const nav=`<div class="hnav"><button type="button" id="hback">← 16日間に戻る</button><span class="hsp"></span><button type="button" id="hprev"${VIEW<=0?" disabled":""}>◀ 前日</button><button type="button" id="hnext"${VIEW>=times.length-1?" disabled":""}>翌日 ▶</button></div>`;
   const h=HRC[ds];
@@ -305,7 +307,7 @@ function renderHour(times, rows){
 }
 function bindNav(times){
   const b=id=>document.getElementById(id);
-  b("hback").onclick=()=>{ VIEW=null; document.getElementById("best").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
+  b("hback").onclick=()=>{ VIEW=null; document.getElementById("best").style.display=""; document.getElementById("tap").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
   b("hprev").onclick=()=>{ if(VIEW>0){ VIEW--; render(); } };
   b("hnext").onclick=()=>{ if(VIEW<times.length-1){ VIEW++; render(); } };
 }
