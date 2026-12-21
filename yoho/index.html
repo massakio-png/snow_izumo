@@ -20,6 +20,17 @@
   header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
   h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px}
   .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
+  td[data-i],thead th[data-i]{cursor:pointer}
+  td[data-i]:hover .fcd{border-color:#74c0fc}
+  .hnav{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
+  .hnav .hsp{flex:1}
+  .hnav button{font:inherit;font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .hnav #hback{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .hnav button:disabled{opacity:.4;cursor:default}
+  .hw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .htab .fcd,.htab thead th{min-width:48px}
+  .htab thead th.hh{text-transform:none}
+  .htab thead th.past,.fcd.past{opacity:.45}
   .langbtn{display:block;margin:0 0 8px auto;font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .back{display:inline-block;margin:0 0 10px;font-size:.85rem;font-weight:600;color:var(--head);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px}
   main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
@@ -117,7 +128,7 @@
   <div class="best" id="best"></div>
 
   <div class="card">
-    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> スキー場別の予報</b><span><span id="upd"></span> →</span></div>
+    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span> →</span></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
@@ -156,12 +167,13 @@ const FER_JP={"2027-01-01":"Ano-Novo","2027-01-11":"Seijin","2027-02-11":"Funda�
 // Ícones do tempo no estilo Weathernews: fundo colorido (contraforma) e desenho branco (forma)
 const IC=(()=>{
   const W="#fff";
-  const BG={sun:"#ff8a1f",cloud:"#9aa5b1",umb:"#2f6fd6",man:"#4dabf7",fog:"#b8c0c8",storm:"#6c7682"};
+  const BG={moon:"#3d4f9f",sun:"#ff8a1f",cloud:"#9aa5b1",umb:"#2f6fd6",man:"#4dabf7",fog:"#b8c0c8",storm:"#6c7682"};
   const P={
     sun:`<circle cx="16" cy="16" r="6.6" fill="${W}"/>`+[0,45,90,135,180,225,270,315].map(a=>`<rect x="14.8" y="3" width="2.4" height="4.4" rx="1.2" fill="${W}" transform="rotate(${a} 16 16)"/>`).join(""),
     cloud:`<path d="M9.6 23.5h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 12.8a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/>`,
     umb:`<path d="M16 6c-6 0-10.2 4.2-10.5 9.2.8-1 1.9-1.5 3.1-1.5s2.4.6 3.2 1.6c.8-1 2-1.6 3.4-1.6h1.6c1.4 0 2.6.6 3.4 1.6.8-1 2-1.6 3.2-1.6s2.3.5 3.1 1.5C26.2 10.2 22 6 16 6z" fill="${W}"/><path d="M16 14v9.4a2.6 2.6 0 0 1-5.2 0" fill="none" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>`,
     man:`<circle cx="16" cy="20.6" r="7.4" fill="${W}"/><circle cx="16" cy="11" r="5.2" fill="${W}"/>`,
+    moon:`<path d="M19.5 6.5a9.6 9.6 0 1 0 6 16.2A8 8 0 0 1 19.5 6.5z" fill="${W}"/>`,
     fog:`<rect x="6" y="10" width="20" height="2.8" rx="1.4" fill="${W}"/><rect x="8" y="15" width="18" height="2.8" rx="1.4" fill="${W}"/><rect x="6" y="20" width="16" height="2.8" rx="1.4" fill="${W}"/>`,
     storm:`<path d="M9.6 19h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 8.3a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/><path d="M17.6 15.5l-5 7h3.6l-2 5.5 7-8h-3.7l2.4-4.5z" fill="#ffd43b"/>`,
   };
@@ -179,25 +191,27 @@ const IC=(()=>{
     trovoada: one("storm"),
     neve: one("man"),
     nevefraca: two("cloud","man"),
+    lua: one("moon"),
+    luanuvem: two("moon","cloud"),
     chuvaneve: two("umb","man"),
   };
 })();
-const ICL=JM?{sol:"晴れ",nuvens:"晴れ時々くもり",nublado:"くもり",nevoa:"霧",garoa:"くもり時々雨",chuva:"雨",trovoada:"雷",neve:"雪",nevefraca:"くもり時々雪",chuvaneve:"雨か雪"}:{sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve"};
+const ICL=JM?{sol:"晴れ",nuvens:"晴れ時々くもり",nublado:"くもり",nevoa:"霧",garoa:"くもり時々雨",chuva:"雨",trovoada:"雷",neve:"雪",nevefraca:"くもり時々雪",chuvaneve:"雨か雪",lua:"晴れ（夜）",luanuvem:"晴れ時々くもり（夜）"}:{sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve",lua:"Céu limpo (noite)",luanuvem:"Nuvens (noite)"};
 // escolhe o ícone pelo código do tempo E pela quantidade prevista
-function wxKind(code,sn,rain){
+function wxKind(code,sn,rain,ts=0.5,tr=1,day=1){
   sn=sn||0; rain=rain||0;
   if(code>=95) return "trovoada";
-  if(sn>=0.5&&rain>=1) return "chuvaneve";
-  if(sn>=0.5) return "neve";
+  if(sn>=ts&&rain>=tr) return "chuvaneve";
+  if(sn>=ts) return "neve";
   const snowCode=(code>=71&&code<=77)||code===85||code===86;
-  if(snowCode&&rain>=1) return "chuvaneve";
+  if(snowCode&&rain>=tr) return "chuvaneve";
   if(snowCode) return "nevefraca";
-  if(rain>=1||(code>=61&&code<=67)||(code>=80&&code<=82)) return "chuva";
+  if(rain>=tr||(code>=61&&code<=67)||(code>=80&&code<=82)) return "chuva";
   if(code>=51&&code<=57) return "garoa";
   if(code===45||code===48) return "nevoa";
   if(code===3) return "nublado";
-  if(code===1||code===2) return "nuvens";
-  return "sol";
+  if(code===1||code===2) return day?"nuvens":"luanuvem";
+  return day?"sol":"lua";
 }
 
 const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); return JM?t:t.replace(".",",");};
@@ -231,6 +245,7 @@ function render(){
   const times=DAY[any.id].time;
   const dv=s=>{ if(preOpen(s.id)) return -2; const x=depth(s.id); return x?x.v:-1;};
   rows.sort((a,b)=>dv(b)-dv(a)||byName(a,b));
+  if(VIEW!=null){ renderHour(times, rows); return; }
   const td=todayYMD();
   // destaque: mais neve em cada dia
   const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
@@ -245,12 +260,54 @@ function render(){
       const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
-      return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
     return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">オープン前</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
+  wrap.querySelectorAll("[data-i]").forEach(e=>e.onclick=()=>openDay(+e.dataset.i));
   renderBest(times, rows);
+}
+// ===== Hora a hora do dia escolhido =====
+let VIEW=null; const HRC={};
+function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
+let DAYSL=0;
+async function loadHour(ds){
+  if(HRC[ds]) return;
+  HRC[ds]="loading";
+  const q=k=>ST.map(s=>k(s)).join(",");
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
+  const o={};
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly) o[s.id]=j[i].hourly; }); } }catch(e){}
+  HRC[ds]=o; render();
+}
+function renderHour(times, rows){
+  const wrap=document.getElementById("wrap"), ds=times[VIEW], td=todayYMD();
+  document.getElementById("best").style.display="none";
+  document.getElementById("ctt").textContent=`${dl(ds)} 1時間ごとの予報`;
+  const nav=`<div class="hnav"><button type="button" id="hback">← 16日間に戻る</button><span class="hsp"></span><button type="button" id="hprev"${VIEW<=0?" disabled":""}>◀ 前日</button><button type="button" id="hnext"${VIEW>=times.length-1?" disabled":""}>翌日 ▶</button></div>`;
+  const h=HRC[ds];
+  if(!h||h==="loading"){ wrap.innerHTML=nav+`<div class="msg">読み込み中…</div>`; bindNav(times); if(!h) loadHour(ds); return; }
+  const nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13);
+  const hrs=[...Array(24).keys()];
+  const head=`<thead><tr><th class="rh">スキー場</th>${hrs.map(k=>`<th class="hh${ds===td&&k===nowH?" today":""}${ds===td&&k<nowH?" past":""}"><span class="n">${k}時</span></th>`).join("")}</tr></thead>`;
+  const body=rows.map(s=>{ const H=h[s.id]; if(!H) return "";
+    const cells=hrs.map(k=>{ const t=H.temperature_2m[k]; if(t==null) return `<td><div class="fcd">—</div></td>`;
+      const sn=H.snowfall[k]||0, pr=H.rain[k]||0, kd=wxKind(H.weather_code[k],sn,pr,0.1,0.1,H.is_day?H.is_day[k]:1);
+      const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`:`<div class="pz">–</div>`;
+      const tc=t<=0?"lo":"hi";
+      return `<td><div class="fcd${ds===td&&k<nowH?" past":""}" title="${nm(s)} · ${k}時 · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="${tc}">${Math.round(t)}°</span></div></div></td>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;}).join("");
+  wrap.innerHTML=nav+`<div class="hw"><table class="htab">${head}<tbody>${body}</tbody></table></div>`;
+  bindNav(times);
+  const hw=wrap.querySelector(".hw"), start=ds===td?Math.max(0,nowH-1):6, th=hw.querySelectorAll("thead th.hh")[start];
+  if(th){ const rh=hw.querySelector("thead .rh"); hw.scrollLeft=th.offsetLeft-rh.offsetWidth-4; }
+}
+function bindNav(times){
+  const b=id=>document.getElementById(id);
+  b("hback").onclick=()=>{ VIEW=null; document.getElementById("best").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
+  b("hprev").onclick=()=>{ if(VIEW>0){ VIEW--; render(); } };
+  b("hnext").onclick=()=>{ if(VIEW<times.length-1){ VIEW++; render(); } };
 }
 function renderBest(times, rows){
   const all=rows;
