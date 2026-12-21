@@ -15,6 +15,9 @@ WN = {  # id da página -> id do Weathernews
     "mizuho": "36801", "osorakan": "36706", "megahira": "36720", "wakasa": "36805",
     "hachikita": "36301", "yawata": "36712",
     "osa": "36703",  # Geihoku Kōgen Osa (só na página 16日間予報 / yoho)
+    # Hakuba (só na página hakuba/)
+    "happo": "34810", "tsugaike": "34808", "goryu": "34811", "h47": "34859",
+    "iwatake": "34809", "cortina": "34846", "norikura": "34841", "kashimayari": "34851",
 }
 
 def get(url):
