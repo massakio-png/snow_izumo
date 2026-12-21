@@ -20,6 +20,7 @@
   header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
   h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px}
   .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
+  .langbtn{display:block;margin:0 0 8px auto;font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .back{display:inline-block;margin:0 0 10px;font-size:.85rem;font-weight:600;color:var(--head);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px}
   main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
   @media (max-width:420px){ main,header{padding-left:12px;padding-right:12px} }
@@ -136,18 +137,23 @@
 </main>
 <script>
 const ST=[
-  {id:"kotobiki",name:"Kotobiki",base:540,top:720,min:62},
-  {id:"daisen",name:"Daisen",base:655,top:1120,min:91},
-  {id:"masumizu",name:"Masumizu",base:740,top:950,min:95},
-  {id:"mizuho",name:"Mizuho",base:491,top:1212,min:108},
-  {id:"yawata",name:"Yawata",base:770,top:960,min:130},
-  {id:"saioto",name:"Saioto",base:736,top:1150,min:119},
-  {id:"osorakan",name:"Osorakan",base:845,top:1346,min:152},
-  {id:"megahira",name:"Megahira",base:592,top:1066,min:145},
-  {id:"wakasa",name:"Wakasa",base:770,top:1200,min:192},
-  {id:"hachikita",name:"Hachi Kita",base:560,top:1221,min:230}];
+  {id:"kotobiki",name:"Kotobiki",ja:"琴引",yo:"ことびき",base:540,top:720,min:62},
+  {id:"daisen",name:"Daisen",ja:"大山",yo:"だいせん",base:655,top:1120,min:91},
+  {id:"masumizu",name:"Masumizu",ja:"ますみず",yo:"ますみず",base:740,top:950,min:95},
+  {id:"mizuho",name:"Mizuho",ja:"瑞穂",yo:"みずほ",base:491,top:1212,min:108},
+  {id:"yawata",name:"Yawata",ja:"やわた",yo:"やわた",base:770,top:960,min:130},
+  {id:"saioto",name:"Saioto",ja:"サイオト",yo:"さいおと",base:736,top:1150,min:119},
+  {id:"osorakan",name:"Osorakan",ja:"恐羅漢",yo:"おそらかん",base:845,top:1346,min:152},
+  {id:"megahira",name:"Megahira",ja:"女鹿平",yo:"めがひら",base:592,top:1066,min:145},
+  {id:"wakasa",name:"Wakasa",ja:"わかさ",yo:"わかさ",base:770,top:1200,min:192},
+  {id:"hachikita",name:"Hachi Kita",ja:"ハチ北",yo:"はちきた",base:560,top:1221,min:230}];
 const LL={kotobiki:[35.0549,132.7682],daisen:[35.3970,133.5341],masumizu:[35.3688,133.5163],mizuho:[34.8159,132.3999],yawata:[34.6945,132.1598],saioto:[34.7859,132.3173],osorakan:[34.5953,132.1457],megahira:[34.4983,132.1438],wakasa:[35.3527,134.4887],hachikita:[35.4076,134.5539]};
 const WD=["dom","seg","ter","qua","qui","sex","sáb"];
+let JM=false; try{ JM=localStorage.getItem("snowLang")==="ja"; }catch(e){}
+const WDJ=["日","月","火","水","木","金","土"];
+const L=(pt,ja)=>JM?ja:pt;
+const nm=s=>JM?s.ja:s.name;
+const byName=(a,b)=>JM?a.yo.localeCompare(b.yo,"ja"):a.name.localeCompare(b.name);
 const FER_JP={"2027-01-01":"Ano-Novo","2027-01-11":"Seijin","2027-02-11":"Fundação","2027-02-23":"Imperador","2027-03-22":"Equinócio"};
 // Ícones do tempo no estilo Weathernews: fundo colorido (contraforma) e desenho branco (forma)
 const IC=(()=>{
@@ -178,7 +184,7 @@ const IC=(()=>{
     chuvaneve: two("umb","man"),
   };
 })();
-const ICL={sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve"};
+const ICL=JM?{sol:"晴れ",nuvens:"晴れ時々くもり",nublado:"くもり",nevoa:"霧",garoa:"くもり時々雨",chuva:"雨",trovoada:"雷",neve:"雪",nevefraca:"くもり時々雪",chuvaneve:"雨か雪"}:{sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve"};
 // escolhe o ícone pelo código do tempo E pela quantidade prevista
 function wxKind(code,sn,rain){
   sn=sn||0; rain=rain||0;
@@ -196,7 +202,7 @@ function wxKind(code,sn,rain){
   return "sol";
 }
 
-const fmt=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",",");
+const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); return JM?t:t.replace(".",",");};
 const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
 let DAY=null, SNOW=null;
 let PICK=new Set(ST.map(s=>s.id));
@@ -204,9 +210,9 @@ try{ const v=JSON.parse(localStorage.getItem("prevPick")||"null"); if(Array.isAr
 function savePick(){ try{ localStorage.setItem("prevPick",JSON.stringify([...PICK])); }catch(e){} }
 function renderPick(){
   const el=document.getElementById("stsel");
-  el.innerHTML=ST.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<label><input type="checkbox" data-id="${s.id}"${PICK.has(s.id)?" checked":""}>${s.name}</label>`).join("");
+  el.innerHTML=ST.slice().sort(byName).map(s=>`<label><input type="checkbox" data-id="${s.id}"${PICK.has(s.id)?" checked":""}>${nm(s)}</label>`).join("");
   el.querySelectorAll("input").forEach(i=>i.onchange=()=>{ i.checked?PICK.add(i.dataset.id):PICK.delete(i.dataset.id); savePick(); renderPick(); render(); });
-  document.getElementById("stinfo").textContent=`${PICK.size} de ${ST.length}`;
+  document.getElementById("stinfo").textContent=L(`${PICK.size} de ${ST.length}`,`${PICK.size}/${ST.length}`);
 }
 
 function todayYMD(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
@@ -227,42 +233,42 @@ function render(){
   const any=ST.find(s=>DAY[s.id]);
   if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
   const times=DAY[any.id].time;
-  rows.sort((a,b)=>a.name.localeCompare(b.name));
+  rows.sort(byName);
   const td=todayYMD();
   // destaque: mais neve em cada dia
   const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
   const head=`<thead><tr><th class="rh">Estação</th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
       const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
-      const t=ds===td?"hoje":hol?"feriado":ano?"festas":"";
-      return `<th class="${cls}" data-i="${i}">${WD[wd]}<span class="n">${+ds.slice(8)}/${+ds.slice(5,7)}</span><span class="t">${t}</span></th>`;}).join("")}</tr></thead>`;
+      const t=ds===td?L("hoje","今日"):hol?L("feriado","祝日"):ano?L("festas","年末年始"):"";
+      return `<th class="${cls}" data-i="${i}">${JM?WDJ[wd]:WD[wd]}<span class="n">${JM?`${+ds.slice(5,7)}/${+ds.slice(8)}`:`${+ds.slice(8)}/${+ds.slice(5,7)}`}</span><span class="t">${t}</span></th>`;}).join("")}</tr></thead>`;
   const body=rows.map(s=>{ const d=DAY[s.id], tot=snowTot(d);
     const cells=d.time.map((ds,i)=>{ const mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
       if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
       const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
-      const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; 0,5<small>cm</small></div>`:`<div class="pz">–</div>`;
+      const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
-      return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${s.name}</span></th>${cells}</tr>`;}).join("");
+      return `<td${i===10?' class="far1"':""}><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
-  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">Escolha pelo menos uma estação no painel.</div>`;
+  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
   renderBest(times, rows);
 }
 function renderBest(times, rows){
   const all=rows;
   if(!all.length){ document.getElementById("best").innerHTML=""; return; }
-  const dl=ds=>{const dt=new Date(ds+"T12:00:00+09:00"); return `${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;};
   const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
   const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
   let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+(DAY[s.id].snowfall_sum[i]||0),0); if(v>bv){bv=v;bd=i;} });
   let big=null; all.forEach(s=>DAY[s.id].snowfall_sum.forEach((v,i)=>{ if(v!=null&&(!big||v>big.v)) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
   document.getElementById("best").innerHTML=
-    `<div><small><span class="hic">${IC.neve}</span> Mais neve nos 16 dias</small><b>${mt>=0.5?most.name:"Sem neve prevista"}</b><span>${mt>=0.5?`${fmt(mt)} cm no total`:"nenhuma estação passa de 0,5 cm"}</span></div>`+
-    `<div><small>📅 Dia com mais neve na região</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?`maior nevada: ${big.s.name}, ${fmt(big.v)} cm em ${dl(times[big.i])}`:"sem neve prevista"}</span></div>`+
-    `<div><small>🥶 Mais fria (média das mínimas)</small><b>${cold.name}</b><span>${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média</span></div>`;
+    `<div><small><span class="hic">${IC.neve}</span> ${L("Mais neve nos 16 dias","16日間で最も雪が多い")}</small><b>${mt>=0.5?nm(most):L("Sem neve prevista","雪の予報なし")}</b><span>${mt>=0.5?L(`${fmt(mt)} cm no total`,`合計 ${fmt(mt)} cm`):L("nenhuma estação passa de 0,5 cm","0.5 cm以上のスキー場なし")}</span></div>`+
+    `<div><small>📅 ${L("Dia com mais neve na região","地域で最も雪が多い日")}</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?L(`maior nevada: ${nm(big.s)}, ${fmt(big.v)} cm em ${dl(times[big.i])}`,`最大降雪：${nm(big.s)} ${fmt(big.v)} cm（${dl(times[big.i])}）`):L("sem neve prevista","雪の予報なし")}</span></div>`+
+    `<div><small>🥶 ${L("Mais fria (média das mínimas)","最も寒い（最低気温の平均）")}</small><b>${nm(cold)}</b><span>${L(`${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média`,`最低気温の平均 ${fmt(avg(DAY[cold.id].temperature_2m_min))}°`)}</span></div>`;
 }
+function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
 function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
 document.getElementById("stall").onclick=()=>{ PICK=new Set(ST.map(s=>s.id)); savePick(); renderPick(); render(); };
 document.getElementById("stnone").onclick=()=>{ PICK=new Set(); savePick(); renderPick(); render(); };
@@ -282,9 +288,60 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
   DAY={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; }); } }catch(e){}
   const n=new Date(Date.now()+9*3600e3);
-  document.getElementById("upd").textContent=`atualizado ${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`;
+  {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
   render();
 })();
+</script>
+<script>
+// ===== Idioma: português / japonês =====
+(function(){
+  let LANG="pt"; try{ LANG=localStorage.getItem("snowLang")||"pt"; }catch(e){}
+  const JA={"Previsão # dias · Snowboard em Izumo": "#日間予報 · 出雲からスノーボード", "🌤️ Previsão de # dias": "🌤️ #日間予報", "Comparativo do tempo nas # estações perto de Izumo": "出雲近郊#スキー場の天気を比較", "← Snowboard em Izumo": "← 出雲からスノーボード", "🎛️ Painel de seleção": "🎛️ 条件パネル", "🏔️ Estações": "🏔️ スキー場", "Todas": "すべて", "Limpar": "クリア", "Previsão por estação": "スキー場別の予報", "deslize →": "スクロール →", "Estação": "スキー場", "mín": "最低", "máx": "最高", "neve nova · 💧 chuva (mm)": "新雪 · 💧 雨 (mm)", "mais neve do dia": "その日いちばん雪が多い", "do #º ao #º dia: só tendência, menos confiável": "#～#日目：傾向のみ（信頼度低）", "Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de # dias mudam bastante.": "予報：Open-Meteo（ゲレンデの平均標高）。#日以上先の予報は大きく変わることがあります。"};
+  const WDJ={dom:"日",seg:"月",ter:"火",qua:"水",qui:"木",sex:"金","sáb":"土"};
+  const TOKRE=/\d+(?:[.,:]\d+)*|\b(?:dom|seg|ter|qua|qui|sex|sáb)\.?(?=\s+\d|\s+às|$)/gi;
+  const conv=x=>/^\d/.test(x)?x:(WDJ[x.toLowerCase().replace(".","")]||x);
+  function tr(t,pre){
+    let core=t.replace(/\s+/g," ").trim(); if(!core) return null;
+    // datas: DD/MM -> M/D e DD/MM/AAAA -> AAAA/M/D (formato japonês)
+    core=core.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,(_,d,m,y)=>y+"/"+(+m)+"/"+(+d)).replace(/(?<![\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g,(_,d,m)=>(+m)+"/"+(+d));
+    const toks=[]; const key=(pre||"")+core.replace(TOKRE,m=>{toks.push(m); return /^\d/.test(m)?"#":"%";});
+    let v=JA[key]; if(v==null) return null; if(pre) v=v.slice(pre.length);
+    if(/\{\d+\}/.test(v)) v=v.replace(/\{(\d+)\}/g,(_,i)=>conv(toks[+i]||""));
+    else { let i=0; v=v.replace(/[#%]/g,()=>conv(toks[i++]||"")); }
+    const lead=t.match(/^\s*/)[0], trail=t.match(/\s*$/)[0];
+    return lead+v+trail;
+  }
+  const done=new WeakMap();
+  function trNode(n){
+    if(n.nodeType===3){
+      const p=n.parentElement; if(!p || /^(script|style)$/i.test(p.tagName)) return;
+      if(done.get(n)===n.nodeValue) return;
+      const v=tr(n.nodeValue); if(v!=null && v!==n.nodeValue){ n.nodeValue=v; } done.set(n,n.nodeValue);
+    } else if(n.nodeType===1){
+      if(/^(script|style)$/i.test(n.tagName)) return;
+      ["title","aria-label","placeholder"].forEach(a=>{ const v=n.getAttribute&&n.getAttribute(a); if(v){ const t=tr(v,"@"); if(t!=null) n.setAttribute(a,t);} });
+      n.childNodes.forEach(trNode);
+    }
+  }
+  function btn(){
+    const h=document.querySelector("header"); if(!h) return;
+    const b=document.createElement("button"); b.type="button"; b.id="langbtn"; b.className="langbtn";
+    b.textContent = LANG==="ja" ? "🇧🇷 Português" : "🇯🇵 日本語";
+    b.onclick=()=>{ try{ localStorage.setItem("snowLang", LANG==="ja"?"pt":"ja"); }catch(e){} location.reload(); };
+    h.insertBefore(b,h.firstChild);
+  }
+  btn();
+  if(LANG!=="ja") return;
+  document.documentElement.lang="ja";
+  const t0=tr(document.title); if(t0) document.title=t0;
+  trNode(document.body);
+  new MutationObserver(ms=>ms.forEach(m=>{
+    if(m.type==="characterData") trNode(m.target);
+    else if(m.type==="attributes") { const a=m.attributeName, v=m.target.getAttribute(a); if(v){const t=tr(v,"@"); if(t!=null&&t!==v) m.target.setAttribute(a,t);} }
+    else m.addedNodes.forEach(trNode);
+  })).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["title","aria-label"]});
+})();
+
 </script>
 </body>
 </html>
