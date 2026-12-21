@@ -167,6 +167,7 @@
   .tips li a{font-size:.7rem;color:var(--accent)}
   .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
   .altw{display:flex;align-items:center;gap:8px;margin:2px 0 8px} .altl{font-size:.78rem;font-weight:700;white-space:nowrap} .altw .seg{flex:1;max-width:300px}
+  .smnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:0 0 8px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -182,11 +183,13 @@
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
     <div class="altw"><span class="altl">⛰️ 予報の標高</span><div class="seg" id="altseg"><button data-alt="base">山麓</button><button data-alt="mid">中腹</button><button data-alt="top">山頂</button></div></div>
+    <div class="altw"><span class="altl">❄️ 雪の表示</span><div class="seg" id="smseg"><button data-sm="night">🌅 朝の新雪</button><button data-sm="day">☀️ 日中の降雪</button></div></div>
+    <div class="smnote" id="smnote"></div>
     <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
-      <span><b style="color:#0b4f8a">cm</b> 新雪 · 💧 雨 (mm)</span>
+      <span><b style="color:#0b4f8a">cm</b> <span id="smleg">朝の新雪</span> · 💧 雨 (mm)</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>その日いちばん雪が多い</span>
       <span><b class="tot-l">40 cm</b> スキー場発表の積雪</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
@@ -287,7 +290,27 @@ function depth(id){
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
   if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
   return null; }
-function snowTot(d){ return d.snowfall_sum.reduce((a,b)=>a+(b||0),0); }
+// ===== Neve da noite (fechamento 17h → abertura 8h) e neve durante o dia (8h → 17h) =====
+const OPEN_H=8, CLOSE_H=17;
+let SM="night"; try{ SM=localStorage.getItem("yoho_snowmode")||"night"; }catch(e){}
+function splitSnow(j){
+  const d={}; Object.keys(j.daily).forEach(k=>d[k]=j.daily[k].slice(1));
+  const ht=(j.hourly&&j.hourly.time)||[], hs=(j.hourly&&j.hourly.snowfall)||[], ix={};
+  ht.forEach((t,k)=>ix[t]=k);
+  const g=t=>{ const k=ix[t]; return k==null?null:hs[k]; };
+  const sum=a=>{ let v=0,n=0; a.forEach(x=>{ if(x!=null){v+=x;n++;} }); return n?v:null; };
+  const prev=ds=>{ const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
+  const H=h=>String(h).padStart(2,"0")+":00";
+  d.sn_night=d.time.map(ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=OPEN_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  return d;
+}
+function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
+function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
+  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":"🌅 <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
+document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); });
+smUI();
+function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
 function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
 
 function render(){
@@ -302,7 +325,7 @@ function render(){
   if(VIEW!=null){ renderHour(times, rows); return; }
   const td=todayYMD();
   // destaque: mais neve em cada dia
-  const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
+  const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&snv(d,i)>=v){v=snv(d,i);best=s.id;}}); return best; });
   const head=`<thead><tr><th class="rh">スキー場<span class="tl">積雪の多い順 ↓</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
       const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
@@ -311,8 +334,8 @@ function render(){
   const body=rows.map(s=>{ const d=DAY[s.id], tot=snowTot(d);
     const cells=d.time.map((ds,i)=>{ const mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
       if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
-      const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
-      const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
+      const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
     return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
@@ -373,12 +396,12 @@ function renderBest(times, rows){
   if(!all.length){ document.getElementById("best").innerHTML=""; return; }
   const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
   const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
-  let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+(DAY[s.id].snowfall_sum[i]||0),0); if(v>bv){bv=v;bd=i;} });
-  let big=null; all.forEach(s=>DAY[s.id].snowfall_sum.forEach((v,i)=>{ if(v!=null&&(!big||v>big.v)) big={s,i,v}; }));
+  let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+snv(DAY[s.id],i),0); if(v>bv){bv=v;bd=i;} });
+  let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
   document.getElementById("best").innerHTML=
-    `<div><small><span class="hic">${IC.neve}</span> ${L("Mais neve nos 16 dias","16日間で最も雪が多い")}</small><b>${mt>=0.5?nm(most):L("Sem neve prevista","雪の予報なし")}</b><span>${mt>=0.5?L(`${fmt(mt)} cm no total`,`合計 ${fmt(mt)} cm`):L("nenhuma estação passa de 0,5 cm","0.5 cm以上のスキー場なし")}</span></div>`+
-    `<div><small>📅 ${L("Dia com mais neve na região","地域で最も雪が多い日")}</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?L(`maior nevada: ${nm(big.s)}, ${fmt(big.v)} cm em ${dl(times[big.i])}`,`最大降雪：${nm(big.s)} ${fmt(big.v)} cm（${dl(times[big.i])}）`):L("sem neve prevista","雪の予報なし")}</span></div>`+
+    `<div><small><span class="hic">${IC.neve}</span> ${(SM==="day"?L("Mais neve nos 16 dias (de dia)","16日間で日中の降雪が最も多い"):L("Mais neve fresca de manhã (16 dias)","16日間で朝の新雪が最も多い"))}</small><b>${mt>=0.5?nm(most):L("Sem neve prevista","雪の予報なし")}</b><span>${mt>=0.5?L(`${fmt(mt)} cm no total`,`合計 ${fmt(mt)} cm`):L("nenhuma estação passa de 0,5 cm","0.5 cm以上のスキー場なし")}</span></div>`+
+    `<div><small>📅 ${(SM==="day"?L("Dia com mais neve na região","日中の降雪が最も多い日"):L("Melhor manhã de neve fresca","朝の新雪が最も多い日"))}</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?L(`maior nevada: ${nm(big.s)}, ${fmt(big.v)} cm em ${dl(times[big.i])}`,`最大降雪：${nm(big.s)} ${fmt(big.v)} cm（${dl(times[big.i])}）`):L("sem neve prevista","雪の予報なし")}</span></div>`+
     `<div><small>🥶 ${L("Mais fria (média das mínimas)","最も寒い（最低気温の平均）")}</small><b>${nm(cold)}</b><span>${L(`${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média`,`最低気温の平均 ${fmt(avg(DAY[cold.id].temperature_2m_min))}°`)}</span></div>`;
 }
 function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
@@ -395,9 +418,9 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 async function loadDaily(){
   const my=ALT;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
   const D={},C={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=splitSnow(j[i]); if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   if(my!==ALT) return; DAY=D; CUR=C;
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
@@ -498,8 +521,8 @@ function showCard(id){
   // 16 dias
   let dRow="";
   const d=DAY&&DAY[id];
-  if(d){ dRow=`<div class="mrow">`+d.time.map((ds,i)=>{ const sn=d.snowfall_sum[i]||0, pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
-      return miniCell(kd,sn>=0.5?sn:0,pr>=1?pr:0,`<span class="lo">${Math.round(d.temperature_2m_min[i])}°</span>`,`<span class="hi">${Math.round(d.temperature_2m_max[i])}°</span>`,dl(ds).replace(/^(\d+\/\d+)/,"$1"),i>=10?" far":""); }).join("")+`</div>`; }
+  if(d){ dRow=`<div class="mrow">`+d.time.map((ds,i)=>{ const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      return miniCell(kd,sv>=0.5?sv:0,pr>=1?pr:0,`<span class="lo">${Math.round(d.temperature_2m_min[i])}°</span>`,`<span class="hi">${Math.round(d.temperature_2m_max[i])}°</span>`,dl(ds).replace(/^(\d+\/\d+)/,"$1"),i>=10?" far":""); }).join("")+`</div>`; }
   // histórico medido
   const hist=sp.hist?Object.entries(sp.hist):[];
   const hmax=Math.max(1,...hist.map(x=>x[1]));
