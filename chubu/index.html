@@ -588,7 +588,7 @@ function placeCard(x,kind,ri,rid){
   if(kind==="R") price=(x[3]?`<div class="pp">${esc(x[3].replace("￥","¥").replace(/^¥1～/,"〜¥"))}</div>`:`<div class="pp mut">料金情報なし</div>`)+hoursTxt2(x);
   else if(kind==="O") price=hoursTxt2(x);
   else price=v?`<div class="pp">${yenJ(v)}<small>/1泊</small></div><div class="p2">2名で ${yenJ(v)}（1人 ${yenJ(Math.round(v/2))}）</div>`:`<div class="pp mut">料金は要確認</div>`;
-  return `<div class="pc"><a class="pn" href="${gmap(x)}" target="_blank" rel="noopener">${esc(x[0])} <span class="pmap">📍</span></a><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${x[7]?`<div class="pdesc">${esc(x[7])}</div>`:""}${price}${distTxt(x,ri,rid)}<div class="plk">${x[9]?`<a class="ptel" href="tel:${x[9].replace(/-/g,"")}">📞 ${esc(x[9])}</a>`:""}${x[10]?`<a class="pweb" href="${esc(x[10])}" target="_blank" rel="noopener">🌐 HP</a>`:""}${x[11]?`<a class="pweb pig" href="${esc(x[11])}" target="_blank" rel="noopener">📷 Instagram</a>`:""}${x[12]?`<a class="pweb" href="${esc(x[12])}" target="_blank" rel="noopener">${/facebook/.test(x[12])?"Facebook":"X"}</a>`:""}</div></div>`;
+  return `<div class="pc"><a class="pn" href="${gmap(x)}" target="_blank" rel="noopener">${esc(x[0])} <span class="pmap">📍</span></a><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${x[7]?`<div class="pdesc">${esc(x[7])}</div>`:""}${price}${distTxt(x,ri,rid)}<div class="plk">${x[9]?`<a class="ptel" href="tel:${x[9].replace(/-/g,"")}">📞 ${esc(x[9])}</a>`:""}${x[10]?`<a class="pweb" href="${esc(x[10])}" target="_blank" rel="noopener">🌐 公式サイト</a>`:""}${x[11]?`<a class="pweb pig" href="${esc(x[11])}" target="_blank" rel="noopener">📷 Instagram</a>`:""}${x[12]&&!/facebook/.test(x[12])?`<a class="pweb" href="${esc(x[12])}" target="_blank" rel="noopener">X</a>`:""}</div></div>`;
 }
 function showArea(a){
   const d=AREA_INFO[a]; if(!d) return; CARD="area:"+a;
@@ -602,7 +602,7 @@ function showArea(a){
     ${sec("🏨 評価の高い宿","H")}
     ${sec("💴 エコノミー：安くて評価の良い宿","C","eco")}
     ${sec("♨️ 評価の高い日帰り温泉","O","ons")}
-    <div class="src">冬（12月）も営業しているところだけを掲載しています。営業時間はGoogleマップの情報で、年末年始などは変わることがあります（Googleマップの営業時間・12/22の空室料金などで確認）。★はGoogleマップの評価（カッコ内は口コミ数）、2026/12/21 調べ。紹介文は口コミをもとにまとめたものです。宿の料金はGoogleマップに表示された 12/22〜23・1泊・大人2名1室の料金で、日付や予約サイトで変わります。距離と時間はスキー場から車で行く道のりの目安（OSRM・© OpenStreetMap contributors）で、雪道や渋滞は含みません。冬は時間に余裕を。温泉の営業時間・料金・冬季休業は事前に確認してください。名前（📍）をタップするとGoogleマップ、電話番号をタップすると電話をかけられます。電話番号・HP・InstagramはGoogleマップに載っているものです。</div>
+    <div class="src">冬（12月）も営業しているところだけを掲載しています。営業時間はGoogleマップの情報で、年末年始などは変わることがあります（Googleマップの営業時間・12/22の空室料金などで確認）。★はGoogleマップの評価（カッコ内は口コミ数）、2026/12/21 調べ。紹介文は口コミをもとにまとめたものです。宿の料金はGoogleマップに表示された 12/22〜23・1泊・大人2名1室の料金で、日付や予約サイトで変わります。距離と時間はスキー場から車で行く道のりの目安（OSRM・© OpenStreetMap contributors）で、雪道や渋滞は含みません。冬は時間に余裕を。温泉の営業時間・料金・冬季休業は事前に確認してください。名前（📍）をタップするとGoogleマップ、電話番号をタップすると電話をかけられます。電話番号・公式サイト・InstagramはGoogleマップに載っているものです。</div>
   </div>`;
   el.hidden=false; document.body.classList.add("noscroll");
   el.querySelector(".cdx").onclick=closeCard;
