@@ -29,6 +29,11 @@
   .ptitle #upd{font-weight:500;font-size:.75rem;color:var(--muted);margin-left:auto}
   .pgrid{display:grid;grid-template-columns:2fr 1fr;gap:10px 12px}
   @media (max-width:760px){ .pgrid{grid-template-columns:1fr} }
+  .pgrid .c-st{grid-column:1/-1}
+  .c-st .pl{display:flex;align-items:center;gap:6px}
+  .stinfo{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+  .mini{font:inherit;font-size:.72rem;font-weight:500;text-transform:none;letter-spacing:0;padding:2px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  #stall{margin-left:auto}
   .ctl{display:flex;flex-direction:column;gap:5px}
   .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
   .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px}
@@ -102,6 +107,9 @@
           <button data-v="day">Neve no dia</button>
         </div>
       </div>
+      <div class="ctl c-st"><span class="pl">🏔️ Estações <span id="stinfo" class="stinfo"></span><button type="button" id="stall" class="mini">Todas</button><button type="button" id="stnone" class="mini">Limpar</button></span>
+        <div class="filters" id="stsel"></div>
+      </div>
       <div class="ctl"><span class="pl">🔍 Filtro</span>
         <div class="filters"><label><input type="checkbox" id="fopen">🟢 Só abertas</label></div>
       </div>
@@ -125,6 +133,7 @@
   <ul class="notes">
     <li><b>Previsão</b>: Open-Meteo (melhor modelo disponível para cada lugar), na altitude média das pistas de cada estação. Os valores são do dia inteiro (0h às 24h, horário do Japão) e a página atualiza sozinha cada vez que é aberta.</li>
     <li><b>Neve nova</b>: soma da neve prevista no dia, em cm. Com 0,5 cm ou mais o dia fica azul; quanto mais neve, mais forte o azul. Se não houver neve, mostramos a chuva (1 mm ou mais).</li>
+    <li><b>Estações</b>: toque no nome para mostrar ou esconder cada estação; a escolha fica salva neste aparelho. Os destaques do topo consideram só as estações mostradas.</li>
     <li><b>Ordenar</b>: "Mais perto" usa o tempo de carro a partir da estação JR Izumo-shi; "Mais neve (10 dias)" soma a neve dos 10 dias; "Neve no dia" usa o dia tocado na tabela (o mais nevado do dia ganha contorno azul).</li>
     <li><b>Aberta / fechada</b>: situação da temporada atualizada pelo robô a cada 3 horas (Weathernews e sites oficiais). Detalhes de preço, pistas e horários na <a href="https://massakio-png.github.io/snow_izumo/">página principal</a>.</li>
     <li>As datas de abertura podem mudar com a falta de neve; confira na página principal. Previsões de mais de 5 dias mudam bastante: confira de novo na véspera.</li>
@@ -149,6 +158,15 @@ const wmoIcon=c=>c==null?"—":c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=4
 const fmt=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",",");
 const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
 let DAY=null, SNOW=null, state={sort:"near", sel:0, open:false};
+let PICK=new Set(ST.map(s=>s.id));
+try{ const v=JSON.parse(localStorage.getItem("prevPick")||"null"); if(Array.isArray(v)) PICK=new Set(v.filter(id=>ST.some(s=>s.id===id))); }catch(e){}
+function savePick(){ try{ localStorage.setItem("prevPick",JSON.stringify([...PICK])); }catch(e){} }
+function renderPick(){
+  const el=document.getElementById("stsel");
+  el.innerHTML=ST.slice().sort((a,b)=>a.min-b.min).map(s=>`<label><input type="checkbox" data-id="${s.id}"${PICK.has(s.id)?" checked":""}>${s.name}</label>`).join("");
+  el.querySelectorAll("input").forEach(i=>i.onchange=()=>{ i.checked?PICK.add(i.dataset.id):PICK.delete(i.dataset.id); savePick(); renderPick(); render(); });
+  document.getElementById("stinfo").textContent=`${PICK.size} de ${ST.length}`;
+}
 
 function todayYMD(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
 function isOpen(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id]; const se=s&&s.season; if(!se) return null;
@@ -164,9 +182,10 @@ function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
 function render(){
   const wrap=document.getElementById("wrap");
   if(!DAY){ return; }
-  let rows=ST.filter(s=>DAY[s.id]);
-  if(!rows.length){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; return; }
-  const times=DAY[rows[0].id].time;
+  let rows=ST.filter(s=>DAY[s.id]&&PICK.has(s.id));
+  const any=ST.find(s=>DAY[s.id]);
+  if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
+  const times=DAY[any.id].time;
   if(state.sel>=times.length) state.sel=0;
   if(state.open) rows=rows.filter(s=>isOpen(s.id));
   const sd=i=>s=>(DAY[s.id].snowfall_sum[i]||0);
@@ -175,7 +194,7 @@ function render(){
   else rows.sort((a,b)=>a.min-b.min);
   const td=todayYMD();
   // destaque: mais neve em cada dia
-  const topDay=times.map((_,i)=>{ let best=null,v=0.5; ST.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
+  const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&(d.snowfall_sum[i]||0)>=v){v=d.snowfall_sum[i];best=s.id;}}); return best; });
   const head=`<thead><tr><th class="rh">Estação<br><span style="font-weight:500;font-size:.62rem">❄ = neve em 10 dias</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
       const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
       const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",(state.sort==="day"&&i===state.sel)?"sel":""].join(" ");
@@ -190,13 +209,14 @@ function render(){
       return `<td><div class="${cl}" title="${s.name} · ${ds.slice(8)}/${ds.slice(5,7)}"><div class="ic">${wmoIcon(d.weather_code[i])}</div><div><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${pz}</div></td>`;}).join("");
     return `<tr><th class="rh" scope="row"><span class="nm">${s.name}${openLbl(s.id)}</span><span class="mt">🚗 ${hm(s.min)} de Izumo</span><span class="tot${tot>=0.5?" on":""}">❄ ${fmt(tot)} cm</span></th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
-  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">Nenhuma estação aberta no momento.</div>`;
+  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${PICK.size?"Nenhuma das estações escolhidas está aberta no momento.":"Escolha pelo menos uma estação no painel."}</div>`;
   wrap.scrollLeft=sl;
   wrap.querySelectorAll("thead th[data-i]").forEach(th=>th.onclick=()=>{ state.sel=+th.dataset.i; state.sort="day"; syncSeg(); render(); });
-  renderBest(times);
+  renderBest(times, rows);
 }
-function renderBest(times){
-  const all=ST.filter(s=>DAY[s.id]);
+function renderBest(times, rows){
+  const all=rows;
+  if(!all.length){ document.getElementById("best").innerHTML=""; return; }
   const dl=ds=>{const dt=new Date(ds+"T12:00:00+09:00"); return `${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;};
   const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
   const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
@@ -211,6 +231,9 @@ function renderBest(times){
 function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
 function syncSeg(){ document.querySelectorAll("#sort button").forEach(b=>b.classList.toggle("on",b.dataset.v===state.sort)); }
 document.querySelectorAll("#sort button").forEach(b=>b.onclick=()=>{ state.sort=b.dataset.v; syncSeg(); render(); });
+document.getElementById("stall").onclick=()=>{ PICK=new Set(ST.map(s=>s.id)); savePick(); renderPick(); render(); };
+document.getElementById("stnone").onclick=()=>{ PICK=new Set(); savePick(); renderPick(); render(); };
+renderPick();
 document.getElementById("fopen").onchange=e=>{ state.open=e.target.checked; render(); };
 
 (async()=>{
