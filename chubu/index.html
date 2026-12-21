@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>北信州・白馬・妙高・奥美濃 16日間予報</title>
+<title>遠征 16日間予報</title>
 <style>
   :root{
     --bg:#b9d4f2; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
@@ -124,7 +124,7 @@
 </head>
 <body>
 <header>
-  <h1>🌤️ 16日間予報</h1>
+  <h1>🌤️ 遠征 16日間予報</h1>
   <p class="sub">北信州・白馬・妙高・奥美濃18スキー場の天気を比較</p>
 </header>
 <main>
@@ -238,7 +238,7 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(isOpen(id)) return `<span class="badge op">aberta</span>`;
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
-function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; return !!(sp&&sp.season&&sp.season.st==="オープン前"); }
+function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
 function depth(id){
   const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
@@ -273,7 +273,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">オープン前</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
