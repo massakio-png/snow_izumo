@@ -166,6 +166,7 @@
   .tips ul{margin:0;padding-left:1.1em;font-size:.76rem} .tips li{margin:3px 0}
   .tips li a{font-size:.7rem;color:var(--accent)}
   .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
+  .altw{display:flex;align-items:center;gap:8px;margin:2px 0 8px} .altl{font-size:.78rem;font-weight:700;white-space:nowrap} .altw .seg{flex:1;max-width:300px}
 </style>
 </head>
 <body>
@@ -180,6 +181,7 @@
 
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
+    <div class="altw"><span class="altl">⛰️ 予報の標高</span><div class="seg" id="altseg"><button data-alt="base">山麓</button><button data-alt="mid">中腹</button><button data-alt="top">山頂</button></div></div>
     <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
@@ -190,7 +192,7 @@
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
-    <div class="src">予報：Open-Meteo（ゲレンデの平均標高）。5日以上先の予報は大きく変わることがあります。</div>
+    <div class="src">予報：Open-Meteo（<span id="altsrc"></span>）。5日以上先の予報は大きく変わることがあります。</div>
   </div>
 
 </main>
@@ -321,17 +323,22 @@ function render(){
   renderBest(times, rows);
 }
 // ===== Hora a hora do dia escolhido =====
-let VIEW=null; const HRC={};
+let VIEW=null; let HRC={};
+let ALT="mid"; try{ ALT=localStorage.getItem("yoho_alt")||"mid"; }catch(e){}
+function elv(s){ return ALT==="base"?s.base:ALT==="top"?s.top:Math.round((s.base+s.top)/2); }
+function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; }
+document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("yoho_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
+altUI();
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
 let DAYSL=0;
 async function loadHour(ds){
   if(HRC[ds]) return;
-  HRC[ds]="loading";
+  HRC[ds]="loading"; const my=ALT, H=HRC;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
   const o={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly) o[s.id]=j[i].hourly; }); } }catch(e){}
-  HRC[ds]=o; render();
+  if(my!==ALT) return; H[ds]=o; render();
 }
 function renderHour(times, rows){
   const wrap=document.getElementById("wrap"), ds=times[VIEW], td=todayYMD();
@@ -385,15 +392,18 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
   }
   render();
 })();
-(async()=>{
+async function loadDaily(){
+  const my=ALT;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
-  DAY={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) CUR[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const D={},C={};
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  if(my!==ALT) return; DAY=D; CUR=C;
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
   render();
-})();
+}
+loadDaily();
 
 // ===== Dicas de passes mais baratos (conferidas em 21/12/2026, temporada 2026-27) =====
 const TIPS=(()=>{
