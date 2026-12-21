@@ -413,11 +413,12 @@ function pass1(pr){
   const we=wd===0||wd===6||!!FER_JP[ymd]||md>="12-29"||md<="01-03";
   const c=[];
   for(let i=0;i<(pr||[]).length-1;i++){
-    if(/^◆/.test(pr[i])&&/1日|１日|一日|9時間/.test(pr[i])&&!/共通|2日|２日|3日|障|シーズン/.test(pr[i])){ const m=pr[i+1].match(/大人\s*([\d,]+)円/); if(m) c.push({t:pr[i].replace(/^◆/,""),v:+m[1].replace(/,/g,"")}); }
+    if(/^◆/.test(pr[i])&&/1日|１日|一日|9時間/.test(pr[i])&&!/2日|２日|3日|障|シーズン|ファースト|早朝/.test(pr[i])){ const m=pr[i+1].match(/大人\s*([\d,]+)円/); if(m) c.push({t:pr[i].replace(/^◆/,""),v:+m[1].replace(/,/g,""),cm:/共通/.test(pr[i])}); }
   }
   if(!c.length) return null;
-  const wk=c.find(x=>we?/土日|休日|祝/.test(x.t):/平日/.test(x.t));
-  return wk||c[0];
+  const own=c.filter(x=>!x.cm), pool=own.length?own:c;
+  const wk=pool.find(x=>we?/土日|休日|祝/.test(x.t):/平日/.test(x.t));
+  return wk||pool[0];
 }
 function parkTxt(p){
   if(!p||!p.length) return null;
