@@ -33,6 +33,9 @@ def lines(doc):
         if x: out.append(x)
     return out
 
+# Sites oficiais corrigidos (a Weathernews mostra um endereço antigo)
+HP_FIX = {"wakasa": "https://hyounosen-ski.jp/"}
+
 def parse(wid):
     doc = get(f"https://weathernews.jp/ski/spot/{wid}/")
     m = re.search(r'<a[^>]+href="([^"]+)"[^>]*>\s*ホームページ\s*</a>', doc)
@@ -79,6 +82,7 @@ def main(force=False):
     for key, wid in WN.items():
         try:
             spots[key] = parse(wid)
+            if key in HP_FIX: spots[key]["hp"] = HP_FIX[key]
         except Exception as e:
             print("info falhou:", key, e)
             if key in prev: spots[key] = prev[key]
