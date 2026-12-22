@@ -219,6 +219,14 @@
   .t8p svg{display:block;max-width:100%} .t8y{font-size:9px;text-anchor:end;fill:#555} .t8x{font-size:9px;text-anchor:middle;fill:#333}
   .t8v{font-size:9px;text-anchor:middle;fill:#222;font-weight:700} .t8d{font-size:8px;text-anchor:middle} .t8d.c{fill:#1864ab} .t8d.w{fill:#c92a2a}
   .t8l{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.7rem;margin:6px 0} .t8l i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px} .t8l i.ln{border-top:2px dashed #2b8a3e;height:0;width:16px;border-radius:0}
+  #snowg .sgsub{font-size:.78rem;color:#6b7380;margin:2px 0 6px}
+  .sgp{margin:10px 0 14px;padding-top:8px;border-top:1px solid var(--line)} .sgp:first-child{border-top:0;padding-top:0} .sgn{font-weight:800;font-size:.95rem}
+  .sgsum{font-size:.82rem;line-height:1.6;margin:3px 0 5px;padding:0;list-style:none} .sgsum li{padding-left:1.1em;text-indent:-1.1em} .sgsum li::before{content:"▶ ";color:#c2255c;font-size:.62rem}
+  .sgbest{font-size:.82rem;background:#e7f5ff;color:#0b3d66;border-radius:8px;padding:6px 9px;margin:4px 0}
+  .sgns{display:inline-block;font-size:.74rem;font-weight:700;color:#1864ab;background:#fff;border:1px solid #a5d8ff;border-radius:999px;padding:0 6px;margin-left:3px}
+  .sgg summary,.sgl summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#1864ab;padding:4px 0} .sgg svg{display:block;max-width:100%} .sghit{cursor:pointer}
+  .sgdet{font-size:.8rem;min-height:2.4em;margin:2px 0;padding:6px 9px;border-radius:8px;background:#f1f3f5;color:#222}
+  .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
 </style>
 </head>
 <body>
@@ -230,6 +238,17 @@
 </header>
 <main>
   <div class="best" id="best"></div>
+
+  <div class="card" id="snowg">
+    <div class="ct"><b>❄️ いつ行く？ 雪が降りそうな日</b></div>
+    <div class="sgsub">「寒さ」と「降るかどうか」の予報から、雪になりそうな日をまとめました。どのスキー場かは下の表で。</div>
+    <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
+    <details class="sgl"><summary>ℹ️ 見かた</summary>
+      <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。スキー場ごとの量は下の表で確認できます。</div>
+      <div><b>グラフ</b>：いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
+      <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
+  </div>
 
   <div class="card">
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
@@ -248,7 +267,6 @@
     </div>
     <div class="legic" id="legic"></div>
     <div class="src">予報：Open-Meteo（<span id="altsrc"></span>）。5日以上先の予報は大きく変わることがあります。</div>
-    <details class="t850" id="t850"><summary>🌡️ スキー場上空（850hPa・約1500m）の気温予想 <small>15日間・アンサンブル（タップで表示）</small></summary><div class="t8b"></div></details>
   </div>
 
 </main>
@@ -777,59 +795,90 @@ document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.c
   window.addEventListener("resize",()=>requestAnimationFrame(build));
   build();
 })();
-const T850_PTS=[["白馬（八方）",36.7022,137.8333],["野沢温泉",36.9208,138.4526],["妙高（赤倉）",36.8909,138.1764],["奥美濃（高鷲）",35.9983,136.8776]];
-// ===== Temperatura em 850 hPa sobre as estações (ensemble ECMWF) =====
+const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高（赤倉）","akakura"],["奥美濃（高鷲）","takasu"]];
+// ===== ❄️ いつ行く？ 雪が降りそうな日（寒さ850hPa＋降る確率・ECMWFアンサンブル） =====
 (function(){
-  const box=document.getElementById("t850"); if(!box) return;
-  const PTS=T850_PTS; let done=false;
-  const td=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const root=document.getElementById("sgc"); if(!root) return;
+  const PTS=SG_PTS.map(([n,id])=>{ const s=ST.find(x=>x.id===id); return {n,lat:LL[id][0],lon:LL[id][1],el:s?Math.round((s.base+s.top)/2):1000}; });
+  const WD="日月火水木金土";
   const day=(t,v)=>{const d={}; t.forEach((x,i)=>{ if(v[i]==null) return; const k=x.slice(0,10); (d[k]=d[k]||[]).push(v[i]);}); return d;};
-  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length, sum=a=>a.reduce((x,y)=>x+y,0);
   const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y), i=(s.length-1)*p, l=Math.floor(i); return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l);};
+  const kind=o=>o.pp<0.3?["☁️","ほとんど降らない"]:o.m>-3?["☔","雨や重い雪"]:o.m>-6?["🌨","山は雪"]:o.m>-12?["❄️","ふもとまで雪"]:["❄️❄️","大雪・パウダー"];
+  const cat=o=>o.m>-3?0:o.m>-6?1:2;
+  const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d+"T12:00:00+09:00").getDay()]})`;
+  let F=null, CL=null;
   async function load(){
-    const body=box.querySelector(".t8b"); body.innerHTML=`<div class="msg sm">読み込み中…（アンサンブル予報と過去5年の平年値）</div>`;
-    const lat=PTS.map(p=>p[1]).join(","), lon=PTS.map(p=>p[2]).join(",");
-    try{
-      let E=await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_850hPa&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(E)) E=[E];
-      const F=E.map(e=>{ const h=e.hourly, ks=Object.keys(h).filter(k=>k.startsWith("temperature_850hPa")), per=ks.map(k=>day(h.time,h[k]));
-        const ds=Object.keys(per[0]).filter(d=>per[0][d].length>=20);
-        return ds.map(d=>{ const a=per.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null); return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),mn:Math.min(...a),mx:Math.max(...a)}; }); });
-      const d0=F[0][0].d, d1=F[0].at(-1).d, CK="t850c_"+PTS.map(p=>p[0]).join("")+d0;
-      let CL=null; try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
-      if(!CL){ const acc=PTS.map(()=>({}));
-        const add=(dt,n)=>{ const x=new Date(dt+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
-        await Promise.all([2021,2022,2023,2024,2025].map(async y=>{
-          const s=String(y)+add(d0,-5).slice(4), e=(d1.slice(5)<d0.slice(5)?String(y+1):String(y))+add(d1,5).slice(4);
-          let r=await fetch(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${s}&end_date=${e}&hourly=temperature_850hPa&timezone=Asia%2FTokyo`).then(r=>r.json()).catch(()=>null);
-          if(!r) return; if(!Array.isArray(r)) r=[r];
-          r.forEach((x,c)=>{ if(!x.hourly) return; const dd=day(x.hourly.time,x.hourly.temperature_850hPa); for(const k in dd) (acc[c][k.slice(5)]=acc[c][k.slice(5)]||[]).push(mean(dd[k])); });
-        }));
-        CL=acc.map(o=>{ const ks=Object.keys(o).sort((a,b)=>((a<"07"?"1":"0")+a)<((b<"07"?"1":"0")+b)?-1:1), v=ks.map(k=>mean(o[k])), r={};
-          ks.forEach((k,i)=>{ const w=v.slice(Math.max(0,i-3),i+4); r[k]=mean(w); }); return r; });
-        try{ localStorage.setItem(CK,JSON.stringify(CL)); }catch(e){}
-      }
-      draw(F,CL);
-    }catch(e){ body.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; done=false; }
+    const lat=PTS.map(p=>p.lat).join(","), lon=PTS.map(p=>p.lon).join(",");
+    let E=await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_850hPa,precipitation&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(E)) E=[E];
+    F=E.map(e=>{ const h=e.hourly, tk=Object.keys(h).filter(k=>k.startsWith("temperature_850hPa")), pk=Object.keys(h).filter(k=>k.startsWith("precipitation"));
+      const T=tk.map(k=>day(h.time,h[k])), P=pk.map(k=>day(h.time,h[k])), ds=Object.keys(T[0]).filter(d=>T[0][d].length>=20);
+      return ds.map(d=>{ const a=T.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null), pr=P.map(p=>p[d]&&p[d].length?sum(p[d]):null).filter(x=>x!=null);
+        return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),pp:pr.length?pr.filter(x=>x>=1).length/pr.length:0,ns:null}; }); });
+    try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
+      D.forEach((e,c)=>{ const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
+        const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
+        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=18;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=8;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
+    }catch(e){}
+    const d0=F[0][0].d, d1=F[0].at(-1).d, CK="sgc_"+SG_PTS.map(p=>p[1]).join("")+d0;
+    try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
+    if(!CL){ const acc=PTS.map(()=>({}));
+      const add=(dt,n)=>{ const x=new Date(dt+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+      await Promise.all([2021,2022,2023,2024,2025].map(async y=>{
+        const s=String(y)+add(d0,-5).slice(4), e=(d1.slice(5)<d0.slice(5)?String(y+1):String(y))+add(d1,5).slice(4);
+        let r=await fetch(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${s}&end_date=${e}&hourly=temperature_850hPa&timezone=Asia%2FTokyo`).then(r=>r.json()).catch(()=>null);
+        if(!r) return; if(!Array.isArray(r)) r=[r];
+        r.forEach((x,c)=>{ if(!x.hourly) return; const dd=day(x.hourly.time,x.hourly.temperature_850hPa); for(const k in dd) (acc[c][k.slice(5)]=acc[c][k.slice(5)]||[]).push(mean(dd[k])); });
+      }));
+      CL=acc.map(o=>{ const ks=Object.keys(o).sort((a,b)=>((a<"07"?"1":"0")+a)<((b<"07"?"1":"0")+b)?-1:1), v=ks.map(k=>mean(o[k])), r={}; ks.forEach((k,i)=>{ r[k]=mean(v.slice(Math.max(0,i-3),i+4)); }); return r; });
+      try{ localStorage.setItem(CK,JSON.stringify(CL)); }catch(e){}
+    }
+    render();
   }
-  function draw(F,CL){
-    const body=box.querySelector(".t8b"), W=Math.max(300,body.clientWidth), H=170, L=26, R=6, T=26, B=20, n=F[0].length, cw=(W-L-R)/n;
-    const y=v=>T+(4-v)/(4+15)*(H-T-B), x=i=>L+cw*(i+.5);
-    const bands=[[4,-3,"#f6d3b8"],[-3,-6,"#e3ecfa"],[-6,-12,"#bcd0f3"],[-12,-15,"#93aee8"]];
-    body.innerHTML=PTS.map((p,c)=>{ const f=F[c], cl=CL[c]||{};
-      const nl=f.map((o,i)=>cl[o.d.slice(5)]!=null?`${x(i)},${y(cl[o.d.slice(5)])}`:"").filter(Boolean).join(" ");
-      return `<div class="t8p"><div class="t8n">${p[0]}</div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${p[0]} 850hPa気温予想">
-        ${bands.map(b=>`<rect x="${L}" y="${y(b[0])}" width="${W-L-R}" height="${y(b[1])-y(b[0])}" fill="${b[2]}"/>`).join("")}
-        ${[3,0,-3,-6,-9,-12].map(v=>`<text x="${L-4}" y="${y(v)+3}" class="t8y">${v}</text>`).join("")}
-        <polyline points="${nl}" fill="none" stroke="#2b8a3e" stroke-width="1.6" stroke-dasharray="5 4"/>
-        ${f.map((o,i)=>`<line x1="${x(i)}" x2="${x(i)}" y1="${y(Math.min(o.mx,4))}" y2="${y(Math.max(o.mn,-15))}" stroke="#444" stroke-width="1"/><line x1="${x(i)}" x2="${x(i)}" y1="${y(Math.min(o.p90,4))}" y2="${y(Math.max(o.p10,-15))}" stroke="#111" stroke-width="${Math.max(3,Math.min(6,cw*.35))}"/>`).join("")}
-        <polyline points="${f.map((o,i)=>`${x(i)},${y(o.m)}`).join(" ")}" fill="none" stroke="#5a1d00" stroke-width="2"/>
-        ${f.map((o,i)=>{ const c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null; return `<circle cx="${x(i)}" cy="${y(o.m)}" r="2.6" fill="#5a1d00"/><text x="${x(i)}" y="${T-14}" class="t8v">${Math.round(o.m)+0}°</text>${dv!=null?`<text x="${x(i)}" y="${T-4}" class="t8d ${dv<0?"c":"w"}">${dv>0?"+":""}${dv+0}</text>`:""}`; }).join("")}
-        ${f.map((o,i)=>`<text x="${x(i)}" y="${H-6}" class="t8x">${+o.d.slice(8)}</text>`).join("")}
-      </svg></div>`; }).join("")+`<div class="t8l"><span><i style="background:#f6d3b8"></i>雨や湿った雪になりやすい（−3℃より上）</span><span><i style="background:#e3ecfa"></i>山は雪（−3〜−6℃）</span><span><i style="background:#bcd0f3"></i>ふもとまで雪（−6〜−12℃）</span><span><i style="background:#93aee8"></i>大雪・軽いパウダー（−12℃以下）</span><span><i class="ln"></i>平年</span></div>
-      <div class="src">上の数字＝51メンバー平均の気温、その下＝平年との差。太線＝80%のメンバーの範囲、細線＝全メンバーの範囲。平年は2021〜2025年の解析値の平均（7日移動平均）なので目安です。色分けは850hPa（上空約1500m）の気温による一般的な目安。データ：Open-Meteo（ECMWF IFS ENS）。</div>`;
+  function summary(f){
+    const seg=[]; f.forEach((o,i)=>{ const c=cat(o), far=i>=10, L=seg.at(-1); if(L&&L.c===c&&L.far===far) L.e=i; else seg.push({c,s:i,e:i,far}); });
+    const nm=["暖かめ（降れば雨や重い雪）","平年並みの寒さ（山は雪）","強い寒気（ふもとまで雪）"], d=i=>+f[i].d.slice(8);
+    return seg.map(g=>{ const os=f.slice(g.s,g.e+1), pp=mean(os.map(o=>o.pp)), sp=mean(os.map(o=>o.p90-o.p10));
+      let t=nm[g.c]; if(pp<0.3) t=["暖かく、あまり降らない","平年並み、あまり降らない","寒いが、あまり降らない"][g.c]; else if(g.c===2&&pp>=0.6) t="強い寒気で雪（降る確率も高い）";
+      const cf=g.far?"・傾向のみ":sp<=2.5?"・予報ほぼ確実":sp>5?"・まだ不確か":"";
+      return `<li><b>${g.s===g.e?d(g.s)+"日":d(g.s)+"〜"+d(g.e)+"日"}</b>：${t}${cf}</li>`; }).join("");
   }
-  box.addEventListener("toggle",()=>{ if(box.open&&!done){ done=true; load(); } });
+  function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null;
+    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日17時〜8時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
+  function svg(c,W){ const f=F[c], cl=CL[c]||{}, N=f.length, H=236, L=86, R=6, T=70, B=34, cw=(W-L-R)/N;
+    const y=t=>T+(4-Math.max(-16,Math.min(4,t)))/20*(H-T-B), x=i=>L+cw*(i+.5), sp=o=>o.p90-o.p10, conf=o=>sp(o)<=2.5?"◎":sp(o)<=5?"○":"△";
+    const best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&sp(o)<=5?i:-1).filter(i=>i>=0), mut="#6b7380";
+    const zones=[[4,-3,"#fde2cf","☔ 雨っぽい"],[-3,-6,"#e6efff","🌨 山は雪"],[-6,-12,"#c3d6fb","❄️ ふもとも雪"],[-12,-16,"#9fbaf3","❄️❄️ 大雪"]];
+    let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="雪の予想グラフ">`;
+    zones.forEach(z=>{ s+=`<rect x="${L}" y="${y(z[0])}" width="${W-L-R}" height="${y(z[1])-y(z[0])}" fill="${z[2]}"/><text x="${L-6}" y="${(y(z[0])+y(z[1]))/2+4}" text-anchor="end" font-size="10.5" fill="#223">${z[3]}</text>`; });
+    best.forEach(i=>{ s+=`<rect x="${L+cw*i+1}" y="${T}" width="${cw-2}" height="${H-T-B}" fill="#ffd43b" opacity=".35"/>`; });
+    s+=`<polygon points="${f.map((o,i)=>x(i)+","+y(o.p90)).join(" ")} ${f.map((o,i)=>x(i)+","+y(o.p10)).reverse().join(" ")}" fill="#1864ab" opacity=".22"/>`;
+    s+=`<polyline points="${f.map((o,i)=>cl[o.d.slice(5)]!=null?x(i)+","+y(cl[o.d.slice(5)]):"").filter(Boolean).join(" ")}" fill="none" stroke="#2b8a3e" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    s+=`<polyline points="${f.map((o,i)=>x(i)+","+y(o.m)).join(" ")}" fill="none" stroke="#c2255c" stroke-width="2.4"/>`;
+    f.forEach((o,i)=>{ const k=kind(o), pc=Math.round(o.pp*100), bw=Math.min(12,cw*.55), bh=Math.max(1.5,o.pp*16);
+      s+=`<circle cx="${x(i)}" cy="${y(o.m)}" r="3" fill="#c2255c"/><text x="${x(i)}" y="${T-48}" text-anchor="middle" font-size="12">${k[0]}</text>`;
+      s+=`<rect x="${x(i)-bw/2}" y="${T-38}" width="${bw}" height="16" rx="2" fill="#e9ecef"/><rect x="${x(i)-bw/2}" y="${T-22-bh}" width="${bw}" height="${bh}" rx="2" fill="${pc>=60?"#1c7ed6":pc>=30?"#74c0fc":"#ced4da"}"/>`;
+      s+=`<text x="${x(i)}" y="${T-6}" text-anchor="middle" font-size="9.5" fill="${conf(o)==="◎"?"#2b8a3e":mut}">${conf(o)}</text>`;
+      if(best.includes(i)) s+=`<text x="${x(i)}" y="${y(o.m)+16}" text-anchor="middle" font-size="13" fill="#e67700">★</text>`;
+      const wd=WD[new Date(o.d+"T12:00:00+09:00").getDay()];
+      s+=`<text x="${x(i)}" y="${H-18}" text-anchor="middle" font-size="10" fill="#222">${+o.d.slice(8)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="${wd==="土"?"#1c7ed6":wd==="日"?"#e03131":mut}">${wd}</text>`; });
+    if(N>10) s+=`<rect x="${L+cw*10}" y="${T}" width="${cw*(N-10)}" height="${H-T-B}" fill="#fff" opacity=".5"/><text x="${L+cw*(10+(N-10)/2)}" y="${T+12}" text-anchor="middle" font-size="10" fill="${mut}">傾向のみ</text>`;
+    f.forEach((o,i)=>{ s+=`<rect class="sghit" data-p="${c}" data-i="${i}" x="${L+cw*i}" y="${T-58}" width="${cw}" height="${H-T+58}" fill="transparent"/>`; });
+    s+=`<text x="${L-6}" y="${T-48}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-25}" text-anchor="end" font-size="10" fill="${mut}">降る確率</text><text x="${L-6}" y="${T-6}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
+    return s; }
+  function render(){
+    const W=Math.max(300,root.clientWidth);
+    root.innerHTML=PTS.map((p,c)=>{ const f=F[c], best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&(o.p90-o.p10)<=5?i:-1).filter(i=>i>=0);
+      const bt=best.length?best.map(i=>`${md(f[i].d)}${f[i].ns!=null&&f[i].ns>=1&&i<10?`<span class="sgns">🌙${Math.round(f[i].ns)}cm</span>`:""}`).join("・"):"いまのところなし";
+      return `<div class="sgp"><div class="sgn">${p.n}</div><ul class="sgsum">${summary(f)}</ul><div class="sgbest">★ おすすめ：<b>${bt}</b></div>
+        <details class="sgg"><summary>📈 グラフで見る</summary>${svg(c,W-4)}<div class="sgdet" id="sgdet${c}">👆 日付のところをタップすると、その日の詳しい予想が出ます</div></details></div>`; }).join("");
+    root.querySelectorAll(".sghit").forEach(r=>r.addEventListener("click",()=>{ const c=+r.dataset.p, i=+r.dataset.i; document.getElementById("sgdet"+c).innerHTML=detail(F[c][i],CL[c]||{});
+      root.querySelectorAll(`.sghit[data-p="${c}"]`).forEach(h=>h.setAttribute("fill","transparent")); r.setAttribute("fill","rgba(194,37,92,.12)"); }));
+  }
+  load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; });
+  let rw=0; addEventListener("resize",()=>{ if(F&&Math.abs(root.clientWidth-rw)>40){ rw=root.clientWidth; render(); } });
 })();
+
 </script>
 </body>
 </html>
