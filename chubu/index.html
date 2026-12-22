@@ -212,6 +212,7 @@
   .ckd{font-size:.68rem;font-weight:500;color:#868e96}
   .trg,.mgr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0} .trg div,.mgr div{background:var(--bg);border-radius:8px;padding:6px 8px} .trg small,.mgr small{display:block;font-size:.68rem;color:#868e96} .trg b,.mgr b{font-size:.95rem} .trg em{display:block;font-style:normal;font-size:.66rem;color:#868e96}
   .mgr .qp{color:#1864ab} .mgr .qm{color:#5f3dc4} .mgr .qw{color:#c92a2a} .mgr .qn{color:#495057;font-size:.82rem}
+  .orseg{margin:6px 0 2px;max-width:260px}
 </style>
 </head>
 <body>
@@ -597,16 +598,20 @@ function miniCell(kd,sn,pr,t1,t2,sub,ex){
   return `<div class="mc${ex||""}"><div class="mh">${sub}</div>${IC[kd]}${pz}<div class="tp">${t1}${t2!=null?` ${t2}`:""}</div></div>`;
 }
 // ===== Viagem de Izumo (Google マップ 所要時間 / ドラぷら ETC料金、2026/12/22 調べ) =====
-const TRIP={nozawa:[583,776,"豊田飯山",16360],romance:[578,770,"豊田飯山",16360],togari:[579,774,"豊田飯山",16360],madarao:[573,766,"豊田飯山",16360],tangram:[582,771,"信濃町",16160],
- goryu:[557,725,"安曇野",14860],iwatake:[567,732,"安曇野",14860],cortina:[569,738,"安曇野",14860],happo:[565,730,"安曇野",14860],tsugaike:[569,738,"安曇野",14860],
- arai:[565,756,"中郷",15860],charmant:[550,728,"能生",15060],akakura:[574,769,"妙高高原",16060],
- meiho:[423,549,"郡上八幡",11960],takasu:[419,553,"高鷲",12360],dyna:[419,553,"高鷲",12360],whitepia:[422,554,"高鷲",12360],washigatake:[414,548,"高鷲",12360]};
-function tripBox(id){ const t=TRIP[id]; if(!t) return "";
+const ETC={izumo:{安曇野:14860,豊田飯山:16360,信濃町:16160,中郷:15860,能生:15060,妙高高原:16060,高鷲:12360,郡上八幡:11960},hiroshima:{安曇野:14600,豊田飯山:16000,信濃町:16200,中郷:15900,能生:15000,妙高高原:16100,高鷲:12100,郡上八幡:11600}};
+const ORIGS={izumo:{n:"出雲",from:"出雲市役所",ic:"出雲IC"},hiroshima:{n:"広島",from:"広島市役所",ic:"広島IC"}};
+// [分, km] por origem; IC de saída
+const TRIP={nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
+ goryu:{ic:"安曇野",izumo:[557,725],hiroshima:[567,741]},iwatake:{ic:"安曇野",izumo:[567,732],hiroshima:[577,748]},cortina:{ic:"安曇野",izumo:[569,738],hiroshima:[588,764]},happo:{ic:"安曇野",izumo:[565,730],hiroshima:[575,746]},tsugaike:{ic:"安曇野",izumo:[569,738],hiroshima:[580,752]},
+ arai:{ic:"中郷",izumo:[565,756],hiroshima:[583,782]},charmant:{ic:"能生",izumo:[550,728],hiroshima:[568,754]},akakura:{ic:"妙高高原",izumo:[574,769],hiroshima:[590,795]},
+ meiho:{ic:"郡上八幡",izumo:[423,549],hiroshima:[437,565]},takasu:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},dyna:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},whitepia:{ic:"高鷲",izumo:[422,554],hiroshima:[435,570]},washigatake:{ic:"高鷲",izumo:[414,548],hiroshima:[428,564]}};
+let ORIG="izumo"; try{ ORIG=localStorage.getItem("ensei_orig")||"izumo"; if(!ORIGS[ORIG]) ORIG="izumo"; }catch(e){}
+function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORIGS[ORIG], fee=ETC[ORIG][T.ic];
   const rest=Math.floor(t[0]/120)*15, tot=t[0]+rest+30, dep=(8*60-tot+1440*2)%1440, hhmm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
-  return `<div class="cbox trip"><div class="ct2">🚗 出雲から（出雲市役所発・車）</div>
-    <div class="trg"><div><small>距離</small><b>${t[1]} km</b></div><div><small>運転時間</small><b>${Math.floor(t[0]/60)}時間${t[0]%60}分</b></div><div><small>高速代（ETC・普通車）</small><b>${yenJ(t[3])}</b><em>出雲IC→${t[2]}IC</em></div><div><small>8時オープンに着くには</small><b>${hhmm(dep)} 出発</b><em>${dep>8*60?"前日の夜":"当日"}・休憩と雪道の余裕込み</em></div></div>
-    <div class="ln mut">時間はGoogleマップ、料金はドラぷら（日中・ETC）で調べた目安です。深夜割引や渋滞・雪で変わります。出発時刻は運転時間に2時間ごと15分の休憩と30分の余裕を足して計算。（2026/12/22 調べ）</div></div>`; }
-// ===== Neve da manhã: qualidade e estrada (estimativa pela previsão) =====
+  return `<div class="cbox trip"><div class="ct2">🚗 出発地から（車）</div>
+    <div class="seg orseg">${Object.entries(ORIGS).map(([k,v])=>`<button type="button" data-or="${k}" class="${k===ORIG?"on":""}">${v.n}から</button>`).join("")}</div>
+    <div class="trg"><div><small>距離</small><b>${t[1]} km</b></div><div><small>運転時間</small><b>${Math.floor(t[0]/60)}時間${t[0]%60}分</b></div><div><small>高速代（ETC・普通車）</small><b>${yenJ(fee)}</b><em>${o.ic}→${T.ic}IC</em></div><div><small>8時オープンに着くには</small><b>${hhmm(dep)} 出発</b><em>${dep>8*60?"前日の夜":"当日"}・休憩と雪道の余裕込み</em></div></div>
+    <div class="ln mut">${o.from}からの目安。時間はGoogleマップ、料金はドラぷら（日中・ETC）で調べました。深夜割引や渋滞・雪で変わります。出発時刻は運転時間に2時間ごと15分の休憩と30分の余裕を足して計算。（2026/12/22 調べ）</div></div>`; }
 function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=8) i++; if(i>=d.time.length) return "";
@@ -679,6 +684,7 @@ function showCard(id){
   </div>`;
   el.hidden=false; document.body.classList.add("noscroll");
   el.querySelector(".cdx").onclick=closeCard;
+  el.querySelectorAll(".orseg button").forEach(b=>b.onclick=()=>{ ORIG=b.dataset.or; try{localStorage.setItem("ensei_orig",ORIG);}catch(e){} const sc=el.querySelector(".cd").scrollTop; showCard(id); el.querySelector(".cd").scrollTop=sc; });
   const r=document.getElementById("cdhr"); if(r){ const nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13); const c=r.children[Math.max(0,nowH-1)]; if(c) r.scrollLeft=c.offsetLeft-r.offsetLeft; }
 }
 function closeCard(){ CARD=null; const el=document.getElementById("cardov"); el.hidden=true; el.innerHTML=""; document.body.classList.remove("noscroll"); }
