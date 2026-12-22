@@ -21,7 +21,7 @@ svg{display:block;max-width:100%} svg text{font-family:inherit}
 <div id="c"><div class="msg">読み込み中…（51通りの予報を計算しています）</div></div>
 <div class="lg">
   <div><b>いちばん上のマーク</b>：その日の予想。❄️❄️大雪・パウダー ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない</div>
-  <div><b>降る確率</b>：51通りの予報のうち、その日に1mm以上降る予報の割合</div>
+  <div><b>降る確率</b>：棒が高いほど降りやすい（満タン＝100%）。<span style="color:#1c7ed6">■</span>60%以上 <span style="color:#74c0fc">■</span>30〜60% <span style="color:#adb5bd">■</span>30%未満。51通りの予報のうち、その日に1mm以上降る予報の割合です。</div>
   <div><b>確かさ</b>：◎ほぼ確実 ○たぶん △まだ不確か（寒さの予報がどれだけそろっているか）</div>
   <div><b>赤い線</b>：上空（約1500m）の寒さ。下の青いところほど寒くて雪向き。うすい帯は予想のブレ幅。<b>緑の点線</b>：いつもの年。</div>
   <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日</div>
@@ -56,7 +56,7 @@ async function load(){
 }
 function kind(o){ if(o.pp<0.3) return ["☁️","ほとんど降らない"]; if(o.m>-3) return ["☔","雨や重い雪"]; if(o.m>-6) return ["🌨","山は雪"]; if(o.m>-12) return ["❄️","ふもとまで雪"]; return ["❄️❄️","大雪・パウダー"]; }
 function draw(F,CL){
-  const box=document.getElementById("c"), W=Math.max(320,box.clientWidth), H=250, L=86, R=6, T=64, B=34;
+  const box=document.getElementById("c"), W=Math.max(320,box.clientWidth), H=256, L=86, R=6, T=70, B=34;
   const dark=false;
   const zones=[[4,-3,dark?"#4a3326":"#fde2cf","☔ 雨っぽい"],[-3,-6,dark?"#22304a":"#e6efff","🌨 山は雪"],[-6,-12,dark?"#24406e":"#c3d6fb","❄️ ふもとも雪"],[-12,-16,dark?"#2b4f8f":"#9fbaf3","❄️❄️ 大雪"]];
   const ink=dark?"#e8ecf2":"#222", mut=dark?"#9aa4b2":"#666";
@@ -72,13 +72,13 @@ function draw(F,CL){
     s+=`<polyline points="${f.map((o,i)=>x(i)+","+y(o.m)).join(" ")}" fill="none" stroke="#c2255c" stroke-width="2.4"/>`;
     f.forEach((o,i)=>{ const k=kind(o), pc=Math.round(o.pp*10)*10;
       s+=`<circle cx="${x(i)}" cy="${y(o.m)}" r="3" fill="#c2255c"/>`;
-      s+=`<text x="${x(i)}" y="${T-42}" text-anchor="middle" font-size="12">${k[0]}</text>`;
-      s+=`<text x="${x(i)}" y="${T-25}" text-anchor="middle" font-size="9.5" fill="${pc>=60?"#1864ab":pc>=30?mut:"#adb5bd"}" font-weight="${pc>=60?700:400}">${pc}</text>`;
+      s+=`<text x="${x(i)}" y="${T-48}" text-anchor="middle" font-size="12">${k[0]}</text>`;
+      { const bw=Math.min(12,cw*.55), bh=Math.max(1.5,o.pp*16); s+=`<rect x="${x(i)-bw/2}" y="${T-38}" width="${bw}" height="16" rx="2" fill="#e9ecef"/><rect x="${x(i)-bw/2}" y="${T-38+16-bh}" width="${bw}" height="${bh}" rx="2" fill="${pc>=60?"#1c7ed6":pc>=30?"#74c0fc":"#ced4da"}"><title>${pc}%</title></rect>`; }
       s+=`<text x="${x(i)}" y="${T-9}" text-anchor="middle" font-size="9.5" fill="${conf(o)==="◎"?"#2b8a3e":mut}">${conf(o)}</text>`;
       if(best.includes(i)) s+=`<text x="${x(i)}" y="${y(o.m)+16}" text-anchor="middle" font-size="13" fill="#e67700">★</text>`;
       const dt=new Date(o.d+"T12:00:00+09:00"), wd=WD[dt.getDay()];
       s+=`<text x="${x(i)}" y="${H-18}" text-anchor="middle" font-size="10" fill="${ink}">${+o.d.slice(8)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="${wd==="土"?"#1c7ed6":wd==="日"?"#e03131":mut}">${wd}</text>`; });
-    s+=`<text x="${L-6}" y="${T-42}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-25}" text-anchor="end" font-size="10" fill="${mut}">降る確率%</text><text x="${L-6}" y="${T-9}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
+    s+=`<text x="${L-6}" y="${T-48}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-26}" text-anchor="end" font-size="10" fill="${mut}">降る確率</text><text x="${L-6}" y="${T-9}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
     const bt=best.length?best.map(i=>`${+f[i].d.slice(5,7)}/${+f[i].d.slice(8)}(${WD[new Date(f[i].d+"T12:00:00+09:00").getDay()]})`).join("・"):"いまのところなし";
     return `<div class="pn"><div class="pt">${p[0]}</div><div class="best">★ おすすめ：<b>${bt}</b>${best.length?"（寒さ十分・降る確率が高い・予報がそろっている）":""}</div>${s}</div>`; }).join("");
 }
