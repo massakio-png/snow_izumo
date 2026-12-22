@@ -173,6 +173,12 @@
   #fhead table{margin:0}
   .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
   .ptnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.45}
+  .t850{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 10px}
+  .t850 summary{cursor:pointer;font-weight:800;font-size:.9rem;padding:6px 0} .t850 summary small{font-weight:500;color:#868e96;font-size:.72rem}
+  .t8p{margin:6px 0 4px} .t8n{font-weight:800;font-size:.85rem;margin:2px 0}
+  .t8p svg{display:block;max-width:100%} .t8y{font-size:9px;text-anchor:end;fill:#555} .t8x{font-size:9px;text-anchor:middle;fill:#333}
+  .t8v{font-size:9px;text-anchor:middle;fill:#222;font-weight:700} .t8d{font-size:8px;text-anchor:middle} .t8d.c{fill:#1864ab} .t8d.w{fill:#c92a2a}
+  .t8l{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.7rem;margin:6px 0} .t8l i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px} .t8l i.ln{border-top:2px dashed #2b8a3e;height:0;width:16px;border-radius:0}
 </style>
 </head>
 <body>
@@ -201,6 +207,7 @@
     </div>
     <div class="legic" id="legic"></div>
     <div class="src">予報：Open-Meteo（<span id="altsrc"></span>）。5日以上先の予報は大きく変わることがあります。</div>
+    <details class="t850" id="t850"><summary>🌡️ スキー場上空（850hPa・約1500m）の気温予想 <small>15日間・アンサンブル（タップで表示）</small></summary><div class="t8b"></div></details>
   </div>
 
 </main>
@@ -623,6 +630,59 @@ function closeCard(){ CARD=null; const el=document.getElementById("cardov"); el.
   window.addEventListener("scroll",upd,{passive:true});
   window.addEventListener("resize",()=>requestAnimationFrame(build));
   build();
+})();
+const T850_PTS=[["芸北（恐羅漢）",34.5953,132.1457],["瑞穂",34.8159,132.3999],["女鹿平",34.4983,132.1438],["氷ノ山（わかさ）",35.3527,134.4887]];
+// ===== Temperatura em 850 hPa sobre as estações (ensemble ECMWF) =====
+(function(){
+  const box=document.getElementById("t850"); if(!box) return;
+  const PTS=T850_PTS; let done=false;
+  const td=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const day=(t,v)=>{const d={}; t.forEach((x,i)=>{ if(v[i]==null) return; const k=x.slice(0,10); (d[k]=d[k]||[]).push(v[i]);}); return d;};
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y), i=(s.length-1)*p, l=Math.floor(i); return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l);};
+  async function load(){
+    const body=box.querySelector(".t8b"); body.innerHTML=`<div class="msg sm">読み込み中…（アンサンブル予報と過去5年の平年値）</div>`;
+    const lat=PTS.map(p=>p[1]).join(","), lon=PTS.map(p=>p[2]).join(",");
+    try{
+      let E=await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_850hPa&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(E)) E=[E];
+      const F=E.map(e=>{ const h=e.hourly, ks=Object.keys(h).filter(k=>k.startsWith("temperature_850hPa")), per=ks.map(k=>day(h.time,h[k]));
+        const ds=Object.keys(per[0]).filter(d=>per[0][d].length>=20);
+        return ds.map(d=>{ const a=per.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null); return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),mn:Math.min(...a),mx:Math.max(...a)}; }); });
+      const d0=F[0][0].d, d1=F[0].at(-1).d, CK="t850c_"+PTS.map(p=>p[0]).join("")+d0;
+      let CL=null; try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
+      if(!CL){ const acc=PTS.map(()=>({}));
+        const add=(dt,n)=>{ const x=new Date(dt+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+        await Promise.all([2021,2022,2023,2024,2025].map(async y=>{
+          const s=String(y)+add(d0,-5).slice(4), e=(d1.slice(5)<d0.slice(5)?String(y+1):String(y))+add(d1,5).slice(4);
+          let r=await fetch(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${s}&end_date=${e}&hourly=temperature_850hPa&timezone=Asia%2FTokyo`).then(r=>r.json()).catch(()=>null);
+          if(!r) return; if(!Array.isArray(r)) r=[r];
+          r.forEach((x,c)=>{ if(!x.hourly) return; const dd=day(x.hourly.time,x.hourly.temperature_850hPa); for(const k in dd) (acc[c][k.slice(5)]=acc[c][k.slice(5)]||[]).push(mean(dd[k])); });
+        }));
+        CL=acc.map(o=>{ const ks=Object.keys(o).sort((a,b)=>((a<"07"?"1":"0")+a)<((b<"07"?"1":"0")+b)?-1:1), v=ks.map(k=>mean(o[k])), r={};
+          ks.forEach((k,i)=>{ const w=v.slice(Math.max(0,i-3),i+4); r[k]=mean(w); }); return r; });
+        try{ localStorage.setItem(CK,JSON.stringify(CL)); }catch(e){}
+      }
+      draw(F,CL);
+    }catch(e){ body.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; done=false; }
+  }
+  function draw(F,CL){
+    const body=box.querySelector(".t8b"), W=Math.max(300,body.clientWidth), H=170, L=26, R=6, T=26, B=20, n=F[0].length, cw=(W-L-R)/n;
+    const y=v=>T+(4-v)/(4+15)*(H-T-B), x=i=>L+cw*(i+.5);
+    const bands=[[4,-3,"#f6d3b8"],[-3,-6,"#e3ecfa"],[-6,-12,"#bcd0f3"],[-12,-15,"#93aee8"]];
+    body.innerHTML=PTS.map((p,c)=>{ const f=F[c], cl=CL[c]||{};
+      const nl=f.map((o,i)=>cl[o.d.slice(5)]!=null?`${x(i)},${y(cl[o.d.slice(5)])}`:"").filter(Boolean).join(" ");
+      return `<div class="t8p"><div class="t8n">${p[0]}</div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${p[0]} 850hPa気温予想">
+        ${bands.map(b=>`<rect x="${L}" y="${y(b[0])}" width="${W-L-R}" height="${y(b[1])-y(b[0])}" fill="${b[2]}"/>`).join("")}
+        ${[3,0,-3,-6,-9,-12].map(v=>`<text x="${L-4}" y="${y(v)+3}" class="t8y">${v}</text>`).join("")}
+        <polyline points="${nl}" fill="none" stroke="#2b8a3e" stroke-width="1.6" stroke-dasharray="5 4"/>
+        ${f.map((o,i)=>`<line x1="${x(i)}" x2="${x(i)}" y1="${y(Math.min(o.mx,4))}" y2="${y(Math.max(o.mn,-15))}" stroke="#444" stroke-width="1"/><line x1="${x(i)}" x2="${x(i)}" y1="${y(Math.min(o.p90,4))}" y2="${y(Math.max(o.p10,-15))}" stroke="#111" stroke-width="${Math.max(3,Math.min(6,cw*.35))}"/>`).join("")}
+        <polyline points="${f.map((o,i)=>`${x(i)},${y(o.m)}`).join(" ")}" fill="none" stroke="#5a1d00" stroke-width="2"/>
+        ${f.map((o,i)=>{ const c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null; return `<circle cx="${x(i)}" cy="${y(o.m)}" r="2.6" fill="#5a1d00"/><text x="${x(i)}" y="${T-14}" class="t8v">${Math.round(o.m)+0}°</text>${dv!=null?`<text x="${x(i)}" y="${T-4}" class="t8d ${dv<0?"c":"w"}">${dv>0?"+":""}${dv+0}</text>`:""}`; }).join("")}
+        ${f.map((o,i)=>`<text x="${x(i)}" y="${H-6}" class="t8x">${+o.d.slice(8)}</text>`).join("")}
+      </svg></div>`; }).join("")+`<div class="t8l"><span><i style="background:#f6d3b8"></i>雨や湿った雪になりやすい（−3℃より上）</span><span><i style="background:#e3ecfa"></i>山は雪（−3〜−6℃）</span><span><i style="background:#bcd0f3"></i>ふもとまで雪（−6〜−12℃）</span><span><i style="background:#93aee8"></i>大雪・軽いパウダー（−12℃以下）</span><span><i class="ln"></i>平年</span></div>
+      <div class="src">上の数字＝51メンバー平均の気温、その下＝平年との差。太線＝80%のメンバーの範囲、細線＝全メンバーの範囲。平年は2021〜2025年の解析値の平均（7日移動平均）なので目安です。色分けは850hPa（上空約1500m）の気温による一般的な目安。データ：Open-Meteo（ECMWF IFS ENS）。</div>`;
+  }
+  box.addEventListener("toggle",()=>{ if(box.open&&!done){ done=true; load(); } });
 })();
 </script>
 </body>
