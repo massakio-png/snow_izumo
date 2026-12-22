@@ -203,6 +203,8 @@
   .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
   .ptnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.45}
   .ploc{font-size:.72rem;color:#495057;margin:2px 0 3px;line-height:1.4}
+  .pno{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;border-radius:50%;background:#1c7ed6;color:#fff;font-size:.78em;font-weight:800;margin-right:5px;vertical-align:.1em}
+  .pmapall{display:block;margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:#e7f5ff;color:#1864ab;font-weight:700;text-decoration:none;font-size:.85rem} .pmapall small{display:block;font-weight:500;font-size:.68rem;color:#495057;margin-top:2px}
 </style>
 </head>
 <body>
@@ -645,17 +647,21 @@ function hoursTxt2(x){ return `<div class="ph">🕒 ${esc(x[8]||"営業時間は
 function locTxt(x,rs){
   let near=""; if(rs&&x[6]){ let b=-1; x[6].forEach((v,i)=>{ if(v&&(b<0||v[1]<x[6][b][1])) b=i; }); if(b>=0) near=` · 最寄り：${esc(stJa(rs[b]))}（車${x[6][b][1]}分）`; }
   return x[13]?`<div class="ploc">📍 ${esc(x[13])}${near}</div>`:""; }
-function placeCard(x,kind,ri,rid,rs){
+function mapLink(L){
+  const q=x=>encodeURIComponent((x[0].replace(/[【（(〜].*$/,"").trim()+" "+(x[13]||"").replace(/（.*?）/g,"")).trim());
+  const u="https://www.google.com/maps/dir/"+L.map(q).join("/");
+  return `<a class="pmapall" href="${u}" target="_blank" rel="noopener">🗺️ Googleマップで全部を表示<small>地図のA・B・C…＝番号 1・2・3…（ルート線は気にしなくてOK）</small></a>`; }
+function placeCard(x,kind,ri,rid,rs,no){
   const v=pval(x[3]); let price="";
   if(kind==="R") price=(x[3]?`<div class="pp">${esc(x[3].replace("￥","¥").replace(/^¥1～/,"〜¥"))}</div>`:`<div class="pp mut">料金情報なし</div>`)+hoursTxt2(x);
   else if(kind==="O") price=hoursTxt2(x);
   else price=v?`<div class="pp">${yenJ(v)}<small>/1泊</small></div><div class="p2">2名で ${yenJ(v)}（1人 ${yenJ(Math.round(v/2))}）</div>`:`<div class="pp mut">料金は要確認</div>`;
-  return `<div class="pc"><a class="pn" href="${gmap(x)}" target="_blank" rel="noopener">${esc(x[0])} <span class="pmap">📍</span></a><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${locTxt(x,rs)}${x[7]?`<div class="pdesc">${esc(x[7])}</div>`:""}${price}${distTxt(x,ri,rid)}<div class="plk">${x[9]?`<a class="ptel" href="tel:${x[9].replace(/-/g,"")}">📞 ${esc(x[9])}</a>`:""}${x[10]?`<a class="pweb" href="${esc(x[10])}" target="_blank" rel="noopener">🌐 公式サイト</a>`:""}${x[11]?`<a class="pweb pig" href="${esc(x[11])}" target="_blank" rel="noopener">📷 Instagram</a>`:""}${x[12]&&!/facebook/.test(x[12])?`<a class="pweb" href="${esc(x[12])}" target="_blank" rel="noopener">X</a>`:""}</div></div>`;
+  return `<div class="pc"><a class="pn" href="${gmap(x)}" target="_blank" rel="noopener">${no?`<span class="pno">${no}</span>`:""}${esc(x[0])} <span class="pmap">📍</span></a><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${locTxt(x,rs)}${x[7]?`<div class="pdesc">${esc(x[7])}</div>`:""}${price}${distTxt(x,ri,rid)}<div class="plk">${x[9]?`<a class="ptel" href="tel:${x[9].replace(/-/g,"")}">📞 ${esc(x[9])}</a>`:""}${x[10]?`<a class="pweb" href="${esc(x[10])}" target="_blank" rel="noopener">🌐 公式サイト</a>`:""}${x[11]?`<a class="pweb pig" href="${esc(x[11])}" target="_blank" rel="noopener">📷 Instagram</a>`:""}${x[12]&&!/facebook/.test(x[12])?`<a class="pweb" href="${esc(x[12])}" target="_blank" rel="noopener">X</a>`:""}</div></div>`;
 }
 function showArea(a){
   const d=AREA_INFO[a]; if(!d) return; CARD="area:"+a;
   const rid=d.rs.includes(AREA_RS[a])?AREA_RS[a]:d.rs[0], ri=d.rs.indexOf(rid);
-  const sec=(t,k,cls="")=>`<div class="cbox ${cls}"><div class="ct2">${t}</div><div class="pgr">${d[k].map(x=>placeCard(x,k,ri,rid,d.rs)).join("")}</div></div>`;
+  const sec=(t,k,cls="")=>`<div class="cbox ${cls}"><div class="ct2">${t}</div>${mapLink(d[k])}<div class="pgr">${d[k].map((x,i)=>placeCard(x,k,ri,rid,d.rs,i+1)).join("")}</div></div>`;
   const el=document.getElementById("cardov");
   el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(a)}">
     <div class="cdh"><div><h2>${esc(a)}エリア</h2><div class="cds">食事・宿・温泉のおすすめ（Googleマップの評価）</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
