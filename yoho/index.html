@@ -171,6 +171,8 @@
   .bmoon{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block}
   #fhead{position:fixed;top:0;z-index:30;overflow:hidden;display:none;background:var(--card);padding:4px 0;box-shadow:0 4px 8px -4px rgba(0,0,0,.3)}
   #fhead table{margin:0}
+  .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
+  .ptnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.45}
 </style>
 </head>
 <body>
@@ -288,6 +290,25 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
 function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
+// ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12/2026) =====
+const SNOWPT={
+  tsugaike:{s:"山頂駅",d:"公式サイトは「山頂駅」と「山麓駅」の2か所の積雪を発表。この数値は山頂駅の積雪です。"},
+  happo:{s:"黒菱",d:"公式サイトは黒菱（1,680m）・兎平（1,400m）・ゴンドラ山麓駅（770m）の3か所を発表。この数値は黒菱（1,680m）の積雪です。"},
+  goryu:{s:"アルプス平",d:"公式サイトはアルプス平・とおみゲレンデ・いいもりゲレンデの3か所を発表。この数値はゲレンデ上部のアルプス平の積雪です。"},
+  h47:{s:"山頂",d:"公式サイトは「山頂（1,450m）」と「ベース」の2か所を発表。この数値は山頂（1,450m）の積雪です。"},
+  iwatake:{s:"山頂",d:"公式サイトは「山頂」と「山麓」の2か所を発表しています（数値は山頂側と思われます）。"},
+  nozawa:{s:"やまびこ",d:"公式サイトはエリアごとに発表（やまびこDコース・長坂エリアなど）。この数値はやまびこDコース（上部）の積雪です。"},
+  togari:{s:"山頂付近",d:"公式サイトは「ベース」と「山頂付近」の2か所を発表しています（数値は山頂付近と思われます）。"},
+  madarao:{s:"観測所",d:"公式サイトの積雪は飯山市の気象観測所（斑尾）のデータ。ゲレンデの特定地点の積雪ではありません。"},
+  megahira:{s:"人工雪",d:"公式サイトの発表は天然雪「−」・人工雪50cmのように分けて表示。この数値は人工雪のコースの積雪です（天然雪の積雪ではありません）。"},
+  washigatake:{s:"人工雪",d:"公式サイトの雪質は「人工造雪（アイスクラッシャー）」。この数値は人工雪で作ったコースの積雪で、測定地点の記載はありません。"},
+  dyna:{s:"人工雪混",d:"公式サイトの雪質は「人工雪と天然雪のミックス」。滑走できるのは第1ゲレンデ（山麓）のみで、測定地点の記載はありません。"},
+  osa:{s:"コース別",d:"公式サイトはコースごと（センターコース・プラッツ前ゲレンデなど）に積雪を発表しています。"},
+  daisen:{s:"山頂",d:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
+};
+const SNOWPT_NONE="公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。";
+function ptShort(id){ const p=SNOWPT[id]; return p?p.s:""; }
+function ptDesc(id){ const p=SNOWPT[id]; return p?p.d:SNOWPT_NONE; }
 function depth(id){
   const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
@@ -341,7 +362,7 @@ function render(){
       const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -540,11 +561,12 @@ function showCard(id){
   el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(nm(s))}">
     <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>${inf&&inf.period?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
     <div class="cgrid">
-      <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表`:"発表なし"}</em></div>
+      <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表${ptShort(id)?"・"+ptShort(id):""}`:"発表なし"}</em></div>
       <div class="cbox"><small>リフト1日券（大人）</small><b>${p1?yenJ(p1.v):"—"}</b><em>${p1?esc(p1.t):""}</em></div>
       <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
       <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
     </div>
+    <div class="ptnote">📍 <b>積雪の測定地点</b>：${esc(ptDesc(id))}</div>
     ${tipsBox(s,inf)}
     ${histBox}
     <details class="cdet"><summary>ℹ️ 詳しい情報</summary>
