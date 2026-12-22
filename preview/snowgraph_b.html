@@ -14,6 +14,9 @@ svg{display:block;max-width:100%} svg text{font-family:inherit}
 .lg{display:grid;gap:3px;font-size:12px;color:var(--mut);margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--lg)}
 .lg b{color:var(--ink)} .msg{color:var(--mut);font-size:13px;padding:20px 0}
 .note{font-size:11.5px;color:var(--mut)}
+.sum{font-size:13px;line-height:1.6;margin:4px 0 6px;padding:0;list-style:none} .sum li{padding-left:1.1em;text-indent:-1.1em} .sum li::before{content:"▶ ";color:#c2255c;font-size:10px}
+.det{font-size:13px;min-height:2.6em;margin:2px 0 0;padding:7px 9px;border-radius:8px;background:var(--lg)} .det b{font-size:14px}
+svg .hit{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 <h1>❄️ 雪が降りそうな日はいつ？</h1>
@@ -55,6 +58,20 @@ async function load(){
   draw(F,CL);
 }
 function kind(o){ if(o.pp<0.3) return ["☁️","ほとんど降らない"]; if(o.m>-3) return ["☔","雨や重い雪"]; if(o.m>-6) return ["🌨","山は雪"]; if(o.m>-12) return ["❄️","ふもとまで雪"]; return ["❄️❄️","大雪・パウダー"]; }
+function cat(o){ return o.m>-3?0:o.m>-6?1:2; }
+function summary(f){
+  const nm=["暖かめ（降れば雨や重い雪）","平年並みの寒さ（山は雪）","強い寒気（ふもとまで雪）"];
+  const seg=[]; f.forEach((o,i)=>{ const c=cat(o), far=i>=10; const L=seg.at(-1); if(L&&L.c===c&&L.far===far) L.e=i; else seg.push({c,s:i,e:i,far}); });
+  const d=i=>+f[i].d.slice(8);
+  return seg.map(g=>{ const os=f.slice(g.s,g.e+1), pp=os.reduce((a,o)=>a+o.pp,0)/os.length, sp=os.reduce((a,o)=>a+(o.p90-o.p10),0)/os.length;
+    const when=g.s===g.e?`${d(g.s)}日`:`${d(g.s)}〜${d(g.e)}日`;
+    let t=nm[g.c]; if(pp<0.3) t=g.c===2?"寒いが、あまり降らない":g.c===1?"平年並み、あまり降らない":"暖かく、あまり降らない"; else if(g.c===2&&pp>=0.6) t="強い寒気で雪（降る確率も高い）";
+    const cf=g.far?"・傾向のみ":sp<=2.5?"・予報ほぼ確実":sp>5?"・まだ不確か":"";
+    return `<li><b>${when}</b>：${t}${cf}</li>`; }).join("");
+}
+function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)];
+  const dt=new Date(o.d+"T12:00:00+09:00"), dv=c0!=null?Math.round(o.m-c0):null;
+  return `<b>${+o.d.slice(5,7)}/${+o.d.slice(8)}(${WD[dt.getDay()]})　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}`; }
 function draw(F,CL){
   const box=document.getElementById("c"), W=Math.max(320,box.clientWidth), H=256, L=86, R=6, T=70, B=34;
   const dark=false;
@@ -78,9 +95,13 @@ function draw(F,CL){
       if(best.includes(i)) s+=`<text x="${x(i)}" y="${y(o.m)+16}" text-anchor="middle" font-size="13" fill="#e67700">★</text>`;
       const dt=new Date(o.d+"T12:00:00+09:00"), wd=WD[dt.getDay()];
       s+=`<text x="${x(i)}" y="${H-18}" text-anchor="middle" font-size="10" fill="${ink}">${+o.d.slice(8)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="${wd==="土"?"#1c7ed6":wd==="日"?"#e03131":mut}">${wd}</text>`; });
+    if(N>10){ s+=`<rect x="${L+cw*10}" y="${T}" width="${cw*(N-10)}" height="${H-T-B}" fill="#fff" opacity=".5"/><text x="${L+cw*(10+(N-10)/2)}" y="${T+12}" text-anchor="middle" font-size="10" fill="${mut}">傾向のみ</text>`; }
+    f.forEach((o,i)=>{ s+=`<rect class="hit" data-p="${c}" data-i="${i}" x="${L+cw*i}" y="${T-58}" width="${cw}" height="${H-T+58}" fill="transparent"/>`; });
     s+=`<text x="${L-6}" y="${T-48}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-26}" text-anchor="end" font-size="10" fill="${mut}">降る確率</text><text x="${L-6}" y="${T-9}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
     const bt=best.length?best.map(i=>`${+f[i].d.slice(5,7)}/${+f[i].d.slice(8)}(${WD[new Date(f[i].d+"T12:00:00+09:00").getDay()]})`).join("・"):"いまのところなし";
-    return `<div class="pn"><div class="pt">${p[0]}</div><div class="best">★ おすすめ：<b>${bt}</b>${best.length?"（寒さ十分・降る確率が高い・予報がそろっている）":""}</div>${s}</div>`; }).join("");
+    return `<div class="pn"><div class="pt">${p[0]}</div><ul class="sum">${summary(f)}</ul><div class="best">★ おすすめ：<b>${bt}</b>${best.length?"（寒さ十分・降る確率が高い・予報がそろっている）":""}</div>${s}<div class="det" id="det${c}">👆 日付のところをタップすると、その日の詳しい予想が出ます</div></div>`; }).join("");
+  box.querySelectorAll(".hit").forEach(r=>r.addEventListener("click",()=>{ const c=+r.dataset.p, i=+r.dataset.i; document.getElementById("det"+c).innerHTML=detail(F[c][i],CL[c]||{});
+    box.querySelectorAll(`.hit[data-p="${c}"]`).forEach(h=>h.setAttribute("fill","transparent")); r.setAttribute("fill","rgba(194,37,92,.12)"); }));
 }
 load().catch(()=>{ document.getElementById("c").innerHTML=`<div class="msg">読み込めませんでした。時間をおいて開き直してください。</div>`; });
 }
