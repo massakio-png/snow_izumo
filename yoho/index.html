@@ -58,11 +58,7 @@
   .filters input{display:none}
   .filters label:has(input:checked){background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}
 
-  .best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
-  .best div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
-  .best small{color:var(--muted);display:block;font-size:.78rem}
-  .best b{display:block;font-size:1.02rem;margin-top:2px}
-  .best span{font-size:.85rem;color:var(--muted)}
+  .best{display:flex;gap:6px;align-items:baseline;font-size:.84rem;background:#fff4e6;color:#5c3d00;border-radius:8px;padding:6px 10px;margin:4px 0 6px} .best:empty{display:none} .best b{font-weight:800;color:#d9480f}
 
   .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:var(--radius);padding:12px}
   .ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.8rem;color:var(--muted);margin:0 2px 8px}
@@ -115,7 +111,7 @@
   @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
   .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
   .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
-  @media (max-width:420px){ .seg button{font-size:.8rem} .best{gap:6px} .best div{padding:8px 12px} .rh{min-width:72px;max-width:80px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
+  @media (max-width:420px){ .seg button{font-size:.8rem} .rh{min-width:72px;max-width:80px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
   .msg{padding:24px;text-align:center;color:var(--muted);font-size:.9rem}
   .notes{margin-top:22px;font-size:.85rem;color:var(--muted)} .notes li{margin:4px 0}
   .notes a{color:var(--head)}
@@ -202,10 +198,10 @@
   <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
 </header>
 <main>
-  <div class="best" id="best"></div>
 
   <div class="card" id="snowg">
     <div class="ct"><b>❄️ いつ行く？ 雪が降りそうな日</b></div>
+    <div class="best" id="best"></div>
     <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)　タップで詳しく</div>
     <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
     <details class="sgl"><summary>ℹ️ 見かた</summary>
@@ -453,10 +449,8 @@ function renderBest(times, rows){
   let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+snv(DAY[s.id],i),0); if(v>bv){bv=v;bd=i;} });
   let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
-  document.getElementById("best").innerHTML=
-    `<div><small><span class="hic">${IC.neve}</span> ${(SM==="day"?L("Mais neve nos 16 dias (de dia)","16日間で日中の降雪が最も多い"):L("Mais neve fresca de manhã (16 dias)","16日間で朝の新雪が最も多い"))}</small><b>${mt>=0.5?nm(most):L("Sem neve prevista","雪の予報なし")}</b><span>${mt>=0.5?L(`${fmt(mt)} cm no total`,`合計 ${fmt(mt)} cm`):L("nenhuma estação passa de 0,5 cm","0.5 cm以上のスキー場なし")}</span></div>`+
-    `<div><small>📅 ${(SM==="day"?L("Dia com mais neve na região","日中の降雪が最も多い日"):L("Melhor manhã de neve fresca","朝の新雪が最も多い日"))}</small><b>${bd!=null&&bv>=0.5?dl(times[bd]):"—"}</b><span>${bd!=null&&bv>=0.5?L(`maior nevada: ${nm(big.s)}, ${fmt(big.v)} cm em ${dl(times[big.i])}`,`最大降雪：${nm(big.s)} ${fmt(big.v)} cm（${dl(times[big.i])}）`):L("sem neve prevista","雪の予報なし")}</span></div>`+
-    `<div><small>🥶 ${L("Mais fria (média das mínimas)","最も寒い（最低気温の平均）")}</small><b>${nm(cold)}</b><span>${L(`${fmt(avg(DAY[cold.id].temperature_2m_min))}° de mínima média`,`最低気温の平均 ${fmt(avg(DAY[cold.id].temperature_2m_min))}°`)}</span></div>`;
+  const ok=big&&big.v>=0.5;
+  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}：${ok?`<b>${nm(big.s)} ${fmt(big.v)}cm</b>（${dl(times[big.i])}）`:"<b>まとまった雪の予報なし</b>"}</span>`;
 }
 function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
 function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
