@@ -198,6 +198,8 @@
   @media (max-width:340px){ .pgr{grid-template-columns:1fr} }
   .smnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:0 0 8px;line-height:1.45}
   .bmoon{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block}
+  #fhead{position:fixed;top:0;z-index:30;overflow:hidden;display:none;background:var(--card);padding:4px 0;box-shadow:0 4px 8px -4px rgba(0,0,0,.3)}
+  #fhead table{margin:0}
 </style>
 </head>
 <body>
@@ -644,6 +646,36 @@ function showArea(a){
 }
 document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th.ga"); if(t) showArea(t.dataset.area); });
 
+// ===== Linha dos dias fixa no topo ao rolar a página =====
+(function(){
+  const wrap=document.getElementById("wrap"); if(!wrap) return;
+  const fh=document.createElement("div"); fh.id="fhead"; document.body.appendChild(fh);
+  let src=null, box=null, tb=null;
+  function build(){
+    tb=wrap.querySelector("table"); fh.innerHTML=""; fh.style.display="none"; src=null; box=null;
+    if(!tb||!tb.tHead) return;
+    box=tb.parentElement; src=tb.tHead;
+    const t=document.createElement("table"); t.className=tb.className; t.style.width=tb.offsetWidth+"px"; t.style.tableLayout="fixed";
+    const h=src.cloneNode(true); t.appendChild(h);
+    const o=src.querySelectorAll("th"), c=h.querySelectorAll("th");
+    c.forEach((x,i)=>{ const w=o[i].getBoundingClientRect().width+"px"; x.style.width=w; x.style.minWidth=w; x.style.maxWidth=w; });
+    if(tb.classList.contains("htab")&&VIEW!=null){ const r0=h.querySelector(".rh"), ds=(DAY&&Object.values(DAY)[0]||{}).time; if(r0&&ds) r0.innerHTML=`<b style="color:var(--ink);font-size:.8rem">${dl(ds[VIEW])}</b>`; }
+    fh.appendChild(t); upd();
+  }
+  function upd(){
+    if(!src||!box||!tb.isConnected){ fh.style.display="none"; return; }
+    const r=src.getBoundingClientRect(), tr=tb.getBoundingClientRect(), br=box.getBoundingClientRect();
+    const on=r.top<0 && tr.bottom>r.height+40;
+    fh.style.display=on?"block":"none"; if(!on) return;
+    fh.style.left=br.left+"px"; fh.style.width=br.width+"px"; fh.scrollLeft=box.scrollLeft;
+  }
+  fh.addEventListener("click",e=>{ const th=e.target.closest("th"); if(!th||!src) return; const i=[...fh.querySelectorAll("th")].indexOf(th), o=src.querySelectorAll("th")[i]; if(o) o.click(); });
+  new MutationObserver(()=>requestAnimationFrame(build)).observe(wrap,{childList:true,subtree:false});
+  wrap.addEventListener("scroll",upd,{passive:true,capture:true});
+  window.addEventListener("scroll",upd,{passive:true});
+  window.addEventListener("resize",()=>requestAnimationFrame(build));
+  build();
+})();
 </script>
 </body>
 </html>
