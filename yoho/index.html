@@ -93,7 +93,7 @@
   .legic span{display:inline-flex;align-items:center;gap:3px}
   .legic .wi{width:22px;height:22px;margin:0}
   .rh .tot.pre{background:var(--chip);color:var(--muted);font-weight:600;font-size:.62rem;white-space:nowrap;padding:1px 5px}
-  .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
+  .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-p{font-size:.62rem;font-weight:600;background:var(--chip);color:var(--muted);border-radius:6px;padding:1px 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
   .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
   .fcd .tp{margin-top:2px;font-size:.66rem}
   .fcd .hi{color:#d9480f;font-weight:600}
@@ -192,7 +192,7 @@
   .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400}
   .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
   #exbtn{display:inline-block;margin:6px 0 0 6px;border:1px solid #fff;background:rgba(255,255,255,.7);color:#1864ab;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
-  body.noexp .sgsub,body.noexp .sgl,body.noexp #smnote,body.noexp #tap,body.noexp .leg,body.noexp #legic,body.noexp .src{display:none!important}
+  body.noexp .sgsub,body.noexp .sgl,body.noexp #smnote,body.noexp #altnote,body.noexp #tap,body.noexp .leg,body.noexp #legic,body.noexp .src{display:none!important}
 </style>
 </head>
 <body class="noexp">
@@ -210,9 +210,11 @@
     <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)<br>👇 タップでグラフと詳しい予報</div>
     <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
     <details class="sgl"><summary>ℹ️ 見かた</summary>
+      <div><b>🏆の行</b>：16日間で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
+      <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
-      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。スキー場ごとの量は下の表で確認できます。</div>
-      <div><b>グラフ</b>：いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
+      <div><b>グラフ</b>：日付をタップすると、その日の詳しい予想が下に出ます。いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
       <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
   </div>
 
@@ -220,14 +222,20 @@
     <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
     <div class="altw"><span class="altl">⛰️ 予報の標高</span><div class="seg" id="altseg"><button data-alt="base">山麓</button><button data-alt="mid">中腹</button><button data-alt="top">山頂</button></div></div>
     <div class="altw"><span class="altl">❄️ 雪の表示</span><div class="seg" id="smseg"><button data-sm="night"><svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg> 朝の新雪</button><button data-sm="day">☀️ 日中の降雪</button></div></div>
+    <div class="smnote" id="altnote"></div>
     <div class="smnote" id="smnote"></div>
-    <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b></div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪・リフト料金・駐車場・営業時間など）</div></div>
+    <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b>（◀前日・翌日▶で移動、「16日間に戻る」で戻る）</div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪の測定地点・リフト料金・駐車場・営業時間など）</div></div>
     <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
     <div class="leg">
       <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
       <span><b style="color:#0b4f8a">cm</b> <span id="smleg">朝の新雪</span> · 💧 雨 (mm)</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>その日いちばん雪が多い</span>
-      <span><b class="tot-l">40 cm</b> スキー場発表の積雪</span>
+      <span><b class="tot-l">40 cm</b> スキー場発表の積雪（下の小さい文字は測定地点。例：山頂駅）</span>
+      <span><b class="tot-e">≈ 10 cm</b> 発表がないときの予報からの推定</span>
+      <span><b class="tot-p">オープン前</b> まだ営業していない</span>
+      <span><b>—</b> 積雪の発表なし</span>
+      <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
+      <span><b>–</b> 降らない</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -404,7 +412,7 @@ function render(){
 let VIEW=null; let HRC={};
 let ALT="mid"; try{ ALT=localStorage.getItem("yoho_alt")||"mid"; }catch(e){}
 function elv(s){ return ALT==="base"?s.base:ALT==="top"?s.top:Math.round((s.base+s.top)/2); }
-function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; }
+function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; const an=document.getElementById("altnote"); if(an) an.innerHTML="⛰️ <b>予報の標高</b>：いまは<b>"+t[ALT]+"</b>で計算した予報。山頂ほど寒く、雪が多めになります。"; }
 document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("yoho_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
 altUI();
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
@@ -420,7 +428,7 @@ async function loadHour(ds){
 }
 function renderHour(times, rows){
   const wrap=document.getElementById("wrap"), ds=times[VIEW], td=todayYMD();
-  document.getElementById("best").style.display="none"; document.getElementById("tap").style.display="none";
+  document.getElementById("tap").style.display="none";
   document.getElementById("ctt").textContent=`${dl(ds)} 1時間ごとの予報`;
   const nav=`<div class="hnav"><button type="button" id="hback">← 16日間に戻る</button><span class="hsp"></span><button type="button" id="hprev"${VIEW<=0?" disabled":""}>◀ 前日</button><button type="button" id="hnext"${VIEW>=times.length-1?" disabled":""}>翌日 ▶</button></div>`;
   const h=HRC[ds];
@@ -442,7 +450,7 @@ function renderHour(times, rows){
 }
 function bindNav(times){
   const b=id=>document.getElementById(id);
-  b("hback").onclick=()=>{ VIEW=null; document.getElementById("best").style.display=""; document.getElementById("tap").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
+  b("hback").onclick=()=>{ VIEW=null; document.getElementById("tap").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
   b("hprev").onclick=()=>{ if(VIEW>0){ VIEW--; render(); } };
   b("hnext").onclick=()=>{ if(VIEW<times.length-1){ VIEW++; render(); } };
 }
