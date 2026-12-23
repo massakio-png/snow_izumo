@@ -182,11 +182,14 @@
   .sgns{display:inline-block;font-size:.74rem;font-weight:700;color:#1864ab;background:#fff;border:1px solid #a5d8ff;border-radius:999px;padding:0 6px;margin-left:3px}
   .sgg summary,.sgl summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#1864ab;padding:4px 0} .sgg svg{display:block;max-width:100%} .sghit{cursor:pointer}
   .sgdet{font-size:.8rem;min-height:2.4em;margin:2px 0;padding:6px 9px;border-radius:8px;background:#f1f3f5;color:#222}
-  #snowg details.sgp{margin:0;padding:7px 0;border-top:1px solid var(--line)} #snowg details.sgp:first-child{border-top:0}
-  #snowg details.sgp>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:6px;font-size:.84rem} #snowg details.sgp>summary::-webkit-details-marker{display:none}
-  #snowg details.sgp>summary::after{content:"▸";margin-left:auto;color:#1864ab;font-size:.8rem} #snowg details.sgp[open]>summary::after{content:"▾"}
+  #snowg details.sgp{margin:0 0 6px;padding:0;border:1px solid #d0e3f5;border-radius:10px;background:#f5faff;overflow:hidden}
+  #snowg details.sgp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:.84rem;padding:7px 6px 7px 10px;-webkit-tap-highlight-color:rgba(24,100,171,.15)} #snowg details.sgp>summary::-webkit-details-marker{display:none}
+  #snowg details.sgp>summary:active{background:#e3f0fc}
+  #snowg details.sgp>summary::after{content:"▼";margin-left:auto;flex:0 0 24px;height:24px;line-height:24px;text-align:center;align-self:center;font-size:.66rem;color:#fff;background:#1c7ed6;border-radius:50%}
+  #snowg details.sgp[open]{background:#fff;border-color:#74c0fc} #snowg details.sgp[open]>summary{background:#e7f5ff;border-bottom:1px solid #d0e3f5} #snowg details.sgp[open]>summary::after{content:"▲";background:#868e96}
+  #snowg .sgin{padding:6px 8px 8px}
   #snowg .sgn{flex:0 0 4.4em;white-space:nowrap;font-weight:800;font-size:.86rem} .sgst{color:#e67700;font-weight:800} .sgds{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:700;color:#0b3d66}
-  .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400} .sgin{padding-top:6px}
+  .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400}
   .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
 </style>
 </head>
@@ -202,7 +205,7 @@
   <div class="card" id="snowg">
     <div class="ct"><b>❄️ いつ行く？ 雪が降りそうな日</b></div>
     <div class="best" id="best"></div>
-    <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)　タップで詳しく</div>
+    <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)<br>👇 タップでグラフと詳しい予報</div>
     <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
     <details class="sgl"><summary>ℹ️ 見かた</summary>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
