@@ -88,7 +88,7 @@
   .rh .tot.on{background:#1c7ed6;color:#fff}
   .badge{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:1px}
   .badge.op{background:var(--goodbg);color:var(--good)} .badge.cl{background:var(--chip);color:var(--muted)}
-  .fcd{min-width:58px;background:#fff;border:1px solid #dee2e6;border-radius:9px;padding:4px 3px 5px;text-align:center;font-size:.72rem;line-height:1.3}
+  .fcd{position:relative;min-width:58px;background:#fff;border:1px solid #dee2e6;border-radius:9px;padding:4px 3px 5px;text-align:center;font-size:.72rem;line-height:1.3}
   .fcd .ic{font-size:1.15rem;line-height:1.35}
   .wi{width:38px;height:38px;display:block;margin:0 auto 3px}
   .fcd .ic{line-height:0}
@@ -244,6 +244,7 @@
   .pgsw a{color:#1864ab;opacity:.75} .pgsw a:active{background:rgba(255,255,255,.7)}
   .ttx{font-size:clamp(1.05rem,3vw,1.4rem)}
   #exbtn{margin:0 0 0 4px;padding:2px 9px;font-size:.72rem;vertical-align:1px}
+  .dfm{position:absolute;top:1px;right:2px;font-size:.62rem;line-height:1} .cbox.dft{background:#f1f3f5}
 </style>
 </head>
 <body class="noexp">
@@ -287,6 +288,7 @@
       <span><b>—</b> 積雪の発表なし</span>
       <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
       <span><b>–</b> 降らない</span>
+      <span>🌬️ 風で雪が運ばれやすい（🌬️🌬️とても強い）。くわしくはスキー場カードで</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -444,6 +446,19 @@ function splitSnow(j){
   d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
   return d;
 }
+const DIR8=["北","北東","東","南東","南","南西","西","北西"];
+function dir8(deg){ return deg==null?"":DIR8[Math.round(((deg%360)+360)%360/45)%8]; }
+// 🌬️ 風で雪が運ばれやすい日：新雪（前日+当日≥2cm）＋強い風（最大7m/s以上か瞬間13m/s以上）＋寒さ（最高気温0℃以下）
+function drift(d,i){ if(!d||!d.wind_speed_10m_max) return null; const w=d.wind_speed_10m_max[i], g=d.wind_gusts_10m_max?d.wind_gusts_10m_max[i]:null, t=d.temperature_2m_max[i];
+  const fresh=(d.snowfall_sum[i]||0)+(i>0?(d.snowfall_sum[i-1]||0):0);
+  if(w==null||fresh<2||t>0) return null; if(!(w>=7||(g!=null&&g>=13))) return null;
+  return {lv:(w>=10||(g!=null&&g>=18))?2:1, w, g, dir:d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null, fresh}; }
+function leeTxt(deg){ if(deg==null) return ""; const from=dir8(deg), lee=dir8(deg+180); return `${from}の風 → ${lee}向きの斜面・谷・コースのわきに雪がたまりやすく、尾根や風が当たる側は雪が飛ばされて固くなりやすい`; }
+function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) return ""; const td=todayYMD(); const out=[], dirs=[];
+  d.time.forEach((ds,i)=>{ if(ds<td||i>=10) return; const f=drift(d,i); if(!f) return; const dn=dir8(f.dir); if(f.dir!=null&&!dirs.some(x=>dir8(x)===dn)) dirs.push(f.dir);
+    out.push(`<div class="ln">${f.lv===2?"🌬️🌬️":"🌬️"} <strong>${dl(ds)}</strong> ${dn?dn+"の風 ":""}最大${Math.round(f.w)}m/s${f.g!=null?`（瞬間${Math.round(f.g)}）`:""}・新雪${fmt(f.fresh)}cm</div>`); });
+  return `<div class="cbox dft"><div class="ct2">🌬️ 風で雪が運ばれそうな日（10日以内）</div>${out.length?out.join("")+dirs.map(x=>`<div class="ln mut">👉 ${leeTxt(x)}</div>`).join(""):'<div class="ln mut">いまのところ、強い風で雪が大きく動きそうな日はありません。</div>'}
+    <div class="ln mut">新雪・強い風・寒さがそろうと、雪が風で運ばれて、場所によって深くなったり、少なくなったりします。予報からの目安です。</div></div>`; }
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
   document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
@@ -476,7 +491,8 @@ function render(){
       const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
       const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
-      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+      const df=drift(d,i), dfm=df?`<span class="dfm" title="風で雪が運ばれやすい">${df.lv===2?"🌬️🌬️":"🌬️"}</span>`:"";
+      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}${df?" · 風で雪が運ばれやすい":""}">${dfm}<div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
     return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
@@ -555,7 +571,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 async function loadDaily(){
   const my=ALT;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
   const D={},C={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=splitSnow(j[i]); if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   if(my!==ALT) return; DAY=D; CUR=C;
@@ -714,6 +730,7 @@ function showCard(id){
     </div>
     ${morningBox(id)}
     ${tripBox(id)}
+    ${driftBox(id)}
     <div class="ptnote">📍 <b>積雪の測定地点</b>：${esc(ptDesc(id))} <span class="ckd">（2026/12/22 公式サイトで確認）</span></div>
     ${tipsBox(s,inf)}
     ${histBox}
