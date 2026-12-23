@@ -191,13 +191,15 @@
   #snowg .sgn{flex:0 0 4.4em;white-space:nowrap;font-weight:800;font-size:.86rem} .sgst{color:#e67700;font-weight:800} .sgds{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:700;color:#0b3d66}
   .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400}
   .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
+  #exbtn{display:inline-block;margin:6px 0 0 6px;border:1px solid #fff;background:rgba(255,255,255,.7);color:#1864ab;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+  body.noexp .sgsub,body.noexp .sgl,body.noexp #smnote,body.noexp #tap,body.noexp .leg,body.noexp #legic,body.noexp .src{display:none!important}
 </style>
 </head>
-<body>
+<body class="noexp">
 <header>
   <h1>🌤️ 広島 16日間予報</h1>
   <p class="sub">恐羅漢・女鹿平・大佐・瑞穂・わかさ氷ノ山の天気を比較</p>
-  <a class="back xl" id="xlink" href="https://massakio-png.github.io/snow_izumo/chubu/">🗾 遠征 16日間予報 →</a>
+  <a class="back xl" id="xlink" href="https://massakio-png.github.io/snow_izumo/chubu/">🗾 遠征 16日間予報 →</a><button id="exbtn" type="button"></button>
   <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
 </header>
 <main>
@@ -736,6 +738,11 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
   let rw=0; addEventListener("resize",()=>{ if(F&&Math.abs(root.clientWidth-rw)>40){ rw=root.clientWidth; render(); } });
 })();
 
+</script>
+<script>
+(function(){ const b=document.getElementById("exbtn"); let on=false; try{on=localStorage.getItem("snow_exp")==="1";}catch(e){}
+  const ui=()=>{ document.body.classList.toggle("noexp",!on); b.textContent=on?"ℹ️ 説明をかくす":"ℹ️ 説明を表示"; };
+  b.onclick=()=>{ on=!on; try{localStorage.setItem("snow_exp",on?"1":"0");}catch(e){} ui(); }; ui(); })();
 </script>
 </body>
 </html>
