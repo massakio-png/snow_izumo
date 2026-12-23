@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>遠征 16日間予報</title>
+<style>
+  :root{
+    --bg:#b9d4f2; --card:#fff; --ink:#1b2430; --muted:#5d6b7a; --line:#e2e7ee;
+    --accent:#1f6feb; --good:#16794c; --goodbg:#e6f4ec; --warn:#9a5b00; --warnbg:#fff4e0;
+    --chip:#eef2f7; --radius:14px; --head:#1f3350;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1a33; --card:#1c242e; --ink:#e7edf3; --muted:#9aa8b6; --line:#2a3440;
+      --accent:#5b9cff; --good:#5fd39a; --goodbg:#16301f; --warn:#f0b35a; --warnbg:#33260f; --chip:#222c37; --head:#cfdcec; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
+  h1{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 6px}
+  .sub{color:var(--head);margin:0;font-size:.95rem;font-weight:500}
+  td[data-i],thead th[data-i]{cursor:pointer}
+  td[data-i]:hover .fcd{border-color:#74c0fc}
+  tr.grp th.ga{font-size:.78rem;font-weight:800;white-space:nowrap;padding:4px 0}
+  tr.grp th.ga .gan{color:#fff;background:var(--head);border-radius:8px;padding:4px 8px}
+  tr.grp th.ga .gai{font-size:.72rem;margin-left:4px;letter-spacing:1px}
+  tr.grp td.gl{border-bottom:2px solid var(--head)}
+  .tap{font-size:.76rem;color:#1864ab;background:#e7f5ff;border:1px solid #a5d8ff;border-radius:9px;padding:5px 10px;margin:0 2px 8px}
+  .hnav{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
+  .hnav .hsp{flex:1}
+  .hnav button{font:inherit;font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .hnav #hback{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .hnav button:disabled{opacity:.4;cursor:default}
+  .hw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .htab .fcd,.htab thead th{min-width:48px}
+  .htab thead th.hh{text-transform:none}
+  .htab thead th.past,.fcd.past{opacity:.45}
+  .langbtn{display:block;margin:0 0 8px auto;font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .back.xl{margin:10px 0 0}
+  .back{display:inline-block;margin:0 0 10px;font-size:.85rem;font-weight:600;color:var(--head);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px}
+  main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
+  @media (max-width:420px){ main,header{padding-left:12px;padding-right:12px} }
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(15,40,80,.08)}
+  .ptitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;margin-bottom:10px;white-space:nowrap}
+  .ptitle #upd{font-weight:500;font-size:.75rem;color:var(--muted);margin-left:auto}
+  .pgrid{display:grid;grid-template-columns:1fr;gap:10px 12px}
+  @media (max-width:760px){ .pgrid{grid-template-columns:1fr} }
+  .pgrid .c-st{grid-column:1/-1}
+  .c-st .pl{display:flex;align-items:center;gap:6px}
+  .stinfo{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+  .mini{font:inherit;font-size:.72rem;font-weight:500;text-transform:none;letter-spacing:0;padding:2px 9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  #stall{margin-left:auto}
+  .ctl{display:flex;flex-direction:column;gap:5px}
+  .pl{font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
+  .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px}
+  .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 4px;border-radius:8px;font:inherit;font-size:.86rem;cursor:pointer;white-space:nowrap;font-weight:400}
+  .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .filters label{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer;user-select:none;display:inline-flex;align-items:center}
+  .filters input{display:none}
+  .filters label:has(input:checked){background:var(--goodbg);border-color:var(--good);color:var(--good);font-weight:600}
+
+  .best{display:flex;gap:6px;align-items:baseline;font-size:.84rem;background:#fff4e6;color:#5c3d00;border-radius:8px;padding:6px 10px;margin:4px 0 6px} .best:empty{display:none} .best b{font-weight:800;color:#d9480f}
+
+  .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:var(--radius);padding:12px}
+  .ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.8rem;color:var(--muted);margin:0 2px 8px}
+  .ct b{color:var(--ink);font-size:.95rem}
+  .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+  table{border-collapse:separate;border-spacing:4px;min-width:100%}
+  th,td{padding:0}
+  thead th{font-size:.66rem;font-weight:700;color:var(--muted);text-transform:uppercase;padding:4px 2px;border-radius:8px;background:var(--chip);min-width:58px;line-height:1.2}
+  thead th .n{display:block;font-size:.95rem;font-weight:800;color:var(--ink);text-transform:none}
+  thead th .t{display:block;font-size:.55rem;font-weight:600;text-transform:none;min-height:.7rem}
+  thead th.sat,thead th.sat .n{color:#1c7ed6}
+  thead th.sun,thead th.sun .n,thead th.hol,thead th.hol .n{color:#e03131}
+  thead th.today{outline:2px solid var(--accent);outline-offset:-2px}
+  thead th.sel{background:var(--accent);color:#fff} thead th.sel .n{color:#fff}
+  .rh{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:84px;max-width:96px;padding:4px 6px 4px 2px;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
+  thead .rh{background:var(--card);cursor:default;text-transform:none;font-size:.72rem;color:var(--muted);font-weight:600}
+  .rh .nm{font-weight:700;font-size:.82rem;color:var(--ink);line-height:1.2;display:block}
+  .rh .mt{font-size:.66rem;color:var(--muted);display:block;white-space:nowrap}
+  .rh .tot{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:0 5px;background:var(--chip);color:var(--muted)}
+  thead .rh .tl{display:block;font-size:.6rem;font-weight:500;margin-top:2px}
+  .rh .tot.est{background:transparent;color:var(--muted);border:1px dashed #adb5bd}
+  .rh .tot.on.est{background:#e7f5ff;color:#1864ab;border:1px dashed #74c0fc}
+  .rh .tot.on{background:#1c7ed6;color:#fff}
+  .badge{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:1px}
+  .badge.op{background:var(--goodbg);color:var(--good)} .badge.cl{background:var(--chip);color:var(--muted)}
+  .fcd{min-width:58px;background:#fff;border:1px solid #dee2e6;border-radius:9px;padding:4px 3px 5px;text-align:center;font-size:.72rem;line-height:1.3}
+  .fcd .ic{font-size:1.15rem;line-height:1.35}
+  .wi{width:38px;height:38px;display:block;margin:0 auto 3px}
+  .fcd .ic{line-height:0}
+  .hic .wi{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.3em;margin:0}
+  .legic{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
+  .legic span{display:inline-flex;align-items:center;gap:3px}
+  .legic .wi{width:22px;height:22px;margin:0}
+  .rh .tot.pre{background:var(--chip);color:var(--muted);font-weight:600;font-size:.62rem;white-space:nowrap;padding:1px 5px}
+  .tot-l{font-size:.68rem;background:#1c7ed6;color:#fff;border-radius:6px;padding:0 5px} .tot-p{font-size:.62rem;font-weight:600;background:var(--chip);color:var(--muted);border-radius:6px;padding:1px 5px} .tot-e{font-size:.68rem;font-weight:700;color:#1864ab;border:1px dashed #74c0fc;background:#e7f5ff;border-radius:6px;padding:0 5px}
+  .src{font-size:.7rem;color:var(--muted);margin:8px 2px 0}
+  .fcd .tp{margin-top:2px;font-size:.66rem}
+  .fcd .hi{color:#d9480f;font-weight:600}
+  .fcd .lo{color:#1c7ed6;font-weight:600}
+  .fcd .pz{font-size:.72rem;color:#868e96;white-space:nowrap;line-height:1.25;min-height:1.2rem}
+  .fcd .pz small{font-size:.6rem;font-weight:600;margin-left:1px}
+  .fcd .pz.on{color:#0b4f8a;font-weight:800;font-size:.98rem} .fcd .pz.on .sm{font-size:.85rem;margin-right:1px}
+  .fcd .pz.rain{color:#5c7cfa;font-weight:600}
+  .fcd.sel{outline:2px solid var(--accent);outline-offset:-2px}
+  .fcd.far{opacity:.5;border-style:dashed}
+  thead th.far{opacity:.55}
+  td.far1,th.far1{border-left:2px dashed #adb5bd;padding-left:4px}
+  thead th.far1{border-left:2px dashed #adb5bd}
+  .fcd.top{box-shadow:inset 0 0 0 2px #1c7ed6}
+  @media (prefers-color-scheme: dark){ .rh .tot.on{background:#1f5f99} }
+  .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted);margin:8px 2px 0}
+  .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
+  @media (max-width:420px){ .seg button{font-size:.8rem} .rh{min-width:72px;max-width:80px} .rh .nm{font-size:.76rem} .badge{display:block;width:max-content;margin:1px 0 0} .fcd,thead th{min-width:54px} }
+  .msg{padding:24px;text-align:center;color:var(--muted);font-size:.9rem}
+  .notes{margin-top:22px;font-size:.85rem;color:var(--muted)} .notes li{margin:4px 0}
+  .notes a{color:var(--head)}
+
+  .rh[data-st]{cursor:pointer}
+  .rh[data-st] .nm{text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+  .rh[data-st] .nm::after{content:" ›";color:var(--accent);font-weight:800}
+  body.noscroll{overflow:hidden}
+  #cardov{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow-y:auto}
+  #cardov[hidden]{display:none}
+  .cd{background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 28px);overflow-y:auto}
+  .cdh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .cdh h2{margin:0;font-size:1.2rem}
+  .cds{font-size:.76rem;color:var(--muted);margin-top:2px}
+  .stt{font-weight:700;border-radius:6px;padding:0 6px} .stt.on{background:var(--goodbg);color:var(--good)} .stt.off{background:var(--chip);color:var(--muted)}
+  .cdx{flex:none;font:inherit;font-size:1rem;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+  .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .cbox{background:var(--chip);border-radius:10px;padding:8px}
+  .cbox small{display:block;color:var(--muted);font-size:.7rem}
+  .cbox b{font-size:.95rem;display:block;line-height:1.3}
+  .cbox em{display:block;font-style:normal;font-size:.68rem;color:var(--muted);margin-top:1px}
+  .ct2{font-size:.78rem;font-weight:700;margin-bottom:5px}
+  .mut{color:var(--muted);font-weight:500}
+  .mrow{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+  .mc{flex:0 0 58px;background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:3px 2px 4px;text-align:center;font-size:.7rem}
+  .mc .wi{width:30px;height:30px;margin:1px auto 2px}
+  .mc .mh{font-size:.6rem;color:#868e96;white-space:nowrap}
+  .mc.past{opacity:.45} .mc.now{border:2px solid var(--accent)} .mc.far{opacity:.55;border-style:dashed}
+  .mc .tp{font-size:.66rem;font-weight:600} .mc .lo{color:#1c7ed6} .mc .hi{color:#d9480f}
+  .mc .pz{font-size:.66rem;color:#868e96;white-space:nowrap;min-height:1rem} .mc .pz.on{color:#0b4f8a;font-weight:800;font-size:.82rem} .mc .pz.rain{color:#5c7cfa;font-weight:600}
+  .mc .pz small{font-size:.56rem;margin-left:1px}
+  .hbars{display:flex;gap:6px;align-items:flex-end;height:96px}
+  .hb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.62rem;color:var(--muted)}
+  .hb b{font-size:.7rem;color:#0b4f8a} .hb i{display:block;width:70%;background:linear-gradient(#e7f5ff,#74c0fc);border-radius:5px 5px 2px 2px;border:1px solid #a5d8ff}
+  .cdet summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:8px 4px;list-style:none}
+  .cdet summary::-webkit-details-marker{display:none}
+  .cdet[open] summary{margin-bottom:4px} .cdet>.cbox{margin-bottom:6px}
+  .alt{position:relative;height:10px;background:#fff;border-radius:6px;border:1px solid var(--line)} .alt i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#74c0fc,#1c7ed6);border-radius:6px}
+  .alts{display:flex;justify-content:space-between;font-size:.6rem;color:var(--muted);margin-top:2px}
+  .lvb{display:flex;border-radius:7px;overflow:hidden;font-size:.64rem;font-weight:700;color:#fff}
+  .lvb i{font-style:normal;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lvb .l1{background:#2f9e44} .lvb .l2{background:#1c7ed6} .lvb .l3{background:#343a40}
+  .prl{margin:0;font-size:.76rem} .prl dt{font-weight:700;margin-top:4px} .prl dd{margin:0 0 0 8px} .prl dd.nt{color:var(--muted);font-size:.68rem}
+  .ln{font-size:.76rem;margin:1px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:4px} .chips span{font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:7px;padding:1px 7px}
+  .lnk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px} .lnk a{font-size:.76rem;font-weight:600;color:var(--accent);background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 9px;text-decoration:none}
+  .msg.sm{padding:8px;font-size:.78rem}
+  .tips{background:#fff9db;border:1px solid #ffe066}
+  .tips ul{margin:0;padding-left:1.1em;font-size:.76rem} .tips li{margin:3px 0}
+  .tips li a{font-size:.7rem;color:var(--accent)}
+  .tips .tnote{font-size:.64rem;color:var(--muted);margin-top:4px}
+  tr.grp th.ga{cursor:pointer}
+  .pgr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pc{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-decoration:none;color:var(--ink)}
+  .pc .pn{font-weight:700;font-size:.8rem;line-height:1.25}
+  .pc .pr{font-size:.7rem;color:#e8590c;margin-top:2px} .pc .pr span{color:var(--muted)}
+  .pc .pp{font-size:.82rem;font-weight:700;margin-top:3px} .pc .pp small{font-size:.62rem;color:var(--muted);font-weight:500}
+  .pc .p2{font-size:.68rem;color:#2b8a3e;font-weight:600}
+  .pc .pd{font-size:.68rem;color:#1c4f8a;margin-top:3px;background:#e7f1fb;border-radius:6px;padding:2px 5px}
+  .pc .ph{font-size:.68rem;color:#5c3d00;background:#fff4d6;border-radius:6px;padding:2px 5px;margin-top:3px;line-height:1.35}
+  .pc a.pn{display:block;color:var(--ink);text-decoration:none}
+  .pc .pmap{font-size:.65rem}
+  .pc .plk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .pc .pweb{display:inline-block;font-size:.7rem;font-weight:700;color:#495057;background:#f1f3f5;border:1px solid #dee2e6;border-radius:999px;padding:2px 8px;text-decoration:none}
+  .pc .pig{color:#c2255c;background:#fff0f6;border-color:#fcc2d7}
+  .pc .ptel{display:inline-block;font-size:.72rem;font-weight:700;color:#1864ab;background:#e7f5ff;border:1px solid #a5d8ff;border-radius:999px;padding:2px 8px;text-decoration:none}
+  .pc .pdesc{font-size:.7rem;color:#444;line-height:1.4;margin-top:3px}
+  .pc .pd .km{display:inline;font-weight:700;font-size:.74rem}
+  .altw{display:flex;align-items:center;gap:8px;margin:2px 0 8px} .altl{font-size:.78rem;font-weight:700;white-space:nowrap} .altw .seg{flex:1;max-width:300px}
+  .rsel{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}
+  .rsel .rsl{width:100%;font-size:.72rem;color:var(--muted);font-weight:600}
+  .rsel button{font:inherit;font-size:.74rem;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;color:var(--ink)}
+  .rsel button.on{background:#1c4f8a;border-color:#1c4f8a;color:#fff;font-weight:700}
+  .ons{background:#fff4e6;border:1px solid #ffd8a8}
+  .eco{background:#ebfbee;border:1px solid #b2f2bb}
+  .eco .ct2::after{content:"お得";margin-left:6px;font-size:.64rem;background:#2f9e44;color:#fff;border-radius:6px;padding:1px 6px}
+  @media (max-width:340px){ .pgr{grid-template-columns:1fr} }
+  .smnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:0 0 8px;line-height:1.45}
+  .bmoon{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block}
+  #fhead{position:fixed;top:0;z-index:30;overflow:hidden;display:none;background:var(--card);padding:4px 0;box-shadow:0 4px 8px -4px rgba(0,0,0,.3)}
+  #fhead table{margin:0}
+  .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
+  .ptnote{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.45}
+  .ploc{font-size:.72rem;color:#495057;margin:2px 0 3px;line-height:1.4}
+  .pno{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;border-radius:50%;background:#1c7ed6;color:#fff;font-size:.78em;font-weight:800;margin-right:5px;vertical-align:.1em}
+  .pmapall{display:block;margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:#e7f5ff;color:#1864ab;font-weight:700;text-decoration:none;font-size:.85rem} .pmapall small{display:block;font-weight:500;font-size:.68rem;color:#495057;margin-top:2px}
+  .pickw{margin:0 0 8px;border:1px solid #d0e3f5;border-radius:10px;background:#f5faff;overflow:hidden}
+  .pickw summary{list-style:none;cursor:pointer;display:flex;white-space:nowrap;align-items:center;gap:6px;font-size:.84rem;font-weight:700;color:#0b3d66;padding:9px 8px 9px 11px;-webkit-tap-highlight-color:rgba(24,100,171,.15)} .pickw summary::-webkit-details-marker{display:none}
+  .pickw summary:active{background:#e3f0fc} .pickw summary::after{content:"▼";margin-left:auto;flex:0 0 24px;height:24px;line-height:24px;text-align:center;font-size:.66rem;color:#fff;background:#1c7ed6;border-radius:50%}
+  .pickw[open]{background:#fff;border-color:#74c0fc} .pickw[open] summary{background:#e7f5ff;border-bottom:1px solid #d0e3f5} .pickw[open] summary::after{content:"▲";background:#868e96}
+  #pickbox{padding:6px 9px 8px} #pickn{font-weight:400;color:#495057;font-size:.76rem} .pkh{font-size:.7rem;font-weight:400;color:#1864ab}
+  .pkall{display:flex;gap:6px;margin:6px 0} .pkg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;align-items:center}
+  .pickw button{border:1px solid var(--line);background:var(--card);color:#868e96;border-radius:999px;padding:6px 10px;font-size:.8rem;cursor:pointer;min-height:34px}
+  .pickw .pka{font-weight:800;border-radius:8px} .pickw button.on{background:#1864ab;border-color:#1864ab;color:#fff}
+  .ckd{font-size:.68rem;font-weight:500;color:#868e96}
+  .trg,.mgr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0} .trg div,.mgr div{background:var(--bg);border-radius:8px;padding:6px 8px} .trg small,.mgr small{display:block;font-size:.68rem;color:#868e96} .trg b,.mgr b{font-size:.95rem} .trg em{display:block;font-style:normal;font-size:.66rem;color:#868e96}
+  .mgr .qp{color:#1864ab} .mgr .qm{color:#5f3dc4} .mgr .qw{color:#c92a2a} .mgr .qn{color:#495057;font-size:.82rem}
+  .orseg{margin:6px 0 2px;max-width:260px}
+  .t850{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 10px}
+  .t850 summary{cursor:pointer;font-weight:800;font-size:.9rem;padding:6px 0} .t850 summary small{font-weight:500;color:#868e96;font-size:.72rem}
+  .t8p{margin:6px 0 4px} .t8n{font-weight:800;font-size:.85rem;margin:2px 0}
+  .t8p svg{display:block;max-width:100%} .t8y{font-size:9px;text-anchor:end;fill:#555} .t8x{font-size:9px;text-anchor:middle;fill:#333}
+  .t8v{font-size:9px;text-anchor:middle;fill:#222;font-weight:700} .t8d{font-size:8px;text-anchor:middle} .t8d.c{fill:#1864ab} .t8d.w{fill:#c92a2a}
+  .t8l{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.7rem;margin:6px 0} .t8l i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px} .t8l i.ln{border-top:2px dashed #2b8a3e;height:0;width:16px;border-radius:0}
+  #snowg .sgsub{font-size:.78rem;color:#6b7380;margin:2px 0 6px}
+  .sgp{margin:10px 0 14px;padding-top:8px;border-top:1px solid var(--line)} .sgp:first-child{border-top:0;padding-top:0} .sgn{font-weight:800;font-size:.95rem}
+  .sgsum{font-size:.82rem;line-height:1.6;margin:3px 0 5px;padding:0;list-style:none} .sgsum li{padding-left:1.1em;text-indent:-1.1em} .sgsum li::before{content:"▶ ";color:#c2255c;font-size:.62rem}
+  .sgbest{font-size:.82rem;background:#e7f5ff;color:#0b3d66;border-radius:8px;padding:6px 9px;margin:4px 0}
+  .sgns{display:inline-block;font-size:.74rem;font-weight:700;color:#1864ab;background:#fff;border:1px solid #a5d8ff;border-radius:999px;padding:0 6px;margin-left:3px}
+  .sgg summary,.sgl summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#1864ab;padding:4px 0} .sgg svg{display:block;max-width:100%} .sghit{cursor:pointer}
+  .sgdet{font-size:.8rem;min-height:2.4em;margin:2px 0;padding:6px 9px;border-radius:8px;background:#f1f3f5;color:#222}
+  #snowg details.sgp{margin:0 0 6px;padding:0;border:1px solid #d0e3f5;border-radius:10px;background:#f5faff;overflow:hidden}
+  #snowg details.sgp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:.84rem;padding:7px 6px 7px 10px;-webkit-tap-highlight-color:rgba(24,100,171,.15)} #snowg details.sgp>summary::-webkit-details-marker{display:none}
+  #snowg details.sgp>summary:active{background:#e3f0fc}
+  #snowg details.sgp>summary::after{content:"▼";margin-left:auto;flex:0 0 24px;height:24px;line-height:24px;text-align:center;align-self:center;font-size:.66rem;color:#fff;background:#1c7ed6;border-radius:50%}
+  #snowg details.sgp[open]{background:#fff;border-color:#74c0fc} #snowg details.sgp[open]>summary{background:#e7f5ff;border-bottom:1px solid #d0e3f5} #snowg details.sgp[open]>summary::after{content:"▲";background:#868e96}
+  #snowg .sgin{padding:6px 8px 8px}
+  #snowg .sgn{flex:0 0 4.4em;white-space:nowrap;font-weight:800;font-size:.86rem} .sgst{color:#e67700;font-weight:800} .sgds{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:700;color:#0b3d66}
+  .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400}
+  .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
+  #exbtn{display:inline-block;border:1px solid #fff;background:rgba(255,255,255,.7);color:#1864ab;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+  body.noexp .sgsub,body.noexp .sgl,body.noexp #smnote,body.noexp #altnote,body.noexp #tap,body.noexp .leg,body.noexp #legic,body.noexp .src{display:none!important}
+  h1.ttl{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .pgsw{display:inline-flex;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.8);border-radius:14px;padding:3px;gap:2px}
+  .pgsw>*{font-size:clamp(1.05rem,3vw,1.4rem);font-weight:800;padding:5px 12px;border-radius:11px;text-decoration:none;white-space:nowrap}
+  .pgsw .on{background:#fff;color:var(--head,#0b3d66);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .pgsw a{color:#1864ab;opacity:.75} .pgsw a:active{background:rgba(255,255,255,.7)}
+  .ttx{font-size:clamp(1.05rem,3vw,1.4rem)}
+  #exbtn{margin:0 0 0 4px;padding:2px 9px;font-size:.72rem;vertical-align:1px}
+</style>
+</head>
+<body class="noexp">
+<header>
+  <h1 class="ttl"><span class="pgsw" role="tablist"><span class="on" aria-current="page">🗾 遠征</span><a id="xlink" href="https://massakio-png.github.io/snow_izumo/yoho/">🏔️ 広島</a></span><span class="ttx">16日間予報</span></h1>
+  <p class="sub">北信州・白馬・妙高・奥美濃18スキー場の天気を比較 <button id="exbtn" type="button"></button></p>
+  <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
+</header>
+<main>
+
+  <div class="card" id="snowg">
+    <div class="ct"><b>❄️ いつ行く？ 雪が降りそうな日</b></div>
+    <div class="best" id="best"></div>
+    <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)<br>👇 タップでグラフと詳しい予報</div>
+    <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
+    <details class="sgl"><summary>ℹ️ 見かた</summary>
+      <div><b>🏆の行</b>：16日間で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
+      <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
+      <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
+      <div><b>グラフ</b>：日付をタップすると、その日の詳しい予想が下に出ます。いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
+      <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
+  </div>
+
+  <div class="card">
+    <div class="ct"><b><span class="hic" data-ic="nevefraca"></span> <span id="ctt">スキー場別の予報</span></b><span><span id="upd"></span></span></div>
+    <div class="altw"><span class="altl">⛰️ 予報の標高</span><div class="seg" id="altseg"><button data-alt="base">山麓</button><button data-alt="mid">中腹</button><button data-alt="top">山頂</button></div></div>
+    <div class="altw"><span class="altl">❄️ 雪の表示</span><div class="seg" id="smseg"><button data-sm="night"><svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg> 朝の新雪</button><button data-sm="day">☀️ 日中の降雪</button></div></div>
+    <div class="smnote" id="altnote"></div>
+    <div class="smnote" id="smnote"></div>
+    <details class="pickw" id="pickw"><summary>🎿 比較するスキー場を選ぶ <span id="pickn"></span></summary><div id="pickbox"></div></details>
+    <div class="tap" id="tap"><div>👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b>（◀前日・翌日▶で移動、「16日間に戻る」で戻る）</div><div>👆 <b>スキー場名</b>をタップ → <b>スキー場カード</b>（積雪の測定地点・翌朝の雪・行き方と料金・リフト料金・営業時間など）</div><div>👆 <b>エリア名</b>（北信州・白馬など 🍴🏨♨️）をタップ → <b>食事・宿・温泉のおすすめ</b>（Googleの評価・料金・スキー場からの距離）</div><div>🎿 <b>比較するスキー場を選ぶ</b> → 表に出すスキー場を選べます（エリア名のボタンでまとめて選択）</div></div>
+    <div class="wrap" id="wrap"><div class="msg">carregando previsão…</div></div>
+    <div class="leg">
+      <span><b class="lo" style="color:#1c7ed6">最低</b> / <b style="color:#d9480f">最高</b> °C</span>
+      <span><b style="color:#0b4f8a">cm</b> <span id="smleg">朝の新雪</span> · 💧 雨 (mm)</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 2px #1c7ed6"></i>その日いちばん雪が多い</span>
+      <span><b class="tot-l">40 cm</b> スキー場発表の積雪（下の小さい文字は測定地点。例：山頂駅）</span>
+      <span><b class="tot-e">≈ 10 cm</b> 発表がないときの予報からの推定</span>
+      <span><b class="tot-p">オープン前</b> まだ営業していない</span>
+      <span><b>—</b> 積雪の発表なし</span>
+      <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
+      <span><b>–</b> 降らない</span>
+      <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
+    </div>
+    <div class="legic" id="legic"></div>
+    <div class="src">予報：Open-Meteo（<span id="altsrc"></span>）。5日以上先の予報は大きく変わることがあります。</div>
+  </div>
+
+</main>
+<script>
+const ST=[
+  {id:"nozawa",area:"北信州",name:"Nozawa Onsen",ja:"野沢温泉",yo:"のざわおんせん",base:565,top:1650,min:0},
+  {id:"romance",area:"北信州",name:"Romance no Kamisama",ja:"ロマンスの神様",yo:"ろまんすのかみさま",base:469,top:1271,min:0},
+  {id:"togari",area:"北信州",name:"Togari Onsen",ja:"戸狩温泉",yo:"とがりおんせん",base:400,top:1050,min:0},
+  {id:"madarao",area:"北信州",name:"Madarao",ja:"斑尾",yo:"まだらお",base:916,top:1346,min:0},
+  {id:"tangram",area:"北信州",name:"Tangram",ja:"タングラム",yo:"たんぐらむ",base:800,top:1320,min:0},
+  {id:"goryu",area:"白馬",name:"Goryu・47",ja:"47五竜",yo:"ごりゅう",base:750,top:1676,min:0},
+  {id:"iwatake",area:"白馬",name:"Iwatake",ja:"岩岳",yo:"いわたけ",base:750,top:1289,min:0},
+  {id:"cortina",area:"白馬",name:"Cortina",ja:"コルチナ",yo:"こるちな",base:872,top:1402,min:0},
+  {id:"happo",area:"白馬",name:"Happo-one",ja:"八方",yo:"はっぽう",base:760,top:1831,min:0},
+  {id:"tsugaike",area:"白馬",name:"Tsugaike",ja:"栂池",yo:"つがいけ",base:800,top:1704,min:0},
+  {id:"arai",area:"妙高・糸魚川",name:"Lotte Arai",ja:"ロッテアライ",yo:"ろってあらい",base:329,top:1280,min:0},
+  {id:"charmant",area:"妙高・糸魚川",name:"Charmant Hiuchi",ja:"シャルマン火打",yo:"しゃるまんひうち",base:501,top:1009,min:0},
+  {id:"akakura",area:"妙高・糸魚川",name:"Akakura Onsen",ja:"赤倉温泉",yo:"あかくらおんせん",base:750,top:1250,min:0},
+  {id:"meiho",area:"奥美濃",name:"Meiho",ja:"めいほう",yo:"めいほう",base:900,top:1600,min:0},
+  {id:"takasu",area:"奥美濃",name:"Takasu Snow Park",ja:"高鷲スノーパーク",yo:"たかすすのーぱーく",base:950,top:1550,min:0},
+  {id:"dyna",area:"奥美濃",name:"Dynaland",ja:"ダイナランド",yo:"だいならんど",base:983,top:1430,min:0},
+  {id:"whitepia",area:"奥美濃",name:"Whitepia Takasu",ja:"ホワイトピア",yo:"ほわいとぴあ",base:1050,top:1405,min:0},
+  {id:"washigatake",area:"奥美濃",name:"Washigatake",ja:"鷲ヶ岳",yo:"わしがたけ",base:910,top:1350,min:0}];
+const AREAS=["北信州","白馬","妙高・糸魚川","奥美濃"];
+const LL={nozawa:[36.9208,138.4526],romance:[36.8199,138.4032],togari:[36.9322,138.3879],madarao:[36.8525,138.2909],tangram:[36.8539,138.2627],goryu:[36.6632,137.8366],iwatake:[36.7157,137.8573],cortina:[36.777,137.8885],happo:[36.7022,137.8333],tsugaike:[36.7492,137.8663],arai:[36.9897,138.1812],charmant:[37.0033,138.0707],akakura:[36.8909,138.1764],meiho:[35.9419,137.0428],takasu:[35.9983,136.8776],dyna:[35.9907,136.8678],whitepia:[35.9559,136.9349],washigatake:[35.9432,136.9197]};
+const WD=["dom","seg","ter","qua","qui","sex","sáb"];
+const JM=true;
+const WDJ=["日","月","火","水","木","金","土"];
+const L=(pt,ja)=>JM?ja:pt;
+const nm=s=>JM?s.ja:s.name;
+const byName=(a,b)=>JM?a.yo.localeCompare(b.yo,"ja"):a.name.localeCompare(b.name);
+const FER_JP={"2027-01-01":"Ano-Novo","2027-01-11":"Seijin","2027-02-11":"Fundação","2027-02-23":"Imperador","2027-03-22":"Equinócio"};
+// Ícones do tempo no estilo Weathernews: fundo colorido (contraforma) e desenho branco (forma)
+const IC=(()=>{
+  const W="#fff";
+  const BG={moon:"#3d4f9f",sun:"#ff8a1f",cloud:"#9aa5b1",umb:"#2f6fd6",man:"#4dabf7",fog:"#b8c0c8",storm:"#6c7682"};
+  const P={
+    sun:`<circle cx="16" cy="16" r="6.6" fill="${W}"/>`+[0,45,90,135,180,225,270,315].map(a=>`<rect x="14.8" y="3" width="2.4" height="4.4" rx="1.2" fill="${W}" transform="rotate(${a} 16 16)"/>`).join(""),
+    cloud:`<path d="M9.6 23.5h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 12.8a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/>`,
+    umb:`<path d="M16 6c-6 0-10.2 4.2-10.5 9.2.8-1 1.9-1.5 3.1-1.5s2.4.6 3.2 1.6c.8-1 2-1.6 3.4-1.6h1.6c1.4 0 2.6.6 3.4 1.6.8-1 2-1.6 3.2-1.6s2.3.5 3.1 1.5C26.2 10.2 22 6 16 6z" fill="${W}"/><path d="M16 14v9.4a2.6 2.6 0 0 1-5.2 0" fill="none" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>`,
+    man:`<circle cx="16" cy="20.6" r="7.4" fill="${W}"/><circle cx="16" cy="11" r="5.2" fill="${W}"/>`,
+    moon:`<path d="M19.5 6.5a9.6 9.6 0 1 0 6 16.2A8 8 0 0 1 19.5 6.5z" fill="${W}"/>`,
+    fog:`<rect x="6" y="10" width="20" height="2.8" rx="1.4" fill="${W}"/><rect x="8" y="15" width="18" height="2.8" rx="1.4" fill="${W}"/><rect x="6" y="20" width="16" height="2.8" rx="1.4" fill="${W}"/>`,
+    storm:`<path d="M9.6 19h13a5 5 0 0 0 .7-9.95A7 7 0 0 0 10.4 8.3a5.4 5.4 0 0 0-.8 10.7z" fill="${W}"/><path d="M17.6 15.5l-5 7h3.6l-2 5.5 7-8h-3.7l2.4-4.5z" fill="#ffd43b"/>`,
+  };
+  const svg=b=>`<svg class="wi" viewBox="0 0 32 32" aria-hidden="true">${b}</svg>`;
+  const one=k=>svg(`<rect width="32" height="32" rx="7" fill="${BG[k]}"/>${P[k]}`);
+  // dois tempos no mesmo dia: canto de cima à esquerda = A, canto de baixo à direita = B
+  const two=(a,b)=>svg(`<defs><clipPath id="r${a}${b}"><rect width="32" height="32" rx="7"/></clipPath></defs><g clip-path="url(#r${a}${b})"><path d="M0 0H32L0 32z" fill="${BG[a]}"/><path d="M32 0V32H0z" fill="${BG[b]}"/><path d="M33 -1L-1 33" stroke="#fff" stroke-width="1.6"/></g><g transform="translate(-.6 -.6) scale(.6)">${P[a]}</g><g transform="translate(13.4 13.4) scale(.6)">${P[b]}</g>`);
+  return {
+    sol: one("sun"),
+    nuvens: two("sun","cloud"),
+    nublado: one("cloud"),
+    nevoa: one("fog"),
+    garoa: two("cloud","umb"),
+    chuva: one("umb"),
+    trovoada: one("storm"),
+    neve: one("man"),
+    nevefraca: two("cloud","man"),
+    lua: one("moon"),
+    luanuvem: two("moon","cloud"),
+    chuvaneve: two("umb","man"),
+  };
+})();
+const ICL=JM?{sol:"晴れ",nuvens:"晴れ時々くもり",nublado:"くもり",nevoa:"霧",garoa:"くもり時々雨",chuva:"雨",trovoada:"雷",neve:"雪",nevefraca:"くもり時々雪",chuvaneve:"雨か雪",lua:"晴れ（夜）",luanuvem:"晴れ時々くもり（夜）"}:{sol:"Sol",nuvens:"Sol e nuvens",nublado:"Nublado",nevoa:"Névoa",garoa:"Garoa",chuva:"Chuva",trovoada:"Trovoada",neve:"Neve",nevefraca:"Neve fraca",chuvaneve:"Chuva e neve",lua:"Céu limpo (noite)",luanuvem:"Nuvens (noite)"};
+// escolhe o ícone pelo código do tempo E pela quantidade prevista
+function wxKind(code,sn,rain,ts=0.5,tr=1,day=1){
+  sn=sn||0; rain=rain||0;
+  if(code>=95) return "trovoada";
+  if(sn>=ts&&rain>=tr) return "chuvaneve";
+  if(sn>=ts) return "neve";
+  const snowCode=(code>=71&&code<=77)||code===85||code===86;
+  if(snowCode&&rain>=tr) return "chuvaneve";
+  if(snowCode) return "nevefraca";
+  if(rain>=tr||(code>=61&&code<=67)||(code>=80&&code<=82)) return "chuva";
+  if(code>=51&&code<=57) return "garoa";
+  if(code===45||code===48) return "nevoa";
+  if(code===3) return "nublado";
+  if(code===1||code===2) return day?"nuvens":"luanuvem";
+  return day?"sol":"lua";
+}
+
+const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); return JM?t:t.replace(".",",");};
+const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
+let DAY=null, SNOW=null, CUR={};
+const PICK=new Set(ST.map(s=>s.id));
+try{ const v=JSON.parse(localStorage.getItem("ensei_pick")||"null"); if(Array.isArray(v)&&v.length){ PICK.clear(); v.forEach(i=>ST.some(s=>s.id===i)&&PICK.add(i)); if(!PICK.size) ST.forEach(s=>PICK.add(s.id)); } }catch(e){}
+function pickUI(){
+  const box=document.getElementById("pickbox"); if(!box) return;
+  box.innerHTML=`<div class="pkall"><button type="button" data-pk="all">すべて選択</button><button type="button" data-pk="none">すべて解除</button></div>`+AREAS.map(a=>{ const ss=ST.filter(s=>s.area===a); if(!ss.length) return ""; const on=ss.every(s=>PICK.has(s.id));
+    return `<div class="pkg"><button type="button" class="pka${on?" on":""}" data-pa="${a}">${a}</button>${ss.map(s=>`<button type="button" class="pkb${PICK.has(s.id)?" on":""}" data-pid="${s.id}" aria-pressed="${PICK.has(s.id)}">${s.ja}</button>`).join("")}</div>`; }).join("");
+  document.getElementById("pickn").textContent=`（${PICK.size}/${ST.length}）`;
+}
+function pickSave(){ try{localStorage.setItem("ensei_pick",JSON.stringify([...PICK]));}catch(e){} pickUI(); render(); }
+document.getElementById("pickbox").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.pk==="all") ST.forEach(s=>PICK.add(s.id));
+  else if(b.dataset.pk==="none") PICK.clear();
+  else if(b.dataset.pa){ const ss=ST.filter(s=>s.area===b.dataset.pa), on=ss.every(s=>PICK.has(s.id)); ss.forEach(s=>on?PICK.delete(s.id):PICK.add(s.id)); }
+  else if(b.dataset.pid){ PICK.has(b.dataset.pid)?PICK.delete(b.dataset.pid):PICK.add(b.dataset.pid); }
+  pickSave();
+});
+pickUI();
+
+function todayYMD(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
+function isOpen(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id]; const se=s&&s.season; if(!se) return null;
+  if(se.st==="一部滑走可"||se.st==="全面滑走可"||se.st==="滑走可"||/滑走可/.test(se.st)) return true;
+  return false; }
+function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; if(!se) return "";
+  if(isOpen(id)) return `<span class="badge op">aberta</span>`;
+  if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
+  return `<span class="badge cl">fechada</span>`; }
+function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
+// ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12/2026) =====
+const SNOWPT={
+  tsugaike:{s:"山頂駅",d:"公式サイトは「山頂駅」と「山麓駅」の2か所の積雪を発表。この数値は山頂駅の積雪です。"},
+  happo:{s:"黒菱",d:"公式サイトは黒菱（1,680m）・兎平（1,400m）・ゴンドラ山麓駅（770m）の3か所を発表。この数値は黒菱（1,680m）の積雪です。"},
+  goryu:{s:"アルプス平",d:"公式サイトはアルプス平・とおみゲレンデ・いいもりゲレンデの3か所を発表。この数値はゲレンデ上部のアルプス平の積雪です。"},
+  h47:{s:"山頂",d:"公式サイトは「山頂（1,450m）」と「ベース」の2か所を発表。この数値は山頂（1,450m）の積雪です。"},
+  iwatake:{s:"山頂",d:"公式サイトは「山頂」と「山麓」の2か所を発表しています（数値は山頂側と思われます）。"},
+  nozawa:{s:"やまびこ",d:"公式サイトはエリアごとに発表（やまびこDコース・長坂エリアなど）。この数値はやまびこDコース（上部）の積雪です。"},
+  togari:{s:"山頂付近",d:"公式サイトは「ベース」と「山頂付近」の2か所を発表しています（数値は山頂付近と思われます）。"},
+  madarao:{s:"観測所",d:"公式サイトの積雪は飯山市の気象観測所（斑尾）のデータ。ゲレンデの特定地点の積雪ではありません。"},
+  megahira:{s:"人工雪",d:"公式サイトの発表は天然雪「−」・人工雪50cmのように分けて表示。この数値は人工雪のコースの積雪です（天然雪の積雪ではありません）。"},
+  washigatake:{s:"人工雪",d:"公式サイトの雪質は「人工造雪（アイスクラッシャー）」。この数値は人工雪で作ったコースの積雪で、測定地点の記載はありません。"},
+  dyna:{s:"人工雪混",d:"公式サイトの雪質は「人工雪と天然雪のミックス」。滑走できるのは第1ゲレンデ（山麓）のみで、測定地点の記載はありません。"},
+  osa:{s:"コース別",d:"公式サイトはコースごと（センターコース・プラッツ前ゲレンデなど）に積雪を発表しています。"},
+  daisen:{s:"山頂",d:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
+};
+const SNOWPT_NONE="公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。";
+function ptShort(id){ const p=SNOWPT[id]; return p?p.s:""; }
+function ptDesc(id){ const p=SNOWPT[id]; return p?p.d:SNOWPT_NONE; }
+function depth(id){
+  const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
+  if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
+  if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
+  return null; }
+function grouped(rows,n,fn){ return AREAS.map(a=>{ const rs=rows.filter(s=>s.area===a); if(!rs.length) return ""; return `<tr class="grp"><th class="rh ga" scope="rowgroup" data-area="${a}"><span class="gan">${a}</span><span class="gai" aria-hidden="true">🍴🏨♨️</span></th><td colspan="${n}" class="gl"></td></tr>`+rs.map(fn).join(""); }).join(""); }
+// ===== Neve da noite (fechamento 17h → abertura 8h) e neve durante o dia (8h → 17h) =====
+const OPEN_H=8, CLOSE_H=17;
+let SM="night"; try{ SM=localStorage.getItem("ensei_snowmode")||"night"; }catch(e){}
+function splitSnow(j){
+  const d={}; Object.keys(j.daily).forEach(k=>d[k]=j.daily[k].slice(1));
+  const ht=(j.hourly&&j.hourly.time)||[], hs=(j.hourly&&j.hourly.snowfall)||[], ix={};
+  ht.forEach((t,k)=>ix[t]=k);
+  const g=t=>{ const k=ix[t]; return k==null?null:hs[k]; };
+  const sum=a=>{ let v=0,n=0; a.forEach(x=>{ if(x!=null){v+=x;n++;} }); return n?v:null; };
+  const prev=ds=>{ const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
+  const H=h=>String(h).padStart(2,"0")+":00";
+  d.sn_night=d.time.map(ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=OPEN_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  return d;
+}
+function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
+function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
+  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
+document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("ensei_snowmode",SM);}catch(e){} smUI(); render(); });
+smUI();
+function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
+function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
+
+function render(){
+  const wrap=document.getElementById("wrap");
+  if(!DAY){ return; }
+  let rows=ST.filter(s=>DAY[s.id]&&PICK.has(s.id));
+  const any=ST.find(s=>DAY[s.id]);
+  if(!any){ wrap.innerHTML=`<div class="msg">Previsão não disponível no momento. Tente de novo mais tarde.</div>`; document.getElementById("best").innerHTML=""; return; }
+  const times=DAY[any.id].time;
+  const dv=s=>{ if(preOpen(s.id)) return -2; const x=depth(s.id); return x?x.v:-1;};
+  rows.sort((a,b)=>dv(b)-dv(a)||byName(a,b));
+  if(VIEW!=null){ renderHour(times, rows); return; }
+  const td=todayYMD();
+  // destaque: mais neve em cada dia
+  const topDay=times.map((_,i)=>{ let best=null,v=0.5; rows.forEach(s=>{const d=DAY[s.id]; if(d&&snv(d,i)>=v){v=snv(d,i);best=s.id;}}); return best; });
+  const head=`<thead><tr><th class="rh">スキー場<span class="tl">エリア別・積雪の多い順 ↓</span></th>${times.map((ds,i)=>{ const dt=new Date(ds+"T12:00:00+09:00"), wd=dt.getDay(), md=ds.slice(5);
+      const hol=FER_JP[ds]||null, ano=md>="12-29"||md<="01-03";
+      const cls=[wd===6?"sat":"",wd===0?"sun":"",(hol||ano)?"hol":"",ds===td?"today":"",i>=10?"far":"",i===10?"far1":""].join(" ");
+      const t=ds===td?L("hoje","今日"):hol?L("feriado","祝日"):ano?L("festas","年末年始"):"";
+      return `<th class="${cls}" data-i="${i}">${JM?WDJ[wd]:WD[wd]}<span class="n">${JM?`${+ds.slice(5,7)}/${+ds.slice(8)}`:`${+ds.slice(8)}/${+ds.slice(5,7)}`}</span><span class="t">${t}</span></th>`;}).join("")}</tr></thead>`;
+  const body=grouped(rows,times.length,s=>{ const d=DAY[s.id], tot=snowTot(d);
+    const cells=d.time.map((ds,i)=>{ const mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
+      if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
+      const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
+      const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
+      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
+  const sl=wrap.scrollLeft;
+  wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
+  wrap.scrollLeft=sl;
+  wrap.querySelectorAll("[data-i]").forEach(e=>e.onclick=()=>openDay(+e.dataset.i));
+  renderBest(times, rows);
+}
+// ===== Hora a hora do dia escolhido =====
+let VIEW=null; let HRC={};
+let ALT="mid"; try{ ALT=localStorage.getItem("ensei_alt")||"mid"; }catch(e){}
+function elv(s){ return ALT==="base"?s.base:ALT==="top"?s.top:Math.round((s.base+s.top)/2); }
+function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; const an=document.getElementById("altnote"); if(an) an.innerHTML="⛰️ <b>予報の標高</b>：いまは<b>"+t[ALT]+"</b>で計算した予報。山頂ほど寒く、雪が多めになります。"; }
+document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("ensei_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
+altUI();
+function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
+let DAYSL=0;
+async function loadHour(ds){
+  if(HRC[ds]) return;
+  HRC[ds]="loading"; const my=ALT, H=HRC;
+  const q=k=>ST.map(s=>k(s)).join(",");
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
+  const o={};
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly) o[s.id]=j[i].hourly; }); } }catch(e){}
+  if(my!==ALT) return; H[ds]=o; render();
+}
+function renderHour(times, rows){
+  const wrap=document.getElementById("wrap"), ds=times[VIEW], td=todayYMD();
+  document.getElementById("tap").style.display="none";
+  document.getElementById("ctt").textContent=`${dl(ds)} 1時間ごとの予報`;
+  const nav=`<div class="hnav"><button type="button" id="hback">← 16日間に戻る</button><span class="hsp"></span><button type="button" id="hprev"${VIEW<=0?" disabled":""}>◀ 前日</button><button type="button" id="hnext"${VIEW>=times.length-1?" disabled":""}>翌日 ▶</button></div>`;
+  const h=HRC[ds];
+  if(!h||h==="loading"){ wrap.innerHTML=nav+`<div class="msg">読み込み中…</div>`; bindNav(times); if(!h) loadHour(ds); return; }
+  const nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13);
+  const hrs=[...Array(24).keys()];
+  const head=`<thead><tr><th class="rh">スキー場</th>${hrs.map(k=>`<th class="hh${ds===td&&k===nowH?" today":""}${ds===td&&k<nowH?" past":""}"><span class="n">${k}時</span></th>`).join("")}</tr></thead>`;
+  const body=grouped(rows,24,s=>{ const H=h[s.id]; if(!H) return "";
+    const cells=hrs.map(k=>{ const t=H.temperature_2m[k]; if(t==null) return `<td><div class="fcd">—</div></td>`;
+      const sn=H.snowfall[k]||0, pr=H.rain[k]||0, kd=wxKind(H.weather_code[k],sn,pr,0.1,0.1,H.is_day?H.is_day[k]:1);
+      const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`:`<div class="pz">–</div>`;
+      const tc=t<=0?"lo":"hi";
+      return `<td><div class="fcd${ds===td&&k<nowH?" past":""}" title="${nm(s)} · ${k}時 · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="${tc}">${Math.round(t)}°</span></div></div></td>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;});
+  wrap.innerHTML=nav+`<div class="hw"><table class="htab">${head}<tbody>${body}</tbody></table></div>`;
+  bindNav(times);
+  const hw=wrap.querySelector(".hw"), start=ds===td?Math.max(0,nowH-1):6, th=hw.querySelectorAll("thead th.hh")[start];
+  if(th){ const rh=hw.querySelector("thead .rh"); hw.scrollLeft=th.offsetLeft-rh.offsetWidth-4; }
+}
+function bindNav(times){
+  const b=id=>document.getElementById(id);
+  b("hback").onclick=()=>{ VIEW=null; document.getElementById("tap").style.display=""; document.getElementById("ctt").textContent="スキー場別の予報"; render(); document.getElementById("wrap").scrollLeft=DAYSL; };
+  b("hprev").onclick=()=>{ if(VIEW>0){ VIEW--; render(); } };
+  b("hnext").onclick=()=>{ if(VIEW<times.length-1){ VIEW++; render(); } };
+}
+function renderBest(times, rows){
+  const all=rows;
+  if(!all.length){ document.getElementById("best").innerHTML=""; return; }
+  const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
+  const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
+  let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+snv(DAY[s.id],i),0); if(v>bv){bv=v;bd=i;} });
+  let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
+  const mt=snowTot(DAY[most.id]);
+  const ok=big&&big.v>=0.5;
+  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}：${ok?`<b>${nm(big.s)} ${fmt(big.v)}cm</b>（${dl(times[big.i])}）`:"<b>まとまった雪の予報なし</b>"}</span>`;
+}
+function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
+function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
+document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
+document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]}${ICL[k]}</span>`).join("");
+
+(async()=>{
+  for(const u of ["../snow.json","https://massakio-png.github.io/snow_izumo/snow.json"]){
+    try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ SNOW=await r.json(); break; } }catch(e){}
+  }
+  render();
+})();
+async function loadDaily(){
+  const my=ALT;
+  const q=k=>ST.map(s=>k(s)).join(",");
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const D={},C={};
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=splitSnow(j[i]); if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  if(my!==ALT) return; DAY=D; CUR=C;
+  const n=new Date(Date.now()+9*3600e3);
+  {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
+  render();
+}
+loadDaily();
+
+// ===== Dicas de passes mais baratos (conferidas em 21/12/2026, temporada 2026-27) =====
+const TIPS=(()=>{
+  const HV={t:"白馬バレー10スキー場共通1日券 ¥11,100（1日で複数のスキー場を回るなら）",u:"https://www.hakubavalley.com/en/ticket_en"};
+  const N7={t:"何度も行くなら共通シーズン券「NAGANO7」（野沢・斑尾・タングラム・ロマンスの神様など7か所）",u:"https://tabiris.com/archives/nagano7-2027/"};
+  const ESC="https://www.hakubaescal.com/winter-en/tickets/lift/";
+  return {
+    happo:[{t:"手持ちのICチケットにオンラインでチャージすると1日券 ¥9,500（新規 ¥9,800）"},{t:"シーズンイン・春は1日券 ¥6,400（チャージなら ¥6,200）"},{t:"長野・新潟・富山・岐阜・愛知・静岡・埼玉・群馬・山梨の住民はマイナンバー割：1日券＋食事券1,500円分で ¥8,100（18〜39歳）／¥8,400（40歳以上）",u:"https://tabiris.com/archives/happo2027/"},HV],
+    goryu:[{t:"公式サイトで事前購入すると1日券 ¥8,200（窓口 ¥10,000）",u:ESC},{t:"毎月第3日曜（12〜4月）と5/5は12歳以下のリフト無料"},{t:"13〜22歳は窓口で身分証を見せるとユース料金"},HV],
+    h47:[{t:"公式サイトで事前購入すると1日券 ¥8,200（窓口 ¥10,000）。五竜と共通",u:ESC},{t:"毎月第3日曜（12〜4月）と5/5は12歳以下のリフト無料"},HV],
+    iwatake:[{t:"オンライン事前購入で1日券 ¥6,800（窓口 ¥7,500）"},{t:"12/18〜25と3/15〜28は1日券 ¥5,500"},HV],
+    tsugaike:[{t:"初心者エリアだけなら「エリア限定ビギナー券」¥5,900"},{t:"シーズンイン・春スキーは割引1日券 ¥8,000（通常 ¥9,800）"},HV],
+    cortina:[{t:"1日券 ¥6,500は乗鞍と共通で、両方滑れる"},{t:"ナイター券 ¥3,500（12/26〜1/2と特定日）"},HV],
+    norikura:[{t:"1日券 ¥6,500はコルチナと共通で、両方滑れる"},HV],
+    kashimayari:[{t:"親子券（大人＋小学生）¥7,500、未就学児は無料"},{t:"長野県民は県民割で1日券 ¥4,700"},HV],
+    nozawa:[{t:"4時間券 ¥6,700（1日券 ¥7,800）"},N7],
+    madarao:[{t:"斑尾とタングラムの両方を滑れる「マウンテンパス1日」¥9,000"},{t:"WEBチケットなら窓口に並ばず直接リフトへ",u:"https://madarao.jp/get-tickets"},{t:"東日本の高速を使うなら NEXCO東日本「ドラ割 ウィンターパス2027」に斑尾のリフト券セットあり",u:"https://www.driveplaza.com/assets/pdf/etc/drawari/2027_winter_pass/step_set_ski.pdf"},N7],
+    tangram:[{t:"タングラムだけなら1日券 ¥7,000、4時間券 ¥6,000"},{t:"斑尾も滑るなら共通「マウンテンパス」¥9,000",u:"https://madarao.jp/get-tickets"},N7],
+    romance:[{t:"平日1日券 ¥5,500（土日祝 ¥6,200）"},{t:"午後券 ¥5,000"},N7],
+    togari:[{t:"午前券・午後券 ¥4,800（1日券 ¥5,800）"}],
+    arai:[{t:"午後券（11:00〜）¥6,800（1日券 ¥7,777）"}],
+    akakura:[{t:"5時間券 ¥6,500、ナイター券 ¥3,500"},{t:"隣の赤倉観光も滑るなら「妙高赤倉共通1日券」¥10,000"}],
+    charmant:[{t:"午前券 ¥4,300、午後券 ¥3,500（1日券 ¥5,000）"}],
+    meiho:[{t:"平日1日券 ¥5,300（特定日 ¥6,300〜）"},{t:"平日の午後券 ¥4,500"}],
+    takasu:[{t:"1日券 ¥6,400はダイナランドと共通"},{t:"初心者は「初心者応援一日券」¥4,200"}],
+    dyna:[{t:"ダイナだけなら単独1日券 ¥5,900（高鷲SPとの共通 ¥6,400）"},{t:"ナイター券 ¥3,900"}],
+    whitepia:[{t:"5時間券 ¥4,700（1日券 ¥5,600）"},{t:"鷲ヶ岳と共通の1日券 ¥6,400"}],
+    washigatake:[{t:"5時間券 ¥5,000、ナイター券 ¥3,900"},{t:"ホワイトピアと共通の「ワシトピア共通1日券」¥6,400"}],
+    osorakan:[{t:"平日9時間券 ¥5,500（休日 ¥6,200）"},{t:"平日5時間券 ¥4,900"}],
+    megahira:[{t:"平日の午後は「ゴゴイチ」¥3,800（13〜17時、年末年始は除く）"},{t:"平日1日券 ¥6,300（土日祝 ¥6,800）"}],
+    mizuho:[{t:"公式LINEに登録すると1日券が¥500引き"},{t:"平日1日券 ¥5,600（休日 ¥6,800）"}],
+    osa:[{t:"平日1日券 ¥4,000で1,000円分の食事券付き（土日祝 ¥5,000）"}],
+  };
+})();
+function tipsBox(s,inf){
+  const t=TIPS[s.id]||[];
+  const q=encodeURIComponent(`${s.ja} スキー場 リフト券 割引 2026-2027`);
+  const own=inf&&inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイトのリフト券</a>`:"";
+  return `<div class="cbox tips"><div class="ct2">💰 お得なリフト券</div>${t.length?`<ul>${t.map(x=>`<li>${esc(x.t)}${x.u?` <a href="${esc(x.u)}" target="_blank" rel="noopener">詳しく</a>`:""}</li>`).join("")}</ul>`:`<div class="ln mut">特別な割引は見つかりませんでした。</div>`}<div class="lnk">${own}<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">🔎 割引リフト券を検索</a></div><div class="tnote">2026-27シーズンの情報（12/21確認）。販売期間や条件は変わることがあります。</div></div>`;
+}
+
+// ===== Card da estação (toque no nome) =====
+let INFO=null, CARD=null;
+(async()=>{
+  for(const u of ["../info.json","https://massakio-png.github.io/snow_izumo/info.json"]){
+    try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ INFO=await r.json(); break; } }catch(e){}
+  }
+  if(CARD) showCard(CARD);
+})();
+function yenJ(n){ return "¥"+Number(n).toLocaleString("ja-JP"); }
+function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pass1(pr){
+  const n=new Date(Date.now()+9*3600e3), ymd=n.toISOString().slice(0,10), md=ymd.slice(5), wd=n.getUTCDay();
+  const we=wd===0||wd===6||!!FER_JP[ymd]||md>="12-29"||md<="01-03";
+  const c=[];
+  for(let i=0;i<(pr||[]).length-1;i++){
+    if(/^◆/.test(pr[i])&&/1日|１日|一日|9時間/.test(pr[i])&&!/2日|２日|3日|障|シーズン|ファースト|早朝/.test(pr[i])){ const m=pr[i+1].match(/大人\s*([\d,]+)円/); if(m) c.push({t:pr[i].replace(/^◆/,""),v:+m[1].replace(/,/g,""),cm:/共通/.test(pr[i])}); }
+  }
+  if(!c.length) return null;
+  const own=c.filter(x=>!x.cm), pool=own.length?own:c;
+  const wk=pool.find(x=>we?/土日|休日|祝/.test(x.t):/平日/.test(x.t));
+  return wk||pool[0];
+}
+function parkTxt(p){
+  if(!p||!p.length) return null;
+  const wd=(p.find(x=>/^平日/.test(x))||"").replace(/^平日\s*/,""), we=(p.find(x=>/^休日/.test(x))||"").replace(/^休日\s*/,"");
+  const cnt=p.find(x=>/台/.test(x))||"";
+  const fee=wd&&we&&wd===we?wd:[wd&&("平日 "+wd),we&&("休日 "+we)].filter(Boolean).join(" / ");
+  return {fee:fee||"—", cnt};
+}
+function hoursTxt(h){
+  if(!h||!h.length) return null;
+  const g=k=>((h.find(x=>x.startsWith(k))||"").replace(/^[^：:]+[：:]\s*/,"").split(/[（(]/)[0].trim());
+  const wd=g("平日"), we=g("休日"), nt=(h.find(x=>x.startsWith("ナイター"))||"").replace(/^ナイター[：:]\s*/,"");
+  return {main: wd&&we&&wd!==we?`平日 ${wd} / 休日 ${we}`:(wd||we||"—"), night: nt&&!/^(なし|無し|ナイター営業はございません)/.test(nt)?(/^早朝/.test(nt)?nt:"ナイター "+nt):""};
+}
+function miniCell(kd,sn,pr,t1,t2,sub,ex){
+  const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧${fmt(pr)}</div>`:`<div class="pz">–</div>`;
+  return `<div class="mc${ex||""}"><div class="mh">${sub}</div>${IC[kd]}${pz}<div class="tp">${t1}${t2!=null?` ${t2}`:""}</div></div>`;
+}
+// ===== Viagem de Izumo (Google マップ 所要時間 / ドラぷら ETC料金、2026/12/22 調べ) =====
+const ETC={izumo:{安曇野:14860,豊田飯山:16360,信濃町:16160,中郷:15860,能生:15060,妙高高原:16060,高鷲:12360,郡上八幡:11960},hiroshima:{安曇野:14600,豊田飯山:16000,信濃町:16200,中郷:15900,能生:15000,妙高高原:16100,高鷲:12100,郡上八幡:11600}};
+const ORIGS={izumo:{n:"出雲",from:"出雲市役所",ic:"出雲IC"},hiroshima:{n:"広島",from:"広島市役所",ic:"広島IC"}};
+// [分, km] por origem; IC de saída
+const TRIP={nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
+ goryu:{ic:"安曇野",izumo:[557,725],hiroshima:[567,741]},iwatake:{ic:"安曇野",izumo:[567,732],hiroshima:[577,748]},cortina:{ic:"安曇野",izumo:[569,738],hiroshima:[588,764]},happo:{ic:"安曇野",izumo:[565,730],hiroshima:[575,746]},tsugaike:{ic:"安曇野",izumo:[569,738],hiroshima:[580,752]},
+ arai:{ic:"中郷",izumo:[565,756],hiroshima:[583,782]},charmant:{ic:"能生",izumo:[550,728],hiroshima:[568,754]},akakura:{ic:"妙高高原",izumo:[574,769],hiroshima:[590,795]},
+ meiho:{ic:"郡上八幡",izumo:[423,549],hiroshima:[437,565]},takasu:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},dyna:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},whitepia:{ic:"高鷲",izumo:[422,554],hiroshima:[435,570]},washigatake:{ic:"高鷲",izumo:[414,548],hiroshima:[428,564]}};
+let ORIG="izumo"; try{ ORIG=localStorage.getItem("ensei_orig")||"izumo"; if(!ORIGS[ORIG]) ORIG="izumo"; }catch(e){}
+function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORIGS[ORIG], fee=ETC[ORIG][T.ic];
+  const rest=Math.floor(t[0]/120)*15, tot=t[0]+rest+30, dep=(8*60-tot+1440*2)%1440, hhmm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
+  return `<div class="cbox trip"><div class="ct2">🚗 出発地から（車）</div>
+    <div class="seg orseg">${Object.entries(ORIGS).map(([k,v])=>`<button type="button" data-or="${k}" class="${k===ORIG?"on":""}">${v.n}から</button>`).join("")}</div>
+    <div class="trg"><div><small>距離</small><b>${t[1]} km</b></div><div><small>運転時間</small><b>${Math.floor(t[0]/60)}時間${t[0]%60}分</b></div><div><small>高速代（ETC・普通車）</small><b>${yenJ(fee)}</b><em>${o.ic}→${T.ic}IC</em></div><div><small>8時オープンに着くには</small><b>${hhmm(dep)} 出発</b><em>${dep>8*60?"前日の夜":"当日"}・休憩と雪道の余裕込み</em></div></div>
+    <div class="ln mut">${o.from}からの目安。時間はGoogleマップ、料金はドラぷら（日中・ETC）で調べました。深夜割引や渋滞・雪で変わります。出発時刻は運転時間に2時間ごと15分の休憩と30分の余裕を足して計算。（2026/12/22 調べ）</div></div>`; }
+function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
+  const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
+  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=8) i++; if(i>=d.time.length) return "";
+  const sv=(d.sn_night&&d.sn_night[i])||0, tmin=d.temperature_2m_min[i], tmax=d.temperature_2m_max[i], rain=(d.rain_sum?d.rain_sum[i]:0)||0;
+  let q, qc;
+  if(sv<0.5) { q=tmin<=-2?"新雪なし・固い圧雪やアイスバーンになりやすい":"新雪なし・やわらかめのバーン"; qc="n"; }
+  else if(tmin<=-7) { q="軽いパウダー（さらさら）"; qc="p"; }
+  else if(tmin<=-3) { q="軽めの新雪"; qc="p"; }
+  else if(tmin<=0) { q="やや重い新雪"; qc="m"; }
+  else { q="湿った重い雪"+(rain>=1?"・雨まじり":""); qc="w"; }
+  let r;
+  if(sv>=0.5) r="❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心";
+  else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
+  else r="🛣️ 凍結の心配は少なめ（冬用タイヤで）";
+  return `<div class="cbox morn"><div class="ct2">🌅 ${dl(d.time[i])} の朝（オープン時）の目安</div>
+    <div class="mgr"><div><small>夜のあいだの新雪</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b></div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
+    <div class="ln">${r}</div>
+    <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
+function showCard(id){
+  if(String(id).startsWith("area:")) return showArea(String(id).slice(5));
+  CARD=id; const s=ST.find(x=>x.id===id); if(!s) return;
+  const sp=SNOW&&SNOW.spots&&SNOW.spots[id]||{}, se=sp.season||{}, inf=INFO&&INFO.spots&&INFO.spots[id]||null;
+  const st=preOpen(id)||se.st||"", dp=depth(id);
+  const p1=inf&&pass1(inf.price), pk=inf&&parkTxt(inf.park), hr=inf&&hoursTxt(inf.hours);
+  const td=todayYMD(), H=HRC[td];
+  // hora a hora de hoje
+  let hrRow=`<div class="msg sm">読み込み中…</div>`;
+  if(H&&H!=="loading"&&H[id]){ const h=H[id], nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13);
+    hrRow=`<div class="mrow" id="cdhr">`+[...Array(24).keys()].map(k=>{ const sn=h.snowfall[k]||0, pr=h.rain[k]||0, kd=wxKind(h.weather_code[k],sn,pr,0.1,0.1,h.is_day?h.is_day[k]:1);
+      return miniCell(kd,sn,pr,`<span class="${h.temperature_2m[k]<=0?"lo":"hi"}">${Math.round(h.temperature_2m[k])}°</span>`,null,`${k}時`,k<nowH?" past":k===nowH?" now":""); }).join("")+`</div>`; }
+  // 16 dias
+  let dRow="";
+  const d=DAY&&DAY[id];
+  if(d){ dRow=`<div class="mrow">`+d.time.map((ds,i)=>{ const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
+      return miniCell(kd,sv>=0.5?sv:0,pr>=1?pr:0,`<span class="lo">${Math.round(d.temperature_2m_min[i])}°</span>`,`<span class="hi">${Math.round(d.temperature_2m_max[i])}°</span>`,dl(ds).replace(/^(\d+\/\d+)/,"$1"),i>=10?" far":""); }).join("")+`</div>`; }
+  // histórico medido
+  const hist=sp.hist?Object.entries(sp.hist):[];
+  const hmax=Math.max(1,...hist.map(x=>x[1]));
+  const histBox=hist.length>=2?`<div class="cbox"><div class="ct2">積雪の推移（スキー場発表）</div><div class="hbars">${hist.map(([k,v])=>`<div class="hb"><b>${v}</b><i style="height:${Math.max(4,v/hmax*60)}px"></i><span>${+k.slice(5,7)}/${+k.slice(8)}</span></div>`).join("")}</div></div>`:"";
+  // detalhes
+  const lv=inf&&inf.lv, alt=inf&&inf.base!=null?[inf.base,inf.top]:[s.base,s.top];
+  const facs=inf?[...(inf.fac||[]),inf.kids?"キッズパーク":null,inf.sp?"スノーパーク":null].filter(Boolean):[];
+  const map=inf&&inf.ll?`https://www.google.com/maps/search/?api=1&query=${inf.ll[0]},${inf.ll[1]}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.ja+" スキー場")}`;
+  const prices=inf?inf.price.map(x=>/^◆/.test(x)?`<dt>${esc(x.replace(/^◆/,""))}</dt>`:/^大人|^小人/.test(x)?`<dd>${esc(x).replace(/(\d+)円/g,(m,n)=>yenJ(n))}</dd>`:`<dd class="nt">${esc(x)}</dd>`).join(""):"";
+  const el=document.getElementById("cardov");
+  el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(nm(s))}">
+    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>${inf&&inf.period?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="cgrid">
+      <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表${ptShort(id)?"・"+ptShort(id):""}`:"発表なし"}</em></div>
+      <div class="cbox"><small>リフト1日券（大人）</small><b>${p1?yenJ(p1.v):"—"}</b><em>${p1?esc(p1.t):""}</em></div>
+      <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
+      <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
+    </div>
+    ${morningBox(id)}
+    ${tripBox(id)}
+    <div class="ptnote">📍 <b>積雪の測定地点</b>：${esc(ptDesc(id))} <span class="ckd">（2026/12/22 公式サイトで確認）</span></div>
+    ${tipsBox(s,inf)}
+    ${histBox}
+    <details class="cdet"><summary>ℹ️ 詳しい情報</summary>
+      <div class="cbox"><div class="ct2">⛰️ 標高 ${alt[0]} m → ${alt[1]} m <span class="mut">（標高差 ${alt[1]-alt[0]} m）</span></div>
+        <div class="alt"><i style="left:${(alt[0]-300)/16}%;width:${(alt[1]-alt[0])/16}%"></i></div><div class="alts"><span>300</span><span>1000</span><span>1900 m</span></div></div>
+      ${inf?`<div class="cbox"><div class="ct2">🏂 コース ${inf.courses||"—"}本 · リフト ${inf.lifts||"—"}基</div>${lv?`<div class="lvb"><i class="l1" style="width:${lv[0]}%">初級 ${lv[0]}%</i><i class="l2" style="width:${lv[1]}%">中級 ${lv[1]}%</i><i class="l3" style="width:${lv[2]}%">上級 ${lv[2]}%</i></div>`:""}</div>`:""}
+      ${prices?`<div class="cbox"><div class="ct2">🎫 リフト料金</div><dl class="prl">${prices}</dl></div>`:""}
+      ${inf?`<div class="cbox"><div class="ct2">🕗 営業時間</div>${inf.hours.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}<div class="ln mut">営業期間：${esc(inf.period||"—")}</div></div>`:""}
+      ${inf&&inf.park.length?`<div class="cbox"><div class="ct2">🅿️ 駐車場</div>${inf.park.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}</div>`:""}
+      ${facs.length?`<div class="cbox"><div class="ct2">🏠 施設</div><div class="chips">${facs.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`:""}
+      ${inf?`<div class="cbox"><div class="ct2">📍 アクセス・問い合わせ</div><div class="ln">${esc(inf.addr)}</div><div class="lnk"><a href="${map}" target="_blank" rel="noopener">Googleマップ</a>${inf.tel?`<a href="tel:${esc(inf.tel.split(/[（(/]/)[0].replace(/[^\d-]/g,""))}">📞 ${esc(inf.tel)}</a>`:""}${inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイト</a>`:""}<a href="https://weathernews.jp/ski/spot/${inf.wn}/" target="_blank" rel="noopener">ウェザーニュース</a></div></div>`:""}
+      <div class="src">施設・料金：ウェザーニュース掲載の情報（${INFO?esc(INFO.updated):"—"} 取得）。料金や営業時間は変わることがあるので、公式サイトで確認してください。</div>
+    </details>
+  </div>`;
+  el.hidden=false; document.body.classList.add("noscroll");
+  el.querySelector(".cdx").onclick=closeCard;
+  el.querySelectorAll(".orseg button").forEach(b=>b.onclick=()=>{ ORIG=b.dataset.or; try{localStorage.setItem("ensei_orig",ORIG);}catch(e){} const sc=el.querySelector(".cd").scrollTop; showCard(id); el.querySelector(".cd").scrollTop=sc; });
+  const r=document.getElementById("cdhr"); if(r){ const nowH=+new Date(Date.now()+9*3600e3).toISOString().slice(11,13); const c=r.children[Math.max(0,nowH-1)]; if(c) r.scrollLeft=c.offsetLeft-r.offsetLeft; }
+}
+function closeCard(){ CARD=null; const el=document.getElementById("cardov"); el.hidden=true; el.innerHTML=""; document.body.classList.remove("noscroll"); }
+(function(){
+  const ov=document.createElement("div"); ov.id="cardov"; ov.hidden=true; document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov) closeCard(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&CARD) closeCard(); });
+  document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th[data-st]"); if(t) showCard(t.dataset.st); });
+  const _r=render; render=function(){ _r(); if(CARD){ const sc=document.querySelector("#cardov .cd"); const y=sc?sc.scrollTop:0, op=sc&&sc.querySelector(".cdet")&&sc.querySelector(".cdet").open; showCard(CARD); const n=document.querySelector("#cardov .cd"); if(n){ if(op) n.querySelector(".cdet").open=true; n.scrollTop=y; } } };
+})();
+
+
+// ===== Card da área: comer, dormir e onsen (Google Maps 21/12/2026; rotas OSRM/OpenStreetMap) =====
+const AREA_INFO={"北信州":{"rs":["nozawa","romance","togari","madarao","tangram"],"R":[["なっぱカフェ「78cafe」",4.7,185,"￥1,000～2,000","カフェ","ChIJrW2ppS8F9l8RXNnNfzHRIKM",[[0.9,2],[16.8,19],[9.7,11],[22.8,21],[28.4,27]],"たっぷりの焼きチーズカレーと野沢菜ご飯。村の古い写真が飾られた店内。","10:00-17:00（水木金休）","080-1250-7878","http://nappa-cafe.com/","https://www.instagram.com/nappacafe78/","","野沢温泉村 豊郷（温泉街）"],["GO-CHI-SOU Pizza BAR",4.7,203,"￥2,000～3,000","ピザ・バー","ChIJB9yptooF9l8R9pWX7cPM_ss",[[0.9,2],[16.7,19],[9.7,11],[22.8,21],[28.4,27]],"ラーメンを乗せた変わり種ピザとカクテルが人気。ヴィーガンピザもある。","毎日 17:00-21:00","","http://www.gochisoupizzabar.com/","https://www.instagram.com/gochisoupizza/","","野沢温泉村 豊郷（温泉街）"],["Harding's",4.8,88,"￥1,000～2,000","タパス","ChIJX9wOQUAF9l8RpyFr7B1Hg7g",[[1,3],[16.8,19],[9.4,11],[22.9,21],[28.5,27]],"エッグベネディクトや焼き菓子が人気の朝ごはんカフェ。ゆったり座れる。","毎日 7:30-20:30","","","https://www.instagram.com/hardings_nozawa","","野沢温泉村 豊郷（温泉街）"],["あけび亭",4.6,140,"￥1,000～2,000","お好み焼き","ChIJhUBMEC4F9l8RiH2mgDQiKnI",[[1,2],[16.8,19],[9.4,11],[22.9,21],[28.4,27]],"目の前で焼くお好み焼き・モダン焼き。現金のみ・予約不可なので早めに。","17:30-20:30（火休）","0269-85-3470","https://www.nozawaholidays.com/restaurant/akebi-tei/","","","野沢温泉村 豊郷（温泉街）"],["FF フォルテシモ",4.7,63,"￥1,000～2,000","レストラン","ChIJAwIaFywF9l8ROVbRdbl1Q4U",[[0.7,2],[16.5,19],[9.6,11],[22.5,20],[28.1,26]],"小鉢とスープ付きの定食が安い。たこ焼きも。コスパ重視ならここ。","毎日 11:00-14:00 / 17:00-20:30","0269-85-3302","https://ff-fortissimo.com/","","","野沢温泉村 豊郷（温泉街）"],["鳥らんまん",4.9,40,"￥2,000～7,000","焼き鳥","ChIJTeCHLgAZ9l8RtSgDvnoC-8g",[[12,13],[7.7,10],[11.9,14],[14.5,15],[20.1,21]],"シャモの焼き鳥と澄んだスープの醤油ラーメンが評判。量が多く、にぎやかな店。","17:00-21:00（日休）","090-7755-0389","https://gochisouya-ranman.jimdofree.com/","","","飯山市 天神堂"],["樹庵",4.7,41,"￥3,000～4,000","洋食","ChIJJcYj2CQZ9l8RivUHTFC82FM",[[12.6,13],[9.1,10],[9.8,11],[11.3,11],[16.9,17]],"前菜からメインを選べるコース料理。みゆき豚など地元の食材。","毎日 11:30-15:00 / 18:00-22:00","0269-62-1226","","","","飯山市 飯山愛宕町（飯山の市街地）"],["カリースパイス山路",4.7,112,"￥1,000～2,000","カレー","ChIJUQqYor4Z9l8RcH677gvIJTA",[[13.4,13],[9.2,10],[10.6,11],[11,11],[16.6,17]],"本格スパイスカレーの店。季節限定のカレーも。駐車場あり。","11:00-14:30（月日休）","0269-62-3623","","https://www.instagram.com/curry_spice_yamaji","","飯山市 南町（飯山の市街地）"]],"H":[["野沢温泉 村のホテル 住吉屋",4.7,166,"￥4.85万","4つ星ホテル","ChIJ0xEVvC8F9l8RZfO3sI_bkNk",[[1,2],[16.8,19],[9.8,11],[22.9,21],[28.5,27]],"広い客室と貸切風呂のある旅館。地元食材の会席料理と細やかなもてなし。","","0269-85-2005","https://sumiyoshiya-nozawaonsen.co.jp/","https://www.instagram.com/sumiyoshiya_nozawa/","","野沢温泉村 豊郷（温泉街）"],["野沢温泉ロッヂ",4.8,111,"￥11万","ロッジ","ChIJY-2RnykF9l8ReAM0Y79mHzI",[[0.1,0],[17.1,20],[10,12],[23.2,22],[28.7,28]],"野沢温泉スキー場のすぐそばの宿。歩いてゲレンデへ。","","050-8890-6608","https://www.nozawa-onsen.co.jp/lodge","https://www.instagram.com/nozawaonsen_lodge/","","野沢温泉村 豊郷 大湯（温泉街）"],["ピーナッツハウスくまくま",4.7,60,"￥2.21万","3つ星ホテル","ChIJ75X4gSwF9l8Rck37n0BtlIc",[[0.9,2],[16.3,19],[9.4,11],[22.3,20],[27.9,26]],"温泉街の中心から歩いて10分ほど。女将さんの人柄と食事が好評。","","0269-85-3625","http://p-kumakuma.sakura.ne.jp/index.shtml","","","野沢温泉村 豊郷"]],"C":[["御宿 ふぶき",4.2,111,"￥1.37万","旅館","ChIJ13I85C8F9l8RV-NuHv8KJ2w",[[1.1,3],[16.9,20],[9.8,11],[23,21],[28.5,27]],"夕食は日替わりで韓国料理や岩魚の塩焼き。風呂は温泉ではないが外湯が近い。","","0269-85-4162","https://oyado-fubuki.jp/","","","野沢温泉村 豊郷（温泉街）"],["野沢温泉 くつろぎの宿 池元",4.0,120,"￥1.6万","旅館","ChIJ9c9wGCwF9l8RXu9FMhGimDE",[[0.7,2],[16.5,19],[9.6,11],[22.5,20],[28.1,26]],"安いのに部屋がきれいと好評。宿の前からシャトルバスでスキー場へ。朝食は簡素。","","0269-85-2209","https://nozawa-ikemoto.com/","","","野沢温泉村 豊郷（温泉街）"],["民宿 梅之屋",4.6,64,"￥9,800","民宿","ChIJpXB3ZCsF9l8RV3DCEMQb3pQ",[[0.9,2],[16.2,18],[9.4,11],[22.3,20],[27.9,26]],"清潔な民宿。地下のバーには酒のボトルと本がずらり。","","0269-85-2745","http://umenoya.sakura.ne.jp/","","","野沢温泉村 豊郷"],["Echoland Madarao エコーランド斑尾",4.3,35,"￥1.98万","宿","ChIJLwF5zQUZ9l8RPnt95jMBjPs",[[23,22],[20,22],[18.5,20],[1.6,3],[7.1,9]],"斑尾高原の宿。斑尾スキー場まで車で約3分。","","080-4806-9348","http://echoland.jp/","https://www.instagram.com/takashi_1382/","","新潟県妙高市 樽本（斑尾高原の新潟側）"],["ログコテージ さくら",4.2,60,"￥8,000","コテージ","ChIJWwuso7wk9l8RwRjfEmf63lo",[[38.8,39],[34.6,37],[36,37],[20.4,24],[15.6,20]],"一棟貸しのログコテージ。冷蔵庫・電子レンジ付きで気兼ねなく泊まれる。","","026-255-6737","https://logcottagesakura.com/","","","信濃町 野尻（野尻湖の近く）"]],"O":[["いいやま湯滝温泉",4.1,1006,"","日帰り温泉","ChIJYZbcj1MF9l8RdTAUCHM26sY",[[4.8,7],[19.9,18],[5.9,7],[21.9,18],[27.5,24]],"川を眺める広い露天風呂。シャンプー類完備で、みゆきポークの食事も。","10:00-21:00（火休）","0269-65-3454","http://www.yutakionsen.net/","https://www.instagram.com/iiyama_yutakionsen/","","飯山市 一山"],["野沢温泉 外湯 真湯",4.6,276,"","日帰り温泉","ChIJPf4R4C4F9l8RXb3SHdCC6oE",[[1,3],[16.8,19],[9.7,11],[22.9,21],[28.5,27]],"日によって緑や白に色が変わるにごり湯。湯の花たっぷり。料金はお賽銭で。","毎日 6:00-22:00","","","","","野沢温泉村 豊郷（温泉街）"],["麻釜温泉公園ふるさとの湯",4.3,683,"","日帰り温泉","ChIJXRQLui8F9l8R1CDZ4vrwB0c",[[0.9,2],[16.7,19],[9.7,11],[22.8,21],[28.4,27]],"野沢の立ち寄り湯でシャワーとシャンプー付きの洗い場があるのはここだけ。","10:00-19:00（木休）","0269-85-3700","https://www.vill.nozawaonsen.nagano.jp/www/contents/1050000000241/index.html","","","野沢温泉村 豊郷（温泉街・麻釜）"],["野沢温泉 外湯 大湯",4.4,693,"","日帰り温泉","ChIJeRxgyC8F9l8RCIfvv6e5_Dw",[[0.6,2],[16.7,19],[9.6,11],[22.8,21],[28.3,27]],"村のシンボルの木造の外湯。「熱い」と「とても熱い」の2つの湯船。","毎日 6:00-23:00","0269-85-3155","http://www.nozawakanko.jp/spa/sotoyu.php","","","野沢温泉村 豊郷（温泉街）"],["野沢温泉 外湯 滝の湯",4.5,258,"","日帰り温泉","ChIJPf4R4C4F9l8RvROPJALxwxA",[[1.4,3],[17,20],[9.9,12],[23,21],[28.6,27]],"坂の上の小さな外湯。硫黄が香るエメラルド色の湯。熱めのことも。","毎日 5:00-21:00","","","","","野沢温泉村 豊郷（温泉街）"]]},"白馬":{"rs":["goryu","iwatake","cortina","happo","tsugaike"],"R":[["そば処ふるさと",4.3,224,"￥1,000～2,000","蕎麦","cid:9048356108435346984",[[14.2,15],[4.6,6],[6,11],[9,16],[0.7,1]],"栂池高原のそば店。名物のジンギスカンとそばの組み合わせが人気で、量もたっぷり。","営業時間はInstagramで確認（Googleマップでは臨時休業と表示）","0261-83-2265","","https://www.instagram.com/tsugaike_furusato","","小谷村 栂池高原"],["ゴッホ 白馬",4.7,68,"￥2,000～3,000","レストラン","ChIJBZedAyvR918RXuKziZCucDs",[[9.6,12],[4.2,7],[16.4,20],[1.7,7],[8.8,13]],"トルコ料理とシーシャ、カクテルの店。ソファ席でゆったり。","毎日 7:00-22:00","070-9298-1197","","","","白馬村 北城"],["鉄板Diningやまなみ 〜ディナータイム事前予約制〜",4.6,394,"￥10,000 以上","ステーキ","ChIJ4YqD-QHO918R_e6hzMEyVQ4",[[6.7,9],[3.9,6],[15.1,18],[2.1,7],[9.8,12]],"和牛ステーキやガーリックライスの鉄板焼き。冬（12〜3月）はディナーのみ。","17:00-20:00（日休）","","https://yamanami-hakuba.style/","https://www.instagram.com/yamanami2941/","","白馬村 北城"],["Goldy's Hakuba Cafe & Pub",4.8,87,"￥2,000～3,000","洋食","ChIJxYyMgrLT918RoUiSt_7DWxc",[[6.9,8],[4.1,4],[13.7,15],[3.3,8],[8.4,9]],"ハンバーガーやチキンパルミジャーナが人気のパブ。クラフトビールも豊富。","毎日 11:00-0:00","080-6341-5435","https://goldyshakuba.com/","","","白馬村 北城（白馬駅の近く）"],["バッカス白馬",4.8,46,"￥2,000～5,000","洋食","ChIJrx3UCATS918R5Uw5RGipziI",[[6.7,7],[3.8,4],[13.4,15],[3.6,8],[8.1,9]],"白馬豚のボロネーゼや信州サーモンのイタリアン。80年代の音楽が流れる店。","毎日 18:00-0:00","0261-72-4589","","https://www.instagram.com/bacchus.hakuba/","","白馬村 北城（白馬駅の近く）"],["肉駅停車",4.7,131,"￥2,000～5,000","モダン居酒屋レストラン","ChIJf7hvfADT918RwrYm0Q6qt8Q",[[6.7,7],[3.8,4],[13.4,15],[3.6,8],[8.1,9]],"火鍋・しゃぶしゃぶ・餃子が人気。夜遅くまで営業。","毎日 17:00-22:00","050-3093-8299","https://hakubadining.com/nikuekiteisya/","https://www.instagram.com/nikuekiteisya898/","","白馬村 北城（白馬駅の近く）"],["NIKU雅（にくまさ）前営業日予約制",4.7,157,"￥3,000～6,000","ステーキ","ChIJNXVxteXR918RsqsqgseFWuw",[[6.1,8],[6.8,7],[16.4,19],[2.8,8],[11.2,13]],"ログハウスで食べる肉厚ステーキとハンバーグ。前の営業日までに予約。","12:00-13:30 / 18:00-21:00（火休）","0261-85-2920","","https://www.instagram.com/nikumasa_hakuba","","白馬村 北城"],["田園詩",4.9,78,"￥10,000 以上","レストラン","ChIJP2I4derR918R-D_6faDB_40",[[4.7,7],[6.6,7],[16.2,18],[4.2,10],[10.9,12]],"ランチやディナーのコースが楽しめる店。宿泊もできる。","毎日 18:30-20:00","0261-75-3909","http://www.denenshi.com/","","","白馬村 神城"],["pizzakaya country road",4.6,129,"￥2,000～4,000","ピザ・居酒屋","cid:7770756009362300380",[[1.7,3],[8.7,8],[18.3,19],[8.4,12],[13.1,13]],"神城駅近くのピザ居酒屋。ピザ・パスタ・山盛りサラダまで何でも美味しいと評判。気さくなオーナーと看板犬がお出迎え。テイクアウト不可。","17:30-23:00（月休）","0261-75-2889","","https://www.instagram.com/pizzakaya_countryroad","","白馬村 神城（神城駅の近く）"],["Lake view Capella",4.6,422,"￥1,000～2,000","レストラン","ChIJf9Tz6LPR918RE9sCImbOw9k",[[6.4,15],[13.1,18],[22.7,29],[12.8,22],[17.4,23]],"湖を望むレストラン。低温調理の肉料理とサラダバー。","8:00-15:30 ／ 金 9:30-15:30（月火水木休）","080-9297-9350","https://lake-view-capella.com/","https://www.instagram.com/capella_kohno/","","白馬村 神城（白馬さのさかスキー場内）"]],"H":[["Wadano Gateway",4.7,129,"￥4.57万","4つ星ホテル","ChIJJb4C_5rN918RHZM-nQA8gX4",[[8.7,10],[2.8,4],[15.5,17],[2.4,7],[7.3,10]],"広い客室とタイ料理レストラン。シャトル送迎あり、リフトも近い。","","070-1045-7260","http://www.wadanogateway.com/","","","白馬村 北城"],["はくば Moegi HOTEL",4.8,163,"￥3.29万","3つ星ホテル","ChIJB0YdOQrO918RXNUrw31c9pw",[[9.7,12],[4.3,7],[16.5,20],[1.8,7],[8.8,13]],"ゴンドラとリフトの近く。朝食のサンドイッチとコーヒーが無料。","","0261-72-6660","https://www.hotelmoegi.com/","https://www.instagram.com/moegi_hotel/","","白馬村 北城"],["白馬 山のホテル",4.6,199,"￥2.8万","3つ星ホテル","ChIJ2YoxxxzO918RgeQvSS3g-3s",[[9.7,12],[4.6,7],[16.5,19],[1,5],[9.2,13]],"温泉とマッサージチェア、無料のアイスキャンディー。シャトルバス停が近い。","","0261-72-8311","http://hakuba-yamanohotel.com/","https://www.instagram.com/hakubayamanohotel/","","白馬村 北城"]],"C":[["Square8 HAKUBA RETREAT",4.3,42,"￥2.05万","宿","ChIJn1itGivN918R9nN9njINxIE",[[9,10],[1.3,2],[11.6,14],[5.9,11],[5.6,8]],"白馬村の宿。岩岳まで車で約2分。","","050-1721-1082","https://hakubastay.jp/square8/","","","白馬村 新田"],["白馬八方温泉 まるいし",4.6,186,"￥1.83万","旅館","ChIJ02UXCQjO918RDM32hvkFxTU",[[8.7,11],[3.5,6],[15.5,18],[1.4,6],[8,12]],"地元食材の料理と焼きたてパン。夜遅くまで入れる天然温泉。","","0261-72-2116","http://www.happo.jp/","","","白馬村 北城 八方"],["Keimichi Guesthouse",4.5,71,"￥1.1万","ゲストハウス","ChIJF7kph_vR918RmRq-MXetZHg",[[6.3,9],[5.5,7],[15.1,18],[2.5,7],[9.8,12]],"清潔な部屋と使いやすいキッチン。無料シャトルバスの停留所が目の前。","","0261-85-2496","","","","白馬村 北城"],["ヴィラ ブライトホーン",4.4,135,"￥1.1万","ペンション","ChIJ-4w2K-PR918RjJrbmY0XXAw",[[6.5,9],[4.6,7],[15.7,19],[2.3,7],[10.4,13]],"暖炉のある玄関が迎えるペンション。夜11時に施錠などのルールあり。","","0261-72-4532","","","https://twitter.com/horn_bright","白馬村 北城"],["シルクウッドホテル",4.5,103,"￥2.22万","3つ星ホテル","ChIJy-oz39_R918R5va9LOAxAnA",[[6.9,10],[7.7,9],[17.3,20],[3.5,10],[12,14]],"夕朝食付きでコスパ良好。家族で営むあたたかい宿。","","0261-72-6001","http://www.hakubasilkwood.com/","https://www.instagram.com/hakuba.silkwood/","","白馬村 北城 みそら野"]],"O":[["白馬塩の道温泉 倉下の湯",3.9,1131,"","日帰り温泉","ChIJAXaPsejN918Rzkin-1iLZbc",[[9.7,12],[2.2,4],[13.6,17],[3.4,9],[6.8,10]],"鉄分を含む赤茶色のかけ流し露天風呂。混みにくく落ち着ける。","12:00-20:00 ／ 土日 10:00-20:00","0261-72-7989","http://www.kurashitanoyu.com/","","","白馬村 北城"],["Private Indoor Onsen Satonoyu",4.1,257,"","日帰り温泉","ChIJaf26tgfO918RCB5lgeLjSWs",[[8.9,10],[3.9,6],[15.7,18],[1.4,6],[8.4,12]],"冬だけ開く檜の内湯（12月中旬〜4月上旬）。六角形の湯船。","13:00-20:00（水休）","0261-72-6541","https://www.chillnn.com/en/1a0cc9ae38d14b","","","白馬村 北城 八方"],["白馬八方温泉 八方の湯",4.1,1660,"","日帰り温泉","ChIJ62jMcv3N918RI5_dvBajlIk",[[8.3,9],[3.3,5],[15.1,17],[2,7],[7.8,11]],"八方バスターミナルの近く。内湯も露天も清潔で、すべすべになる湯。","毎日 10:00-21:00","0261-72-5705","https://hakuba-happo-onsen.jp/","","","白馬村 北城（八方）"],["白馬八方温泉 みみずくの湯",4.2,1373,"","日帰り温泉","ChIJaZU2ZwDS918R07Ep2HwCtxA",[[7.4,9],[4.6,6],[14.2,17],[2.6,8],[9,11]],"露天風呂から山の景色。なめらかな強アルカリの湯。アメニティ無料。","毎日 10:00-21:00","0261-72-6542","http://hakuba-happo-onsen.jp/mimizukunoyu/","","","白馬村 北城 八方口"],["白馬姫川温泉 天神の湯",4.1,450,"","日帰り温泉","ChIJQeAbwR3S918Rd_wv3ghlAYc",[[7.5,10],[4.7,6],[14.3,17],[4.6,11],[9.1,11]],"露天風呂から白馬の山々を一望。湯はややぬるめ。","毎日 11:00-18:00","0261-72-3450","https://www.hakuba-highland.net/hotspring/","https://www.instagram.com/highlandhotel/","","白馬村 北城（白馬ハイランドホテル内）"]]},"妙高・糸魚川":{"rs":["arai","charmant","akakura"],"R":[["うどんの歩(ふ)",4.6,112,"￥1,000～2,000","うどん","ChIJuYnjYus99l8RzPd_on4YTIA",[[21.4,21],[75.5,67],[0.7,2]],"八丁味噌の味噌煮込みうどんが名物。天ぷらも。","18:00-21:00（火休）","0255-87-2729","","","","妙高市 赤倉（赤倉温泉）"],["GRILL & BAR MARK",4.2,45,"￥2,000～3,000","グリル・バー","ChIJMyh93S899l8R1pUbG2hrYQM",[[21.6,21],[75.7,67],[0.4,1]],"ボリュームのあるハンバーガーや和牛ボロネーゼ。オニオンリングも。","毎日 12:00-20:00","080-6471-8078","","http://instagram.com/mark_akakura/","","妙高市 赤倉（赤倉温泉）"],["FULL CIRCLE snowsurf Cafe",4.2,56,"","カフェ・バー","ChIJof-Vfew99l8RLLk2f4NWtXQ",[[21.6,21],[75.7,67],[0.4,1]],"スノーサーフがテーマのカフェ・バー。午後2時半から夜10時半まで。","毎日 14:30-22:30","090-3705-7949","","","","妙高市 赤倉（赤倉温泉）"],["食道園",4.3,58,"￥1,000～7,000","焼き肉","ChIJx62uhuw99l8R7FaghFZGdiU",[[21.1,21],[75.2,67],[0.3,1]],"冬だけ営業する焼肉店。タンが人気、〆のラーメンも。","毎日 12:00-14:00 / 17:00-21:00","0255-87-2320","","","","妙高市 赤倉（赤倉温泉）"],["のれん Noren Akakura Sushi",4.7,39,"￥4,000～5,000","寿司","ChIJY335_O099l8R-keNeE_eyg4",[[21.5,21],[75.6,67],[0.3,1]],"新鮮な寿司と刺身。マグロと和牛のセットも人気。","17:00-22:00（土休）","","https://sushimyoko.jp/","https://www.instagram.com/noren_akakurasushi/","","妙高市 赤倉（赤倉温泉）"],["Panorama Cafe & Dining",4.9,32,"￥1,000～2,000","カフェ","ChIJhSux3TI99l8R1Sgrz8oKb8w",[[21.2,21],[75.3,67],[0.2,1]],"レンタルショップ併設のカフェ＆バー。冬は海外のスキーヤーでにぎわう。","毎日 7:30-21:00","080-3247-1776","https://myokosnowsports.com/akakura/panorama/","https://www.instagram.com/myokosnowsports/","","妙高市 赤倉（赤倉温泉）"],["赤倉観光ホテル アクア ダイニング",4.7,37,"￥10,000 以上","洋食","ChIJJVpT8ZA99l8RCsYiXsexIv0",[[25.5,25],[79.6,71],[2.9,4]],"赤倉観光ホテルのレストラン。ホテル限定のワインも。","","0255-87-2501","https://www.akr-hotel.com/restaurant/index.html","https://www.instagram.com/akakurakankohotel/","","妙高市 田切（赤倉観光ホテル内）"],["赤倉観光ホテル カフェテラス",4.4,139,"￥1,000～2,000","カフェ","ChIJvZN848c99l8R6BU0ZbMmupE",[[25.5,25],[79.6,71],[2.9,4]],"テラスからの眺めとケーキ、ハーブティー。ビールや軽食も。","毎日 9:30-17:00","0255-87-2501","http://www.akr-hotel.com/restaurant/cafe.html","https://www.instagram.com/akakurakankohotel/","","妙高市 田切（赤倉観光ホテル内）"]],"H":[["アドレス赤倉",4.7,53,"￥5.39万","4つ星ホテル","ChIJ_ZPYaes99l8RzVr5UKSN6Fw",[[21.4,21],[75.5,67],[0.2,1]],"フレンドリーなオーナー夫婦が迎える宿。家族連れにも親身。","","0255-77-4020","https://www.theaddressakakura.com/","https://www.instagram.com/theaddressakakura/","","妙高市 赤倉（赤倉温泉）"],["JAPOWHOUSE",5.0,77,"￥2.72万","2つ星ホテル","ChIJuYE8gJM99l8R2Oop7slsk5o",[[21.3,21],[75.4,67],[0.6,1]],"家族で営む清潔な宿。朝食がおいしいと好評。","","0255-77-4854","http://www.japowhouse.com/","https://www.instagram.com/japowhousemyoko/","","妙高市 赤倉（赤倉温泉）"],["モン・セルヴァン Mont Cervin Myoko",4.9,45,"￥2.84万","3つ星ホテル","ChIJId5xhZE99l8RGUE3hSnckhA",[[21.8,23],[75.9,69],[1.2,3]],"オーナー夫婦のもてなしと、手作りの洋食やケーキ。","","0255-87-3143","https://akakura.gr.jp/montcervin/","","","妙高市 二俣"]],"C":[["スーパーホテル新井・新潟",4.1,772,"￥9,000","3つ星ホテル","ChIJuzp252Rt9l8RAWnHvtEf1B4",[[7.4,9],[59.2,53],[18.9,17]],"温泉付きのビジネスホテル。朝食付きで、飲食店にも近い。","","0255-72-9000","https://www.superhotel.co.jp/s_hotels/arai/","","","妙高市 猪野山（新井の市街地）"],["ロッテアライリゾート",4.0,1949,"￥1.74万","リゾートホテル","ChIJPTBgva9s9l8RmieIhZr73EA",[[0.3,1],[62.6,59],[21.2,21]],"ロッテアライスキー場のすぐそば。山の景色と温泉施設。","","0255-75-1100","https://www.lottehotel.com/arai-resort/ja","","","妙高市 両善寺（ロッテアライリゾート内）"],["休暇村妙高",4.0,717,"￥1.76万","リゾートホテル","ChIJ7USzjvgV9l8RWNTIdhTIMLw",[[19.3,20],[73.4,66],[4.7,6]],"会席料理とバイキングから選べる。周辺スキー場めぐりの拠点に。","","0255-82-3168","https://www.qkamura.or.jp/myoukou/","","","妙高市 関山"],["妙高薫風",4.2,57,"￥1.98万","3つ星ホテル","ChIJq0Pf9ew99l8R2EhscwuTUls",[[21.1,21],[75.2,67],[0.5,1]],"赤倉温泉の宿。露天風呂あり、サービスが親切。大通りから1本入った場所。","","0255-75-1234","https://myokokaorukaze.com/","","","妙高市 赤倉（赤倉温泉）"],["燕温泉の旅館 源泉の湯 花文",4.2,227,"￥1.44万","旅館","ChIJEflWpXM-9l8RorQuGvhV8Xo",[[23,22],[77.1,68],[4.6,5]],"燕温泉の宿。湯の花たっぷりの温泉と露天風呂からの眺め。","","0255-82-3136","http://hanabun.com/","https://www.instagram.com/hotelhanabun/","","妙高市 燕温泉"]],"O":[["長者温泉ゆとり館",4.1,192,"","日帰り温泉","ChIJOYbXjVtm9l8Rc2vLpVE26V0",[[51.2,47],[22.1,24],[63.8,54]],"能生（海側）の日帰り温泉。ケイ酸を含む湯。","毎日 10:00-21:00","025-566-3485","https://yutorikanonsen.wixsite.com/yutorikan/home","https://www.instagram.com/yutorikan_itoigawa/","","糸魚川市 木浦（長者温泉）"],["笹倉温泉 龍雲荘",4.3,645,"","日帰り温泉","ChIJTebNDeJp9l8RKtb9r4LWs80",[[68.6,63],[39.6,40],[81.2,71]],"日帰り入浴1,000円。寝湯やぬるめの露天でのんびり。","","025-559-2211","https://www.sasakura-onsen.com/","https://www.instagram.com/sasakura_onsen/","","糸魚川市 大平（笹倉温泉）"],["アルペンブリックスパ",3.7,950,"","日帰り温泉","ChIJkfLP2AA99l8RGH2SkfKfQqc",[[23.3,21],[77.3,67],[2.6,3]],"珍しい黒泥の露天風呂。休憩所に漫画、料金も手ごろ。","9:00-22:00（火休）","0255-86-5130","https://alpenblick-resort.com/spa","https://www.instagram.com/alpenblick.resort/","","妙高市 池の平温泉"],["妙高高原ふれあい会館",4.0,191,"","日帰り温泉","ChIJEayF0QU99l8RbGudWQjBUAc",[[22.8,21],[76.9,67],[3.2,4]],"市営の日帰り温泉。湯がいいと好評。木曜休み。","8:30-21:00（木休）","0255-86-4620","https://www.city.myoko.niigata.jp/docs/837.html","","","妙高市 関川（妙高高原）"],["妙高温泉 関川共同浴場 大湯",4.1,227,"","日帰り温泉","ChIJBzq-Ez099l8RiD4JuWsmbTs",[[21.7,21],[75.7,67],[5.4,6]],"入浴料400円の共同浴場。熱めの湯と小さな湯船、地元の雰囲気。","13:00-20:00（火休）","0255-86-2906","","","","妙高市 関川（妙高温泉）"]]},"奥美濃":{"rs":["meiho","takasu","dyna","whitepia","washigatake"],"R":[["ひるがのラシェーズ",4.4,170,"￥1,000～2,000","カフェ","ChIJiftqDGnwAmAR2kn2bygdug0",[[28.7,45],[6.7,8],[8,13],[11.2,15],[17.9,21]],"チーズケーキやピザ。ヤギなど動物を眺められ、犬連れOKの席も。","10:30-14:30（火水休）","090-7020-2750","","https://www.instagram.com/lachaiseh5556/","","郡上市 高鷲町 ひるがの（ひるがの高原）"],["蕎麦茶寮文福笠井",4.4,155,"￥2,000～3,000","蕎麦","ChIJUwitbK2NAmAR2svIeM87QZE",[[55.3,50],[29.6,27],[28.9,32],[23.6,32],[17,24]],"山を眺めながら食べるそばと天ぷら。人気なので予約がおすすめ。","11:00-15:00 ／ 土日 11:00-17:00（月休）","0575-84-1005","","https://www.instagram.com/sobasaryo_kasai_","","郡上市 白鳥町 六ノ里"],["鶏匠庵 白鳥荘",4.5,154,"￥2,000～3,000","鶏料理","ChIJYRoRAQWLAmARBNDWDWlj9pE",[[50.2,44],[24.5,21],[23.8,26],[25.9,27],[15.3,22]],"炭火で焼く鶏料理。親子丼や鶏ひつまぶしが人気。","11:00-15:00 ／ 土日 11:00-16:30 / 17:00-21:00（月火休）","0575-84-1055","https://keishouan-shirotori.com/","https://www.instagram.com/keishouan_shirotori/","","郡上市 白鳥町 恩地"],["カフェルーム さんさろ",4.4,91,"￥1～1,000","カフェ","ChIJq_mEakyKAmARZ1LIGsaHY94",[[48.6,42],[20.9,17],[20.2,22],[22.2,23],[19.3,22]],"オムライスやカレー、モーニングの喫茶店。","7:30-16:30（火水休）","0575-82-4869","","","","郡上市 白鳥町 白鳥（白鳥の町なか）"],["麺屋そわか",4.5,194,"￥1,000～2,000","ラーメン","ChIJ8Xe1BX-LAmARud0-W9QB9x8",[[49,42],[20.1,16],[19.4,21],[21.5,22],[18.5,21]],"ポルチーニが香る塩・醤油ラーメンと全粒粉の麺。冬限定の味噌も。","11:00-14:00 ／ 日 11:00-14:00 / 17:00-19:45（水休）","","","https://www.instagram.com/menya_sowaka/","","郡上市 白鳥町 向小駄良"],["ピッツェリアゴンザ",4.4,207,"￥2,000～3,000","イタリアン","ChIJ___P4keKAmARm9G5m1QRv5U",[[49,42],[20.1,16],[19.4,21],[21.5,22],[18.5,21]],"窯で焼く本格イタリアンピザ。生地とトマトソースが好評。","11:30-14:00 / 17:00-22:00（月火休）","0575-82-5707","","","https://www.facebook.com/pizzeriagonza/","郡上市 白鳥町 向小駄良"],["ごとく",4.4,77,"￥2,000～3,000","郷土料理","ChIJJ_Jy-xiLAmARnICreZlfIps",[[49.5,43],[19.7,17],[19,22],[21,22],[18,21]],"囲炉裏のある個室で鮎や飛騨牛、朴葉味噌。","11:30-14:00 / 17:00-19:30 ／ 月 11:30-14:00（木休）","0575-82-5139","http://5toku.com/","https://www.instagram.com/gotoku_irori/","","郡上市 白鳥町 向小駄良"],["つたや",4.6,66,"￥1,000～2,000","日本料理","ChIJDa5eaTCKAmARrZg_lEh7cxk",[[50,43],[19.4,16],[18.7,21],[20.8,22],[17.8,20]],"味噌カツなどボリュームのある定食。味・接客・コスパの評価が高い。","17:00-22:30（日休）","0575-82-6417","","","","郡上市 白鳥町 白鳥（白鳥の町なか）"]],"H":[["フェアフィールド・バイ・マリオット 岐阜高山白川郷",4.6,200,"￥1.41万","3つ星ホテル","ChIJgeJC3NuVHmARw5wSRLJmIPo",[[14.8,35],[17.5,15],[18.8,20],[17.1,21],[20.8,26]],"道の駅のとなり。広く清潔な部屋と、無料コーヒーの共用ラウンジ。","","05769-2-2075","https://www.marriott.com/en-us/hotels/mmjfi-fairfield-gifu-takayama-shirakawa-go/overview/","","","高山市 荘川町 猿丸"],["ペンション グリーンレイク",4.6,52,"￥1.54万","ペンション","ChIJvyCuRGCPAmARtFQquvT9R0A",[[29.5,46],[7.5,9],[8.8,14],[11.3,15],[18.7,22]],"ひるがの高原のペンション。高鷲スノーパークまで車で約9分。","","0575-73-2274","https://www.green-lake.gr.jp/","https://www.instagram.com/pension_green_lake/","","郡上市 高鷲町 ひるがの（ひるがの高原）"],["ホリデイハウス グリーンガーデン",4.6,157,"","ペンション","ChIJP7Q-TP2FAmARmMmCKmj-f5c",[[26.6,43],[5.5,6],[6.8,11],[13.3,17],[16.7,19]],"広い部屋やヴィラ。地元食材の食事、リフト券の購入やランドリーも。","","0575-73-2101","https://hgg.jp/","https://www.instagram.com/hhgreengarden/","","郡上市 高鷲町 ひるがの（ひるがの高原）"]],"C":[["サンメンバーズ ひるがの",4.4,325,"￥1.3万","リゾートホテル","ChIJbV2ziw6GAmARR8LYQ4rI058",[[27.6,45],[5.4,8],[6.7,13],[14,19],[16.6,21]],"スイス風の館内。飛騨牛しゃぶしゃぶの食事と温泉。","","0575-73-2221","https://www.rtg.jp/hotels/smc/hiru/","","","郡上市 高鷲町 ひるがの（ひるがの高原）"],["大日荘",4.1,56,"￥1.41万","民宿","ChIJBWB4JKCIAmAR2LCPWLLAEQg",[[32,47],[4.6,6],[3.3,9],[13.8,17],[11.8,16]],"スキー場に近い民宿。部屋にこたつ、漫画もたくさん。","","0575-72-5823","http://dainichisou.com/","https://www.instagram.com/dainichisou/","","郡上市 高鷲町 西洞"],["宿Cafeレンタル 小左エ門",4.4,151,"￥1.16万","宿","ChIJH5mg6OGIAmARLJMPwAG_zAE",[[36.6,50],[9.3,9],[8.6,14],[9.5,13],[7,12]],"ボリュームのある和食の朝夕食。スキー・スノボのレンタルも。","","0575-72-5362","https://www.kozaemon.gr.jp/","https://www.instagram.com/kozaemon_gujo/","","郡上市 高鷲町 大鷲"],["ペンション リトルパイン",4.4,38,"￥1.1万","ペンション","ChIJ9Xvtwe-MAmARtxhKhb5Sk0U",[[55,48],[29.3,25],[28.6,30],[23.3,30],[16.7,22]],"アメニティなしの格安ペンション。アマゴ料理や猪鍋。","","0575-84-1774","http://littlepine968.com/","","","郡上市 白鳥町 六ノ里"],["民宿いよじ",4.2,72,"￥1.18万","民宿","ChIJbdqKfwCLAmARL5zejM9VXMk",[[47.9,42],[22.2,18],[21.5,23],[23.6,24],[15.3,21]],"1階がちゃんこ・焼肉の店の民宿。夕食は品数たっぷり。白鳥ICから近い。","","0575-83-0078","https://iyoji.com/","","","郡上市 白鳥町 為真"]],"O":[["牧歌の里温泉 牧華",4.0,300,"","日帰り温泉","ChIJ5VGbbxOPAmARz6mUa3imR8E",[[25.7,48],[9.2,11],[10.5,16],[9.7,14],[13.4,21]],"ひるがのの日帰り温泉。12/19から冬の営業（午後から）。","14:00-21:00（火休）","0575-73-2088","https://www.bokka.co.jp/spa.php","https://www.instagram.com/bokkanosato/","","郡上市 高鷲町 鷲見"],["ふたこえ温泉",4.1,279,"","日帰り温泉","ChIJQ-hHDNeIAmAR3SvJsdqWtQo",[[29.1,51],[10.7,12],[10,17],[7.5,11],[9.4,15]],"入浴料800円。サウナあり、静かで混みにくい。","11:00-20:00（水休）","0575-72-6011","","","","郡上市 高鷲町 鷲見"],["湯の平温泉",4.0,873,"","日帰り温泉","ChIJNcXZwOaIAmAR5iF9GNT75CU",[[35.9,50],[8.6,9],[7.9,14],[9.6,13],[7.7,13]],"とろみのある湯と眺めのいい露天風呂。建物はやや古め。","10:00-21:30（木休）","0575-72-6455","http://www.yunohiraonsen.jp/","","","郡上市 高鷲町 大鷲"],["美人の湯 しろとり かみほの湯",4.3,1967,"","日帰り温泉","ChIJrS2YYQuLAmARWYYKUQPzZPo",[[48.5,43],[23.8,20],[23.1,25],[25.1,26],[16.8,23]],"とろみのある湯と多彩な浴槽、サウナも。新しく清潔。","10:00-21:30（月休）","0575-83-0126","https://kamihonoyu.jp/","","","郡上市 白鳥町 那留"],["やまと温泉 やすらぎ館",4.2,1433,"","日帰り温泉","ChIJfUd4CYD0AmARYYG0h_OREao",[[40.2,36],[30,24],[29.3,29],[31.4,30],[23.9,27]],"岩風呂や子どもに人気の滑り台。道の駅にあり、足湯も。","10:00-21:30（火休）","0575-88-9126","https://gujo-yamato.jp/","https://www.instagram.com/michinoekiyamato/","","郡上市 大和町 剣（道の駅やまと）"]]}};
+let AREA_RS={};
+try{ AREA_RS=JSON.parse(localStorage.getItem("ensei_area_rs")||"{}"); }catch(e){}
+function pval(p){ if(!p) return null; const m=p.match(/[\d,.]+/); if(!m) return null; let v=parseFloat(m[0].replace(/,/g,"")); if(/万/.test(p)) v*=10000; return Math.round(v); }
+function gmap(x){ if(String(x[5]).startsWith("cid:")) return `https://maps.google.com/?cid=${x[5].slice(4)}`; return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x[0])}&query_place_id=${x[5]}`; }
+function stJa(id){ const s=ST.find(s=>s.id===id); return s?s.ja:id; }
+function distTxt(x,ri,rid){ const v=x[6][ri]; if(!v) return ""; const km=v[0]<1?v[0].toFixed(1):(v[0]<10?v[0].toFixed(1):Math.round(v[0])); return `<div class="pd">🚗 <span class="km">${km}km</span> · 約${Math.max(1,v[1])}分</div>`; }
+function hoursTxt2(x){ return `<div class="ph">🕒 ${esc(x[8]||"営業時間は要確認")}</div>`; }
+function locTxt(x,rs){
+  let near=""; if(rs&&x[6]){ let b=-1; x[6].forEach((v,i)=>{ if(v&&(b<0||v[1]<x[6][b][1])) b=i; }); if(b>=0) near=` · 最寄り：${esc(stJa(rs[b]))}（車${x[6][b][1]}分）`; }
+  return x[13]?`<div class="ploc">📍 ${esc(x[13])}${near}</div>`:""; }
+function mapLink(L){
+  const q=x=>encodeURIComponent((x[0].replace(/[【（(〜].*$/,"").trim()+" "+(x[13]||"").replace(/（.*?）/g,"")).trim());
+  const u="https://www.google.com/maps/dir/"+L.map(q).join("/");
+  return `<a class="pmapall" href="${u}" target="_blank" rel="noopener">🗺️ Googleマップで全部を表示<small>地図のA・B・C…はこのリストの記号と同じ。近い順に並べています（ルート線は気にしなくてOK）</small></a>`; }
+function placeCard(x,kind,ri,rid,rs,no){
+  const v=pval(x[3]); let price="";
+  if(kind==="R") price=(x[3]?`<div class="pp">${esc(x[3].replace("￥","¥").replace(/^¥1～/,"〜¥"))}</div>`:`<div class="pp mut">料金情報なし</div>`)+hoursTxt2(x);
+  else if(kind==="O") price=hoursTxt2(x);
+  else price=v?`<div class="pp">${yenJ(v)}<small>/1泊</small></div><div class="p2">2名で ${yenJ(v)}（1人 ${yenJ(Math.round(v/2))}）</div>`:`<div class="pp mut">料金は要確認</div>`;
+  return `<div class="pc"><a class="pn" href="${gmap(x)}" target="_blank" rel="noopener">${no?`<span class="pno">${String.fromCharCode(64+no)}</span>`:""}${esc(x[0])} <span class="pmap">📍</span></a><div class="pr">★ ${x[1].toFixed(1)} <span>(${x[2].toLocaleString("ja-JP")})</span>${x[4]?` · ${esc(x[4])}`:""}</div>${locTxt(x,rs)}${x[7]?`<div class="pdesc">${esc(x[7])}</div>`:""}${price}${distTxt(x,ri,rid)}<div class="plk">${x[9]?`<a class="ptel" href="tel:${x[9].replace(/-/g,"")}">📞 ${esc(x[9])}</a>`:""}${x[10]?`<a class="pweb" href="${esc(x[10])}" target="_blank" rel="noopener">🌐 公式サイト</a>`:""}${x[11]?`<a class="pweb pig" href="${esc(x[11])}" target="_blank" rel="noopener">📷 Instagram</a>`:""}${x[12]&&!/facebook/.test(x[12])?`<a class="pweb" href="${esc(x[12])}" target="_blank" rel="noopener">X</a>`:""}</div></div>`;
+}
+function showArea(a){
+  const d=AREA_INFO[a]; if(!d) return; CARD="area:"+a;
+  const rid=d.rs.includes(AREA_RS[a])?AREA_RS[a]:d.rs[0], ri=d.rs.indexOf(rid);
+  const sec=(t,k,cls="")=>`<div class="cbox ${cls}"><div class="ct2">${t}</div>${mapLink(d[k])}<div class="pgr">${d[k].map((x,i)=>placeCard(x,k,ri,rid,d.rs,i+1)).join("")}</div></div>`;
+  const el=document.getElementById("cardov");
+  el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(a)}">
+    <div class="cdh"><div><h2>${esc(a)}エリア</h2><div class="cds">食事・宿・温泉のおすすめ（Googleマップの評価）<span class="ckd">　2026/12/22 確認</span></div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="rsel"><div class="rsl">🚗 どのスキー場からの距離・時間？（車）</div>${d.rs.map(r=>`<button type="button" data-rs="${r}" class="${r===rid?"on":""}">${esc(stJa(r))}</button>`).join("")}</div>
+    ${sec('🍴 評価の高いお店',"R")}
+    ${sec("🏨 評価の高い宿","H")}
+    ${sec("💴 エコノミー：安くて評価の良い宿","C","eco")}
+    ${sec("♨️ 評価の高い日帰り温泉","O","ons")}
+    <div class="src">冬（12月）も営業しているところだけを掲載しています。営業時間はGoogleマップの情報で、年末年始などは変わることがあります（Googleマップの営業時間・12/22の空室料金などで確認）。★はGoogleマップの評価（カッコ内は口コミ数）、2026/12/21 調べ。紹介文は口コミをもとにまとめたものです。宿の料金はGoogleマップに表示された 12/22〜23・1泊・大人2名1室の料金で、日付や予約サイトで変わります。距離と時間はスキー場から車で行く道のりの目安（OSRM・© OpenStreetMap contributors）で、雪道や渋滞は含みません。冬は時間に余裕を。温泉の営業時間・料金・冬季休業は事前に確認してください。名前（📍）をタップするとGoogleマップ、電話番号をタップすると電話をかけられます。電話番号・公式サイト・InstagramはGoogleマップに載っているものです。</div>
+  </div>`;
+  el.hidden=false; document.body.classList.add("noscroll");
+  el.querySelector(".cdx").onclick=closeCard;
+  el.querySelectorAll(".rsel button").forEach(b=>b.onclick=()=>{ AREA_RS[a]=b.dataset.rs; try{localStorage.setItem("ensei_area_rs",JSON.stringify(AREA_RS));}catch(e){} const sc=el.querySelector(".cd").scrollTop; showArea(a); el.querySelector(".cd").scrollTop=sc; });
+}
+document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.closest("th.ga"); if(t) showArea(t.dataset.area); });
+
+// ===== Linha dos dias fixa no topo ao rolar a página =====
+(function(){
+  const wrap=document.getElementById("wrap"); if(!wrap) return;
+  const fh=document.createElement("div"); fh.id="fhead"; document.body.appendChild(fh);
+  let src=null, box=null, tb=null;
+  function build(){
+    tb=wrap.querySelector("table"); fh.innerHTML=""; fh.style.display="none"; src=null; box=null;
+    if(!tb||!tb.tHead) return;
+    box=tb.parentElement; src=tb.tHead;
+    const t=document.createElement("table"); t.className=tb.className; t.style.width=tb.offsetWidth+"px"; t.style.tableLayout="fixed";
+    const h=src.cloneNode(true); t.appendChild(h);
+    const o=src.querySelectorAll("th"), c=h.querySelectorAll("th");
+    c.forEach((x,i)=>{ const w=o[i].getBoundingClientRect().width+"px"; x.style.width=w; x.style.minWidth=w; x.style.maxWidth=w; });
+    if(tb.classList.contains("htab")&&VIEW!=null){ const r0=h.querySelector(".rh"), ds=(DAY&&Object.values(DAY)[0]||{}).time; if(r0&&ds) r0.innerHTML=`<b style="color:var(--ink);font-size:.8rem">${dl(ds[VIEW])}</b>`; }
+    fh.appendChild(t); upd();
+  }
+  function upd(){
+    if(!src||!box||!tb.isConnected){ fh.style.display="none"; return; }
+    const r=src.getBoundingClientRect(), tr=tb.getBoundingClientRect(), br=box.getBoundingClientRect();
+    const on=r.top<0 && tr.bottom>r.height+40;
+    fh.style.display=on?"block":"none"; if(!on) return;
+    fh.style.left=br.left+"px"; fh.style.width=br.width+"px"; fh.scrollLeft=box.scrollLeft;
+  }
+  fh.addEventListener("click",e=>{ const th=e.target.closest("th"); if(!th||!src) return; const i=[...fh.querySelectorAll("th")].indexOf(th), o=src.querySelectorAll("th")[i]; if(o) o.click(); });
+  new MutationObserver(()=>requestAnimationFrame(build)).observe(wrap,{childList:true,subtree:false});
+  wrap.addEventListener("scroll",upd,{passive:true,capture:true});
+  window.addEventListener("scroll",upd,{passive:true});
+  window.addEventListener("resize",()=>requestAnimationFrame(build));
+  build();
+})();
+const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高（赤倉）","akakura"],["奥美濃（高鷲）","takasu"]];
+// ===== ❄️ いつ行く？ 雪が降りそうな日（寒さ850hPa＋降る確率・ECMWFアンサンブル） =====
+(function(){
+  const root=document.getElementById("sgc"); if(!root) return;
+  const PTS=SG_PTS.map(([n,id])=>{ const s=ST.find(x=>x.id===id); return {n,lat:LL[id][0],lon:LL[id][1],el:s?Math.round((s.base+s.top)/2):1000}; });
+  const WD="日月火水木金土";
+  const day=(t,v)=>{const d={}; t.forEach((x,i)=>{ if(v[i]==null) return; const k=x.slice(0,10); (d[k]=d[k]||[]).push(v[i]);}); return d;};
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length, sum=a=>a.reduce((x,y)=>x+y,0);
+  const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y), i=(s.length-1)*p, l=Math.floor(i); return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l);};
+  const kind=o=>o.pp<0.3?["☁️","ほとんど降らない"]:o.m>-3?["☔","雨や重い雪"]:o.m>-6?["🌨","山は雪"]:o.m>-12?["❄️","ふもとまで雪"]:["❄️❄️","大雪・パウダー"];
+  const cat=o=>o.m>-3?0:o.m>-6?1:2;
+  const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d+"T12:00:00+09:00").getDay()]})`;
+  let F=null, CL=null;
+  async function load(){
+    const lat=PTS.map(p=>p.lat).join(","), lon=PTS.map(p=>p.lon).join(",");
+    let E=await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_850hPa,precipitation&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(E)) E=[E];
+    F=E.map(e=>{ const h=e.hourly, tk=Object.keys(h).filter(k=>k.startsWith("temperature_850hPa")), pk=Object.keys(h).filter(k=>k.startsWith("precipitation"));
+      const T=tk.map(k=>day(h.time,h[k])), P=pk.map(k=>day(h.time,h[k])), ds=Object.keys(T[0]).filter(d=>T[0][d].length>=20);
+      return ds.map(d=>{ const a=T.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null), pr=P.map(p=>p[d]&&p[d].length?sum(p[d]):null).filter(x=>x!=null);
+        return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),pp:pr.length?pr.filter(x=>x>=1).length/pr.length:0,ns:null}; }); });
+    try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
+      D.forEach((e,c)=>{ const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
+        const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
+        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=18;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=8;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
+    }catch(e){}
+    const d0=F[0][0].d, d1=F[0].at(-1).d, CK="sgc_"+SG_PTS.map(p=>p[1]).join("")+d0;
+    try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
+    if(!CL){ const acc=PTS.map(()=>({}));
+      const add=(dt,n)=>{ const x=new Date(dt+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+      await Promise.all([2021,2022,2023,2024,2025].map(async y=>{
+        const s=String(y)+add(d0,-5).slice(4), e=(d1.slice(5)<d0.slice(5)?String(y+1):String(y))+add(d1,5).slice(4);
+        let r=await fetch(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${s}&end_date=${e}&hourly=temperature_850hPa&timezone=Asia%2FTokyo`).then(r=>r.json()).catch(()=>null);
+        if(!r) return; if(!Array.isArray(r)) r=[r];
+        r.forEach((x,c)=>{ if(!x.hourly) return; const dd=day(x.hourly.time,x.hourly.temperature_850hPa); for(const k in dd) (acc[c][k.slice(5)]=acc[c][k.slice(5)]||[]).push(mean(dd[k])); });
+      }));
+      CL=acc.map(o=>{ const ks=Object.keys(o).sort((a,b)=>((a<"07"?"1":"0")+a)<((b<"07"?"1":"0")+b)?-1:1), v=ks.map(k=>mean(o[k])), r={}; ks.forEach((k,i)=>{ r[k]=mean(v.slice(Math.max(0,i-3),i+4)); }); return r; });
+      try{ localStorage.setItem(CK,JSON.stringify(CL)); }catch(e){}
+    }
+    render();
+  }
+  function summary(f){
+    const seg=[]; f.forEach((o,i)=>{ const c=cat(o), far=i>=10, L=seg.at(-1); if(L&&L.c===c&&L.far===far) L.e=i; else seg.push({c,s:i,e:i,far}); });
+    const nm=["暖かめ（降れば雨や重い雪）","平年並みの寒さ（山は雪）","強い寒気（ふもとまで雪）"], d=i=>+f[i].d.slice(8);
+    return seg.map(g=>{ const os=f.slice(g.s,g.e+1), pp=mean(os.map(o=>o.pp)), sp=mean(os.map(o=>o.p90-o.p10));
+      let t=nm[g.c]; if(pp<0.3) t=["暖かく、あまり降らない","平年並み、あまり降らない","寒いが、あまり降らない"][g.c]; else if(g.c===2&&pp>=0.6) t="強い寒気で雪（降る確率も高い）";
+      const cf=g.far?"・傾向のみ":sp<=2.5?"・予報ほぼ確実":sp>5?"・まだ不確か":"";
+      return `<li><b>${g.s===g.e?d(g.s)+"日":d(g.s)+"〜"+d(g.e)+"日"}</b>：${t}${cf}</li>`; }).join("");
+  }
+  function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null;
+    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日17時〜8時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
+  function svg(c,W){ const f=F[c], cl=CL[c]||{}, N=f.length, H=236, L=86, R=6, T=70, B=34, cw=(W-L-R)/N;
+    const y=t=>T+(4-Math.max(-16,Math.min(4,t)))/20*(H-T-B), x=i=>L+cw*(i+.5), sp=o=>o.p90-o.p10, conf=o=>sp(o)<=2.5?"◎":sp(o)<=5?"○":"△";
+    const best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&sp(o)<=5?i:-1).filter(i=>i>=0), mut="#6b7380";
+    const zones=[[4,-3,"#fde2cf","☔ 雨っぽい"],[-3,-6,"#e6efff","🌨 山は雪"],[-6,-12,"#c3d6fb","❄️ ふもとも雪"],[-12,-16,"#9fbaf3","❄️❄️ 大雪"]];
+    let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="雪の予想グラフ">`;
+    zones.forEach(z=>{ s+=`<rect x="${L}" y="${y(z[0])}" width="${W-L-R}" height="${y(z[1])-y(z[0])}" fill="${z[2]}"/><text x="${L-6}" y="${(y(z[0])+y(z[1]))/2+4}" text-anchor="end" font-size="10.5" fill="#223">${z[3]}</text>`; });
+    best.forEach(i=>{ s+=`<rect x="${L+cw*i+1}" y="${T}" width="${cw-2}" height="${H-T-B}" fill="#ffd43b" opacity=".35"/>`; });
+    s+=`<polygon points="${f.map((o,i)=>x(i)+","+y(o.p90)).join(" ")} ${f.map((o,i)=>x(i)+","+y(o.p10)).reverse().join(" ")}" fill="#1864ab" opacity=".22"/>`;
+    s+=`<polyline points="${f.map((o,i)=>cl[o.d.slice(5)]!=null?x(i)+","+y(cl[o.d.slice(5)]):"").filter(Boolean).join(" ")}" fill="none" stroke="#2b8a3e" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    s+=`<polyline points="${f.map((o,i)=>x(i)+","+y(o.m)).join(" ")}" fill="none" stroke="#c2255c" stroke-width="2.4"/>`;
+    f.forEach((o,i)=>{ const k=kind(o), pc=Math.round(o.pp*100), bw=Math.min(12,cw*.55), bh=Math.max(1.5,o.pp*16);
+      s+=`<circle cx="${x(i)}" cy="${y(o.m)}" r="3" fill="#c2255c"/><text x="${x(i)}" y="${T-48}" text-anchor="middle" font-size="12">${k[0]}</text>`;
+      s+=`<rect x="${x(i)-bw/2}" y="${T-38}" width="${bw}" height="16" rx="2" fill="#e9ecef"/><rect x="${x(i)-bw/2}" y="${T-22-bh}" width="${bw}" height="${bh}" rx="2" fill="${pc>=60?"#1c7ed6":pc>=30?"#74c0fc":"#ced4da"}"/>`;
+      s+=`<text x="${x(i)}" y="${T-6}" text-anchor="middle" font-size="9.5" fill="${conf(o)==="◎"?"#2b8a3e":mut}">${conf(o)}</text>`;
+      if(best.includes(i)) s+=`<text x="${x(i)}" y="${y(o.m)+16}" text-anchor="middle" font-size="13" fill="#e67700">★</text>`;
+      const wd=WD[new Date(o.d+"T12:00:00+09:00").getDay()];
+      s+=`<text x="${x(i)}" y="${H-18}" text-anchor="middle" font-size="10" fill="#222">${+o.d.slice(8)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="${wd==="土"?"#1c7ed6":wd==="日"?"#e03131":mut}">${wd}</text>`; });
+    if(N>10) s+=`<rect x="${L+cw*10}" y="${T}" width="${cw*(N-10)}" height="${H-T-B}" fill="#fff" opacity=".5"/><text x="${L+cw*(10+(N-10)/2)}" y="${T+12}" text-anchor="middle" font-size="10" fill="${mut}">傾向のみ</text>`;
+    f.forEach((o,i)=>{ s+=`<rect class="sghit" data-p="${c}" data-i="${i}" x="${L+cw*i}" y="${T-58}" width="${cw}" height="${H-T+58}" fill="transparent"/>`; });
+    s+=`<text x="${L-6}" y="${T-48}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-25}" text-anchor="end" font-size="10" fill="${mut}">降る確率</text><text x="${L-6}" y="${T-6}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
+    return s; }
+  function render(){
+    const W=Math.max(300,root.clientWidth), op=new Set([...root.querySelectorAll("details.sgp[open]")].map(d=>+d.dataset.p));
+    const dd=d=>`${+d.slice(8)}(${WD[new Date(d+"T12:00:00+09:00").getDay()]})`;
+    root.innerHTML=PTS.map((p,c)=>{ const f=F[c], best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&(o.p90-o.p10)<=5?i:-1).filter(i=>i>=0);
+      const bt=best.length?best.map(i=>`<span class="sgd">${dd(f[i].d)}${f[i].ns!=null&&f[i].ns>=1&&i<10?`<span class="sgns">🌙${Math.round(f[i].ns)}</span>`:""}</span>`).join(""):`<span class="sgnone">なし</span>`;
+      return `<details class="sgp" data-p="${c}"${op.has(c)?" open":""}><summary><span class="sgn">${p.n.replace(/（.*）/,"")}</span><span class="sgst">★</span><span class="sgds">${bt}</span></summary>
+        <div class="sgin"><ul class="sgsum">${summary(f)}</ul>${svg(c,W-4)}<div class="sgdet" id="sgdet${c}">👆 日付のところをタップすると、その日の詳しい予想が出ます</div></div></details>`; }).join("");
+    root.querySelectorAll(".sghit").forEach(r=>r.addEventListener("click",()=>{ const c=+r.dataset.p, i=+r.dataset.i; document.getElementById("sgdet"+c).innerHTML=detail(F[c][i],CL[c]||{});
+      root.querySelectorAll(`.sghit[data-p="${c}"]`).forEach(h=>h.setAttribute("fill","transparent")); r.setAttribute("fill","rgba(194,37,92,.12)"); }));
+  }
+  load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; });
+  let rw=0; addEventListener("resize",()=>{ if(F&&Math.abs(root.clientWidth-rw)>40){ rw=root.clientWidth; render(); } });
+})();
+
+</script>
+<script>
+(function(){ const b=document.getElementById("exbtn"); let on=false; try{on=localStorage.getItem("snow_exp")==="1";}catch(e){}
+  const ui=()=>{ document.body.classList.toggle("noexp",!on); b.textContent=on?"ℹ️ 説明をかくす":"ℹ️ 説明を表示"; };
+  b.onclick=()=>{ on=!on; try{localStorage.setItem("snow_exp",on?"1":"0");}catch(e){} ui(); }; ui(); })();
+</script>
+</body>
+</html>
