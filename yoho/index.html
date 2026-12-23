@@ -203,6 +203,9 @@
   .cbox.dft{background:#f1f3f5}
   .wd{font-size:.62rem;color:#868e96;line-height:1.2;margin-top:1px;white-space:nowrap} .wd small{font-size:.55rem} .wd.s1{color:#e67700;font-weight:700} .wd.s2{color:#c92a2a;font-weight:800}
   .wa{display:inline-block;margin-right:1px;font-weight:700}
+  .cbox.mdl{background:#f8f9fa} .mdt{width:100%;border-collapse:collapse;font-size:.74rem;margin:2px 0 4px} .mdt th,.mdt td{padding:3px 2px;text-align:center;border-bottom:1px solid #e9ecef;white-space:nowrap}
+  .mdt tr:first-child th{font-size:.7rem;color:#495057;line-height:1.15} .mdt th small{display:block;font-size:.58rem;font-weight:400;color:#868e96} .mdt tr th:first-child{text-align:left;font-weight:600}
+  .mj{font-size:.68rem;font-weight:700} .mj.ok{color:#2b8a3e} .mj.ng{color:#e67700}
 </style>
 </head>
 <body class="noexp">
@@ -386,6 +389,31 @@ function drift(d,i){ if(!d||!d.wind_speed_10m_max) return null; const w=d.wind_s
   if(w==null||fresh<2||t>0) return null; if(!(w>=7||(g!=null&&g>=13))) return null;
   return {lv:(w>=10||(g!=null&&g>=18))?2:1, w, g, dir:d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null, fresh}; }
 function leeTxt(deg){ if(deg==null) return ""; const from=dir8(deg), lee=dir8(deg+180); return `${from}の風 → ${lee}向きの斜面・谷・コースのわきに雪がたまりやすく、尾根や風が当たる側は雪が飛ばされて固くなりやすい`; }
+// ===== モデル比べ：日本(JMA)・欧州(ECMWF)・米国(GFS) の朝の新雪 =====
+const MODELS=[["jma_seamless","日本<small>気象庁</small>"],["ecmwf_ifs025","欧州<small>ECMWF</small>"],["gfs_seamless","米国<small>GFS</small>"]];
+const MODC={};
+function modelBox(id){ const s=ST.find(x=>x.id===id); if(!s) return ""; const key=id+"|"+elv(s);
+  if(!MODC[key]){ MODC[key]="loading"; loadModels(id,key); }
+  return `<div class="cbox mdl" id="mdlbox" data-k="${key}">${modelHTML(id,key)}</div>`; }
+async function loadModels(id,key){ const s=ST.find(x=>x.id===id);
+  try{ const u=`https://api.open-meteo.com/v1/forecast?latitude=${LL[id][0]}&longitude=${LL[id][1]}&elevation=${elv(s)}&hourly=snowfall&models=${MODELS.map(m=>m[0]).join(",")}&past_days=1&forecast_days=8&timezone=Asia%2FTokyo`;
+    const j=await fetch(u).then(r=>r.json()); if(!j||!j.hourly) throw 0; MODC[key]=j.hourly; }
+  catch(e){ MODC[key]="err"; }
+  const el=document.getElementById("mdlbox"); if(el&&el.dataset.k===key) el.innerHTML=modelHTML(id,key); }
+function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 3つの予報モデルで比べる（朝の新雪・${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}）</div>`;
+  if(H==="loading") return ttl+`<div class="ln mut">読み込み中…</div>`;
+  if(!H||H==="err") return ttl+`<div class="ln mut">読み込めませんでした</div>`;
+  const ix={}; H.time.forEach((t,k)=>ix[t]=k); const P=n=>String(n).padStart(2,"0");
+  const nightOf=(arr,ds)=>{ if(!arr) return null; const p=new Date(new Date(ds+"T12:00:00+09:00").getTime()-864e5+9*3600e3).toISOString().slice(0,10); let t=0,n=0;
+    for(let h=17;h<=23;h++){ const k=ix[p+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } for(let h=0;h<=8;h++){ const k=ix[ds+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } return n>=12?t:null; };
+  const td=todayYMD(), now=new Date(Date.now()+9*3600e3); let d0=new Date(td+"T12:00:00+09:00"); if(now.getUTCHours()>=8) d0=new Date(d0.getTime()+864e5);
+  const rows=[]; for(let k=0;k<7;k++){ const ds=new Date(d0.getTime()+k*864e5+9*3600e3).toISOString().slice(0,10);
+    const v=MODELS.map(m=>nightOf(H["snowfall_"+m[0]],ds)); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
+    const mx=Math.max(...ok), mn=Math.min(...ok); let j;
+    if(ok.length<2) j=`<span class="mj">—</span>`; else if(mx<1) j=`<span class="mj ok">✅ どれもほぼ0</span>`; else if(mx-mn<=Math.max(2,mx*0.4)) j=`<span class="mj ok">✅ 一致</span>`; else j=`<span class="mj ng">⚠️ ばらつく</span>`;
+    rows.push(`<tr><th>${dl(ds)}</th>${v.map(x=>`<td>${x==null?"—":x<0.5?"0":fmt(x)}</td>`).join("")}<td>${j}</td></tr>`); }
+  return ttl+`<table class="mdt"><tr><th></th>${MODELS.map(m=>`<th>${m[1]}</th>`).join("")}<th>判定</th></tr>${rows.join("")}</table>
+    <div class="ln mut">単位cm（前日17時〜当日8時）。3つが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
 function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) return ""; const td=todayYMD(); const out=[], dirs=[];
   d.time.forEach((ds,i)=>{ if(ds<td||i>=10) return; const f=drift(d,i); if(!f) return; const dn=dir8(f.dir); if(f.dir!=null&&!dirs.some(x=>dir8(x)===dn)) dirs.push(f.dir);
     out.push(`<div class="ln">${f.lv===2?"🌬️🌬️":"🌬️"} <strong>${dl(ds)}</strong> ${dn?dn+"の風 ":""}最大${Math.round(f.w)}m/s${f.g!=null?`（瞬間${Math.round(f.g)}）`:""}・新雪${fmt(f.fresh)}cm</div>`); });
@@ -628,6 +656,7 @@ function showCard(id){
       <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
       <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
     </div>
+    ${modelBox(id)}
     ${driftBox(id)}
     <div class="ptnote">📍 <b>積雪の測定地点</b>：${esc(ptDesc(id))}</div>
     ${tipsBox(s,inf)}

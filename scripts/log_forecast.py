@@ -70,6 +70,93 @@ def wind(h, target):
             "dir": round(math.degrees(math.atan2(u, v)) % 360) if (u or v) else None, "tmin": round(min(ts), 1) if ts else None}
 
 
+# ===== Amedas (気象庁) : neve real medida =====
+AMT = "https://www.jma.go.jp/bosai/amedas/const/amedastable.json"
+AMP = "https://www.jma.go.jp/bosai/amedas/data/point/{code}/{ymd}_{hh:02d}.json"
+
+
+def _get(u):
+    req = urllib.request.Request(u, headers={"User-Agent": "snow_izumo verify (github.com/massakio-png/snow_izumo)"})
+    return json.load(urllib.request.urlopen(req, timeout=30))
+
+
+_AMC = {}
+
+
+def amedas_pick(st, maxkm=20):
+    """Para cada estação de esqui, a estação Amedas mais próxima que mede neve (até maxkm)."""
+    import math
+    try:
+        t = _get(AMT)
+    except Exception as e:
+        print("Amedas: tabela indisponível", e); return {}
+    pts = []
+    for code, v in t.items():
+        try:
+            la = v["lat"][0] + v["lat"][1] / 60; lo = v["lon"][0] + v["lon"][1] / 60
+        except Exception:
+            continue
+        pts.append((code, la, lo, v.get("kjName", ""), v.get("alt")))
+    today = datetime.datetime.now(JST).date()
+    def has_snow(code):  # confere nos dados se a estação mede profundidade de neve
+        for back in (0, 1):
+            d = today - datetime.timedelta(back)
+            for hh in (6, 3, 0):
+                u = AMP.format(code=code, ymd=d.strftime("%Y%m%d"), hh=hh)
+                if u not in _AMC:
+                    try:
+                        _AMC[u] = _get(u)
+                    except Exception:
+                        _AMC[u] = {}
+                if any("snow" in r for r in _AMC[u].values()):
+                    return True
+                if _AMC[u]:
+                    return False
+        return False
+    out, ok = {}, {}
+    for i, s in st.items():
+        cand = []
+        for code, la, lo, nm, alt in pts:
+            dy = (la - s["lat"]) * 111.0; dx = (lo - s["lon"]) * 111.0 * math.cos(math.radians(s["lat"]))
+            d = (dx * dx + dy * dy) ** .5
+            if d <= maxkm:
+                cand.append((d, code, nm, alt))
+        for d, code, nm, alt in sorted(cand)[:6]:
+            if code not in ok:
+                ok[code] = has_snow(code)
+            if ok[code]:
+                out[i] = {"code": code, "km": round(d, 1), "name": nm, "alt": alt}
+                break
+    return out
+
+
+def amedas_night(code, target):
+    """Neve medida da noite (17h do dia anterior até 8h): soma de snow1h e diferença de profundidade."""
+    prev = datetime.date.fromisoformat(target) - datetime.timedelta(1)
+    tg = datetime.date.fromisoformat(target)
+    rec = {}
+    for day, hh in ((prev, 15), (prev, 18), (prev, 21), (tg, 0), (tg, 3), (tg, 6)):
+        u = AMP.format(code=code, ymd=day.strftime("%Y%m%d"), hh=hh)
+        if u not in _AMC:
+            try:
+                _AMC[u] = _get(u)
+            except Exception:
+                _AMC[u] = {}
+        rec.update(_AMC[u])
+    def val(key, ts):
+        x = rec.get(ts, {}).get(key)
+        return x[0] if isinstance(x, list) and x and x[0] is not None and (len(x) < 2 or x[1] in (0, None)) else None
+    p = prev.strftime("%Y%m%d"); t = tg.strftime("%Y%m%d")
+    hours = [f"{p}{h:02d}0000" for h in range(18, 24)] + [f"{t}{h:02d}0000" for h in range(0, 9)]
+    s1 = [val("snow1h", ts) for ts in hours]
+    d17, d08 = val("snow", f"{p}170000"), val("snow", f"{t}080000")
+    got = [x for x in s1 if x is not None]
+    if len(got) < 12 and (d17 is None or d08 is None):
+        return None
+    return {"new": round(sum(got), 1) if len(got) >= 12 else None,
+            "diff": (d08 - d17) if (d17 is not None and d08 is not None) else None, "depth": d08}
+
+
 DIR8 = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"]
 
 
@@ -80,9 +167,12 @@ def report(log, snow):
         prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
         for i, e in log[target].items():
             hist = (spots.get(i) or {}).get("hist") or {}
-            if target in hist and prev in hist:
+            am = e.get("amedas") or {}
+            if am.get("new") is not None:
+                e["real"] = am["new"]; e["real_src"] = "アメダス"
+            elif target in hist and prev in hist and e.get("real_src") != "アメダス":
                 e["real"] = hist[target] - hist[prev]  # snow.json guarda só 7 dias: grava aqui para não perder
-                e["depth"] = hist[target]
+                e["depth"] = hist[target]; e["real_src"] = "スキー場"
             if e.get("real") is None:
                 continue
             real = e["real"]
@@ -90,7 +180,7 @@ def report(log, snow):
             if not f:
                 continue
             wd = f.get("wind") or {}
-            rows.append((target, i, e["ja"], f.get("base"), f.get("mid"), f.get("top"), real, wd))
+            rows.append((target, i, e["ja"], f.get("base"), f.get("mid"), f.get("top"), real, wd, e.get("real_src", ""), (e.get("amedas") or {}).get("name", "")))
             for a in ("base", "mid", "top"):
                 if f.get(a) is not None:
                     per.setdefault((i, e["ja"], a), []).append(f[a] - real)
@@ -99,7 +189,7 @@ def report(log, snow):
     L = ["# 🌙 予報 × 実際（積雪の増え方）", "",
          f"更新：{datetime.datetime.now(JST):%Y-%m-%d %H:%M}（日本時間）", "",
          "- 予報＝前日16:30ごろの『朝の新雪』予報（前日17時〜当日8時）。",
-         "- 実際＝スキー場発表の積雪の、前日からの増加（cm）。雪は沈むので、実際の新雪より少なめに出ます。", ""]
+         "- 実際＝近くのアメダス（気象庁）で測った夜の降雪量（1時間ごとの降雪の合計）。アメダスがないスキー場は、スキー場発表の積雪の前日からの増加（雪が沈むぶん少なめ）。", ""]
     if per:
         L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 |", "|---|---|---|---|---|"]
         for i, ja in sorted({(k[0], k[1]) for k in per}):
@@ -112,14 +202,15 @@ def report(log, snow):
         for k in sorted(windy):
             x = windy[k]; L.append(f"| {k} | {len(x)} | {sum(x)/len(x):.1f} cm |")
         L += ["", "強風の夜のずれが大きければ、風で雪が運ばれている可能性があります。", ""]
-    L += ["## 日ごとの記録", "", "| 日付 | スキー場 | 予報 山麓 | 中腹 | 山頂 | 実際 | 夜の風 |", "|---|---|---|---|---|---|---|"]
+    L += ["## 日ごとの記録", "", "| 日付 | スキー場 | 予報 山麓 | 中腹 | 山頂 | 実際 | 実際の出どころ | 夜の風 |", "|---|---|---|---|---|---|---|---|"]
     fm = lambda v: "—" if v is None else f"{v:g}"
     for r in sorted(rows, reverse=True)[:400]:
         w = r[7]
         wt = "—" if w.get("max") is None else (("🌬️ " if w["max"] >= 7 else "") + (DIR8[round(w["dir"] / 45) % 8] if w.get("dir") is not None else "") + f" {w['max']:g}m/s")
-        L.append(f"| {r[0]} | {r[2]} | {fm(r[3])} | {fm(r[4])} | {fm(r[5])} | {r[6]:+g} | {wt} |")
+        src = f"アメダス {r[9]}" if r[8] == "アメダス" else r[8]
+        L.append(f"| {r[0]} | {r[2]} | {fm(r[3])} | {fm(r[4])} | {fm(r[5])} | {r[6]:g} | {src} | {wt} |")
     if not rows:
-        L.append("| （まだデータがありません。数日たつと表示されます） | | | | | | |")
+        L.append("| （まだデータがありません。数日たつと表示されます） | | | | | | | |")
     return "\n".join(L) + "\n"
 
 
@@ -137,6 +228,19 @@ def main():
             v = {a: night(data[a][i]["hourly"], target) for a in data if data[a].get(i)}
             wd = wind(data["mid"][i]["hourly"], target) if data["mid"].get(i) else None
             day.setdefault(i, {"ja": s["ja"]})[f"lead{k}"] = dict(v, made=made, wind=wd)
+    am = amedas_pick(st)
+    print("Amedas:", {i: (a["name"], a["km"]) for i, a in am.items()})
+    for back in (0, 1, 2):  # manhã de hoje e, se faltou, as anteriores
+        target = (today - datetime.timedelta(back)).isoformat()
+        if target not in log:
+            continue
+        for i, a in am.items():
+            e = log[target].get(i)
+            if not e or (e.get("amedas") or {}).get("new") is not None:
+                continue
+            ob = amedas_night(a["code"], target)
+            if ob:
+                e["amedas"] = dict(ob, code=a["code"], name=a["name"], km=a["km"], alt=a["alt"])
     keep = (today - datetime.timedelta(120)).isoformat()
     log = {d: v for d, v in sorted(log.items()) if d >= keep}
     os.makedirs(os.path.dirname(path), exist_ok=True)
