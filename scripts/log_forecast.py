@@ -55,9 +55,12 @@ def report(log, snow):
         prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
         for i, e in log[target].items():
             hist = (spots.get(i) or {}).get("hist") or {}
-            if target not in hist or prev not in hist:
+            if target in hist and prev in hist:
+                e["real"] = hist[target] - hist[prev]  # snow.json guarda só 7 dias: grava aqui para não perder
+                e["depth"] = hist[target]
+            if e.get("real") is None:
                 continue
-            real = hist[target] - hist[prev]
+            real = e["real"]
             f = (e.get("lead1") or {})
             if not f:
                 continue
@@ -103,7 +106,9 @@ def main():
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(log, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     snow = json.load(open(os.path.join(ROOT, "snow.json"), encoding="utf-8"))
-    open(os.path.join(ROOT, "verify", "report.md"), "w", encoding="utf-8").write(report(log, snow))
+    rep = report(log, snow)
+    json.dump(log, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    open(os.path.join(ROOT, "verify", "report.md"), "w", encoding="utf-8").write(rep)
     print(len(st), "estações registradas para", [(today + datetime.timedelta(k)).isoformat() for k in LEADS])
 
 
