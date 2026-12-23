@@ -41,14 +41,23 @@ def slr(t):
     return 0.7 if (t is None or t >= -1) else min(1.5, 0.7 + 0.12 * (-1 - t))
 
 
-def night(h, target):
+def keep(w, t):
+    """Parte da neve que fica com o vento (lugar exposto), igual à página."""
+    if w is None or t is None or t > -1 or w < 5:
+        return 1.0
+    dry = t <= -3
+    return (0.9 if dry else 0.95) if w < 7 else (0.75 if dry else 0.88) if w < 10 else (0.55 if dry else 0.78) if w < 13 else (0.4 if dry else 0.7)
+
+
+def night(h, target, wind_loss=False):
     """Neve (cm) das 16h do dia anterior até as 9h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
     tot, n = 0.0, 0
     temps = h.get("temperature_2m") or [None] * len(h["time"])
-    for t, v, tp in zip(h["time"], h["snowfall"], temps):
+    winds = h.get("wind_speed_10m") or [None] * len(h["time"])
+    for t, v, tp, w in zip(h["time"], h["snowfall"], temps, winds):
         if v is not None:
-            v = v / 0.7 * slr(tp)
+            v = v / 0.7 * slr(tp) * (keep(w, tp) if wind_loss else 1.0)
         d, hh = t[:10], int(t[11:13])
         if (d == prev and hh >= 17) or (d == target and hh <= 9):
             if v is not None:
@@ -188,8 +197,8 @@ def report(log, snow):
             if not f:
                 continue
             wd = f.get("wind") or {}
-            rows.append((target, i, e["ja"], f.get("base"), f.get("mid"), f.get("top"), real, wd, e.get("real_src", ""), (e.get("amedas") or {}).get("name", "")))
-            for a in ("base", "mid", "top"):
+            rows.append((target, i, e["ja"], f.get("base"), f.get("mid"), f.get("top"), real, wd, e.get("real_src", ""), (e.get("amedas") or {}).get("name", ""), f.get("mid_w")))
+            for a in ("base", "mid", "top", "mid_w"):
                 if f.get(a) is not None:
                     per.setdefault((i, e["ja"], a), []).append(f[a] - real)
             if f.get("mid") is not None and wd.get("max") is not None:
@@ -199,26 +208,26 @@ def report(log, snow):
          "- 予報＝前日16:30ごろの『朝の新雪』予報（前日16時〜当日9時）。",
          "- 実際＝近くのアメダス（気象庁）で測った夜の降雪量（1時間ごとの降雪の合計）。アメダスがないスキー場は、スキー場発表の積雪の前日からの増加（雪が沈むぶん少なめ）。", ""]
     if per:
-        L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 |", "|---|---|---|---|---|"]
+        L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 | 中腹（風で減らした） |", "|---|---|---|---|---|---|"]
         for i, ja in sorted({(k[0], k[1]) for k in per}):
-            c = [per.get((i, ja, a)) for a in ("base", "mid", "top")]
+            c = [per.get((i, ja, a)) for a in ("base", "mid", "top", "mid_w")]
             n = max(len(x) for x in c if x)
             L.append(f"| {ja} | {n} | " + " | ".join(f"{sum(x)/len(x):+.1f}" if x else "—" for x in c) + " |")
-        L += ["", "＋は予報が多すぎ、−は少なすぎ。0に近い標高がいちばん当たっています。", ""]
+        L += ["", "＋は予報が多すぎ、−は少なすぎ。0に近い列がいちばん当たっています。「風で減らした」は、風で飛ばされるぶんを引いた予報です。", ""]
     if windy:
         L += ["## 風とずれの関係（中腹、ずれの大きさの平均）", "", "| 夜の風 | 回数 | 平均のずれ |", "|---|---|---|"]
         for k in sorted(windy):
             x = windy[k]; L.append(f"| {k} | {len(x)} | {sum(x)/len(x):.1f} cm |")
         L += ["", "強風の夜のずれが大きければ、風で雪が運ばれている可能性があります。", ""]
-    L += ["## 日ごとの記録", "", "| 日付 | スキー場 | 予報 山麓 | 中腹 | 山頂 | 実際 | 実際の出どころ | 夜の風 |", "|---|---|---|---|---|---|---|---|"]
+    L += ["## 日ごとの記録", "", "| 日付 | スキー場 | 予報 山麓 | 中腹 | 山頂 | 中腹（風で減らした） | 実際 | 実際の出どころ | 夜の風 |", "|---|---|---|---|---|---|---|---|---|"]
     fm = lambda v: "—" if v is None else f"{v:g}"
     for r in sorted(rows, reverse=True)[:400]:
         w = r[7]
         wt = "—" if w.get("max") is None else (("🌬️ " if w["max"] >= 7 else "") + (DIR8[round(w["dir"] / 45) % 8] if w.get("dir") is not None else "") + f" {w['max']:g}m/s")
         src = f"アメダス {r[9]}" if r[8] == "アメダス" else r[8]
-        L.append(f"| {r[0]} | {r[2]} | {fm(r[3])} | {fm(r[4])} | {fm(r[5])} | {r[6]:g} | {src} | {wt} |")
+        L.append(f"| {r[0]} | {r[2]} | {fm(r[3])} | {fm(r[4])} | {fm(r[5])} | {fm(r[10])} | {r[6]:g} | {src} | {wt} |")
     if not rows:
-        L.append("| （まだデータがありません。数日たつと表示されます） | | | | | | | |")
+        L.append("| （まだデータがありません。数日たつと表示されます） | | | | | | | | |")
     return "\n".join(L) + "\n"
 
 
@@ -234,6 +243,8 @@ def main():
         day = log.setdefault(target, {})
         for i, s in st.items():
             v = {a: night(data[a][i]["hourly"], target) for a in data if data[a].get(i)}
+            if data["mid"].get(i):
+                v["mid_w"] = night(data["mid"][i]["hourly"], target, wind_loss=True)
             wd = wind(data["mid"][i]["hourly"], target) if data["mid"].get(i) else None
             day.setdefault(i, {"ja": s["ja"]})[f"lead{k}"] = dict(v, made=made, wind=wd)
     am = amedas_pick(st)
