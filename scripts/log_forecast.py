@@ -36,11 +36,19 @@ def fetch(st, alt):
     return dict(zip(ids, j))
 
 
+def slr(t):
+    """cm de neve por mm de água: igual à página (0,7 até −1 °C, sobe até 1,5 em −8 °C)."""
+    return 0.7 if (t is None or t >= -1) else min(1.5, 0.7 + 0.12 * (-1 - t))
+
+
 def night(h, target):
-    """Neve (cm) das 17h do dia anterior até as 8h do dia target."""
+    """Neve (cm) das 17h do dia anterior até as 8h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
     tot, n = 0.0, 0
-    for t, v in zip(h["time"], h["snowfall"]):
+    temps = h.get("temperature_2m") or [None] * len(h["time"])
+    for t, v, tp in zip(h["time"], h["snowfall"], temps):
+        if v is not None:
+            v = v / 0.7 * slr(tp)
         d, hh = t[:10], int(t[11:13])
         if (d == prev and hh >= 17) or (d == target and hh < 8):
             if v is not None:

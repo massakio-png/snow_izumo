@@ -249,6 +249,7 @@
       <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
       <span><b>–</b> 降らない</span>
       <span><b class="wd" style="display:inline">↘8m/s</b> 風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。<b style="color:#e67700">7m/s以上</b>・<b style="color:#c92a2a">10m/s以上</b>は色つき（風で雪が運ばれやすい日は、スキー場カードに表示）</span>
+      <span>❄️ 雪の量は気温で換算：寒いほど軽い雪で多め（水1mm＝雪0.7cm〜−8℃以下で1.5cm）</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -369,15 +370,20 @@ function depth(id){
 // ===== Neve da noite (fechamento 17h → abertura 8h) e neve durante o dia (8h → 17h) =====
 const OPEN_H=8, CLOSE_H=17;
 let SM="night"; try{ SM=localStorage.getItem("yoho_snowmode")||"night"; }catch(e){}
+// 雪の量の換算：Open-Meteoは「水1mm＝雪0.7cm」で固定。寒いほど軽くふわふわの雪になるので、気温で増やす
+// −1℃以上：0.7cm／−5℃：約1.2cm／−8℃以下：1.5cm（水1mmあたり）
+function slr(t){ return (t==null||t>=-1)?0.7:Math.min(1.5,0.7+0.12*(-1-t)); }
+function adjSnow(a,t){ return (a||[]).map((v,k)=>v==null?null:v/0.7*slr(t?t[k]:null)); }
 function splitSnow(j){
   const d={}; Object.keys(j.daily).forEach(k=>d[k]=j.daily[k].slice(1));
-  const ht=(j.hourly&&j.hourly.time)||[], hs=(j.hourly&&j.hourly.snowfall)||[], ix={};
+  const ht=(j.hourly&&j.hourly.time)||[], hs=adjSnow(j.hourly&&j.hourly.snowfall,j.hourly&&j.hourly.temperature_2m), ix={};
   ht.forEach((t,k)=>ix[t]=k);
   const g=t=>{ const k=ix[t]; return k==null?null:hs[k]; };
   const sum=a=>{ let v=0,n=0; a.forEach(x=>{ if(x!=null){v+=x;n++;} }); return n?v:null; };
   const prev=ds=>{ const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
   const H=h=>String(h).padStart(2,"0")+":00";
   d.sn_night=d.time.map(ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=OPEN_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  d.snowfall_sum=d.time.map((ds,i)=>{ const a=[]; for(let h=0;h<=23;h++) a.push(g(ds+"T"+H(h))); const v=sum(a); return v==null?d.snowfall_sum[i]:v; });
   d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
   return d;
 }
@@ -395,18 +401,18 @@ const MODC={};
 function modelBox(id){ const s=ST.find(x=>x.id===id); if(!s) return ""; const key=id+"|"+elv(s);
   if(!MODC[key]){ MODC[key]="loading"; loadModels(id,key); }
   return `<div class="cbox mdl" id="mdlbox" data-k="${key}">${modelHTML(id,key)}</div>`; }
-// MET Norway（api.met.no）：雪の量は出ないので、降水量と気温から計算（0℃以下＝雪、0〜1.5℃＝半分、1mm→0.7cm）
+// MET Norway（api.met.no）：雪の量は出ないので、降水量と気温から計算（0℃以下＝雪、0〜1.5℃＝半分。雪の量は気温で換算）
 async function metno(lat,lon,alt){ const j=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+lat).toFixed(4)}&lon=${(+lon).toFixed(4)}&altitude=${Math.round(alt)}`).then(r=>{ if(!r.ok) throw 0; return r.json(); });
   const out={}, P=n=>String(n).padStart(2,"0"), key=ms=>{ const d=new Date(ms+9*3600e3); return d.toISOString().slice(0,13)+":00"; };
-  const sn=(mm,t)=>mm*(t<=0?0.7:t<=1.5?0.35:0);
+  const sn=(mm,t)=>mm*(t<=0?slr(t):t<=1.5?0.35:0);
   (j.properties.timeseries||[]).forEach(x=>{ const ms=Date.parse(x.time), t=x.data.instant.details.air_temperature, n1=x.data.next_1_hours, n6=x.data.next_6_hours;
     if(n1&&n1.details&&n1.details.precipitation_amount!=null){ out[key(ms)]=sn(n1.details.precipitation_amount,t); }
     else if(n6&&n6.details&&n6.details.precipitation_amount!=null){ for(let k=0;k<6;k++){ const kk=key(ms+k*3600e3); if(out[kk]==null) out[kk]=sn(n6.details.precipitation_amount/6,t); } } });
   return out; }
 async function loadModels(id,key){ const s=ST.find(x=>x.id===id);
-  try{ const u=`https://api.open-meteo.com/v1/forecast?latitude=${LL[id][0]}&longitude=${LL[id][1]}&elevation=${elv(s)}&hourly=snowfall&models=${MODELS.filter(m=>m[0]!=="metno").map(m=>m[0]).join(",")}&past_days=1&forecast_days=8&timezone=Asia%2FTokyo`;
+  try{ const u=`https://api.open-meteo.com/v1/forecast?latitude=${LL[id][0]}&longitude=${LL[id][1]}&elevation=${elv(s)}&hourly=snowfall,temperature_2m&models=${MODELS.filter(m=>m[0]!=="metno").map(m=>m[0]).join(",")}&past_days=1&forecast_days=8&timezone=Asia%2FTokyo`;
     const [j,mn]=await Promise.all([fetch(u).then(r=>r.json()), metno(LL[id][0],LL[id][1],elv(s)).catch(()=>null)]);
-    if(!j||!j.hourly) throw 0; if(mn) j.hourly.snowfall_metno=j.hourly.time.map(t=>mn[t]!=null?mn[t]:null); MODC[key]=j.hourly; }
+    if(!j||!j.hourly) throw 0; MODELS.forEach(m=>{ const k="snowfall_"+m[0]; if(j.hourly[k]) j.hourly[k]=adjSnow(j.hourly[k],j.hourly["temperature_2m_"+m[0]]); }); if(mn) j.hourly.snowfall_metno=j.hourly.time.map(t=>mn[t]!=null?mn[t]:null); MODC[key]=j.hourly; }
   catch(e){ MODC[key]="err"; }
   const el=document.getElementById("mdlbox"); if(el&&el.dataset.k===key) el.innerHTML=modelHTML(id,key); }
 function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 予報モデルで比べる（朝の新雪・${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}）</div>`;
@@ -485,7 +491,7 @@ async function loadHour(ds){
   const q=k=>ST.map(s=>k(s)).join(",");
   const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
   const o={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly) o[s.id]=j[i].hourly; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly){ const h=j[i].hourly; h.snowfall=adjSnow(h.snowfall,h.temperature_2m); o[s.id]=h; } }); } }catch(e){}
   if(my!==ALT) return; H[ds]=o; render();
 }
 function renderHour(times, rows){
@@ -541,7 +547,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 async function loadDaily(){
   const my=ALT;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall,temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
   const D={},C={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=splitSnow(j[i]); if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   if(my!==ALT) return; DAY=D; CUR=C;
@@ -745,8 +751,8 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
       const T=tk.map(k=>day(h.time,h[k])), P=pk.map(k=>day(h.time,h[k])), ds=Object.keys(T[0]).filter(d=>T[0][d].length>=20);
       return ds.map(d=>{ const a=T.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null), pr=P.map(p=>p[d]&&p[d].length?sum(p[d]):null).filter(x=>x!=null);
         return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),pp:pr.length?pr.filter(x=>x>=1).length/pr.length:0,ns:null}; }); });
-    try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
-      D.forEach((e,c)=>{ const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
+    try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall,temperature_2m&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
+      D.forEach((e,c)=>{ e.hourly.snowfall=adjSnow(e.hourly.snowfall,e.hourly.temperature_2m); const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
         const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
         F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=18;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=8;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
     }catch(e){}
