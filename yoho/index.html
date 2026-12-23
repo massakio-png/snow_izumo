@@ -201,6 +201,8 @@
   .ttx{font-size:clamp(1.05rem,3vw,1.4rem)}
   #exbtn{margin:0 0 0 4px;padding:2px 9px;font-size:.72rem;vertical-align:1px}
   .dfm{position:absolute;top:1px;right:2px;font-size:.62rem;line-height:1} .cbox.dft{background:#f1f3f5}
+  .wd{font-size:.62rem;color:#868e96;line-height:1.2;margin-top:1px;white-space:nowrap} .wd small{font-size:.55rem} .wd.s1{color:#e67700;font-weight:700} .wd.s2{color:#c92a2a;font-weight:800}
+  .wa{display:inline-block;margin-right:1px;font-weight:700}
 </style>
 </head>
 <body class="noexp">
@@ -243,6 +245,7 @@
       <span><b>—</b> 積雪の発表なし</span>
       <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
       <span><b>–</b> 降らない</span>
+      <span><b class="wd" style="display:inline">↘8m/s</b> 風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。<b style="color:#e67700">7m/s以上</b>・<b style="color:#c92a2a">10m/s以上</b>は色つき</span>
       <span>🌬️ 風で雪が運ばれやすい（🌬️🌬️とても強い）。くわしくはスキー場カードで</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
@@ -389,6 +392,8 @@ function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) retur
     out.push(`<div class="ln">${f.lv===2?"🌬️🌬️":"🌬️"} <strong>${dl(ds)}</strong> ${dn?dn+"の風 ":""}最大${Math.round(f.w)}m/s${f.g!=null?`（瞬間${Math.round(f.g)}）`:""}・新雪${fmt(f.fresh)}cm</div>`); });
   return `<div class="cbox dft"><div class="ct2">🌬️ 風で雪が運ばれそうな日（10日以内）</div>${out.length?out.join("")+dirs.map(x=>`<div class="ln mut">👉 ${leeTxt(x)}</div>`).join(""):'<div class="ln mut">いまのところ、強い風で雪が大きく動きそうな日はありません。</div>'}
     <div class="ln mut">新雪・強い風・寒さがそろうと、雪が風で運ばれて、場所によって深くなったり、少なくなったりします。予報からの目安です。</div></div>`; }
+// 風：矢印は風が吹いていく向き（北西の風なら ↘）。7m/s以上は色つき
+function wdl(w,dir){ if(w==null) return ""; return `<div class="wd${w>=10?" s2":w>=7?" s1":""}" title="${dir8(dir)}の風 ${Math.round(w)}m/s">${dir!=null?`<span class="wa" style="transform:rotate(${Math.round(dir)}deg)">↓</span>`:""}${Math.round(w)}<small>m/s</small></div>`; }
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
   document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
@@ -422,7 +427,7 @@ function render(){
       const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       const df=drift(d,i), dfm=df?`<span class="dfm" title="風で雪が運ばれやすい">${df.lv===2?"🌬️🌬️":"🌬️"}</span>`:"";
-      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}${df?" · 風で雪が運ばれやすい":""}">${dfm}<div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div></div></td>`;}).join("");
+      return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}${df?" · 風で雪が運ばれやすい":""}">${dfm}<div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
     return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
@@ -443,7 +448,7 @@ async function loadHour(ds){
   if(HRC[ds]) return;
   HRC[ds]="loading"; const my=ALT, H=HRC;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&hourly=weather_code,temperature_2m,snowfall,rain,is_day,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&start_date="+ds+"&end_date="+ds;
   const o={};
   try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].hourly) o[s.id]=j[i].hourly; }); } }catch(e){}
   if(my!==ALT) return; H[ds]=o; render();
@@ -463,7 +468,7 @@ function renderHour(times, rows){
       const sn=H.snowfall[k]||0, pr=H.rain[k]||0, kd=wxKind(H.weather_code[k],sn,pr,0.1,0.1,H.is_day?H.is_day[k]:1);
       const pz= sn>=0.1?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=0.1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`:`<div class="pz">–</div>`;
       const tc=t<=0?"lo":"hi";
-      return `<td><div class="fcd${ds===td&&k<nowH?" past":""}" title="${nm(s)} · ${k}時 · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="${tc}">${Math.round(t)}°</span></div></div></td>`;}).join("");
+      return `<td><div class="fcd${ds===td&&k<nowH?" past":""}" title="${nm(s)} · ${k}時 · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="${tc}">${Math.round(t)}°</span></div>${wdl(H.wind_speed_10m?H.wind_speed_10m[k]:null,H.wind_direction_10m?H.wind_direction_10m[k]:null)}</div></td>`;}).join("");
     return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span></th>${cells}</tr>`;}).join("");
   wrap.innerHTML=nav+`<div class="hw"><table class="htab">${head}<tbody>${body}</tbody></table></div>`;
   bindNav(times);
