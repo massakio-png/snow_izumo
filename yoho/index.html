@@ -225,7 +225,7 @@
       <div><b>🏆の行</b>：10日以内（予報が当たりやすい期間）で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
       <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
-      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日16時〜9時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
       <div><b>グラフ</b>：日付をタップすると、その日の詳しい予想が下に出ます。いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
       <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
   </div>
@@ -367,8 +367,8 @@ function depth(id){
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
   if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
   return null; }
-// ===== Neve da noite (fechamento 17h → abertura 8h) e neve durante o dia (8h → 17h) =====
-const OPEN_H=8, CLOSE_H=17;
+// ===== Neve da manhã (16h do dia anterior → 9h) e neve durante o dia (9h → 16h) =====
+const OPEN_H=9, CLOSE_H=16;
 let SM="night"; try{ SM=localStorage.getItem("yoho_snowmode")||"night"; }catch(e){}
 // 雪の量の換算：Open-Meteoは「水1mm＝雪0.7cm」で固定。寒いほど軽くふわふわの雪になるので、気温で増やす
 // −1℃以上：0.7cm／−5℃：約1.2cm／−8℃以下：1.5cm（水1mmあたり）
@@ -420,15 +420,15 @@ function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 予報
   if(!H||H==="err") return ttl+`<div class="ln mut">読み込めませんでした</div>`;
   const ix={}; H.time.forEach((t,k)=>ix[t]=k); const P=n=>String(n).padStart(2,"0");
   const nightOf=(arr,ds)=>{ if(!arr) return null; const p=new Date(new Date(ds+"T12:00:00+09:00").getTime()-864e5+9*3600e3).toISOString().slice(0,10); let t=0,n=0;
-    for(let h=17;h<=23;h++){ const k=ix[p+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } for(let h=0;h<=8;h++){ const k=ix[ds+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } return n>=12?t:null; };
-  const td=todayYMD(), now=new Date(Date.now()+9*3600e3); let d0=new Date(td+"T12:00:00+09:00"); if(now.getUTCHours()>=8) d0=new Date(d0.getTime()+864e5);
+    for(let h=17;h<=23;h++){ const k=ix[p+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } for(let h=0;h<=9;h++){ const k=ix[ds+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } return n>=12?t:null; };
+  const td=todayYMD(), now=new Date(Date.now()+9*3600e3); let d0=new Date(td+"T12:00:00+09:00"); if(now.getUTCHours()>=OPEN_H) d0=new Date(d0.getTime()+864e5);
   const rows=[]; for(let k=0;k<7;k++){ const ds=new Date(d0.getTime()+k*864e5+9*3600e3).toISOString().slice(0,10);
     const v=MODELS.map(m=>nightOf(H["snowfall_"+m[0]],ds)); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
     const mx=Math.max(...ok), mn=Math.min(...ok); let j;
     if(ok.length<2) j=`<span class="mj">—</span>`; else if(mx<1) j=`<span class="mj ok">✅ どれもほぼ0</span>`; else if(mx-mn<=Math.max(2,mx*0.4)) j=`<span class="mj ok">✅ 一致</span>`; else j=`<span class="mj ng">⚠️ ばらつく</span>`;
     rows.push(`<tr><th>${dl(ds)}</th>${v.map(x=>`<td>${x==null?"—":x<0.5?"0":fmt(x)}</td>`).join("")}<td>${j}</td></tr>`); }
   return ttl+`<table class="mdt"><tr><th></th>${MODELS.map(m=>`<th>${m[1]}</th>`).join("")}<th>判定</th></tr>${rows.join("")}</table>
-    <div class="ln mut">単位cm（前日17時〜当日8時）。ノルウェーは降水量と気温から計算した目安（北欧以外では欧州モデルがもとなので、欧州に近い値になりやすい）。予報どうしが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
+    <div class="ln mut">単位cm（前日16時〜当日9時）。ノルウェーは降水量と気温から計算した目安（北欧以外では欧州モデルがもとなので、欧州に近い値になりやすい）。予報どうしが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
 function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) return ""; const td=todayYMD(); const out=[], dirs=[];
   d.time.forEach((ds,i)=>{ if(ds<td||i>=10) return; const f=drift(d,i); if(!f) return; const dn=dir8(f.dir); if(f.dir!=null&&!dirs.some(x=>dir8(x)===dn)) dirs.push(f.dir);
     out.push(`<div class="ln">${f.lv===2?"🌬️🌬️":"🌬️"} <strong>${dl(ds)}</strong> ${dn?dn+"の風 ":""}最大${Math.round(f.w)}m/s${f.g!=null?`（瞬間${Math.round(f.g)}）`:""}・新雪${fmt(f.fresh)}cm</div>`); });
@@ -438,7 +438,7 @@ function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) retur
 function wdl(w,dir){ if(w==null) return ""; return `<div class="wd${w>=10?" s2":w>=7?" s1":""}" title="${dir8(dir)}の風 ${Math.round(w)}m/s">${dir!=null?`<span class="wa" style="transform:rotate(${Math.round(dir)}deg)">↓</span>`:""}${Math.round(w)}<small>m/s</small></div>`; }
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
-  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の営業時間中（8時〜17時）に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の営業終了（17時）から当日のオープン（8時）までに夜のあいだ積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
+  document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の9時〜16時に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の16時から当日の9時までに積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
 document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); });
 smUI();
 function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
@@ -754,7 +754,7 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
     try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall,temperature_2m&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
       D.forEach((e,c)=>{ e.hourly.snowfall=adjSnow(e.hourly.snowfall,e.hourly.temperature_2m); const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
         const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
-        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=18;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=8;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
+        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=17;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=9;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
     }catch(e){}
     const d0=F[0][0].d, d1=F[0].at(-1).d, CK="sgc_"+SG_PTS.map(p=>p[1]).join("")+d0;
     try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
@@ -780,7 +780,7 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
       return `<li><b>${g.s===g.e?d(g.s)+"日":d(g.s)+"〜"+d(g.e)+"日"}</b>：${t}${cf}</li>`; }).join("");
   }
   function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null;
-    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日17時〜8時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
+    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日16時〜9時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
   function svg(c,W){ const f=F[c], cl=CL[c]||{}, N=f.length, H=236, L=86, R=6, T=70, B=34, cw=(W-L-R)/N;
     const y=t=>T+(4-Math.max(-16,Math.min(4,t)))/20*(H-T-B), x=i=>L+cw*(i+.5), sp=o=>o.p90-o.p10, conf=o=>sp(o)<=2.5?"◎":sp(o)<=5?"○":"△";
     const best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&sp(o)<=5?i:-1).filter(i=>i>=0), mut="#6b7380";

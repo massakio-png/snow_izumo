@@ -2,7 +2,7 @@
 
 - Lê as estações (ST e LL) de chubu/index.html e yoho/index.html.
 - Pede ao Open-Meteo a neve por hora nas 3 altitudes (山麓/中腹/山頂).
-- 🌙 da manhã X = neve das 17h do dia anterior até as 8h do dia X (mesma conta da página).
+- 🌙 da manhã X = neve das 16h do dia anterior até as 9h do dia X (mesma conta da página).
 - Salva em verify/forecast_log.json e gera verify/report.md (previsto × real).
 """
 import json, re, datetime, urllib.request, os, sys
@@ -42,7 +42,7 @@ def slr(t):
 
 
 def night(h, target):
-    """Neve (cm) das 17h do dia anterior até as 8h do dia target (convertida pela temperatura)."""
+    """Neve (cm) das 16h do dia anterior até as 9h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
     tot, n = 0.0, 0
     temps = h.get("temperature_2m") or [None] * len(h["time"])
@@ -50,7 +50,7 @@ def night(h, target):
         if v is not None:
             v = v / 0.7 * slr(tp)
         d, hh = t[:10], int(t[11:13])
-        if (d == prev and hh >= 17) or (d == target and hh < 8):
+        if (d == prev and hh >= 17) or (d == target and hh <= 9):
             if v is not None:
                 tot += v; n += 1
     return round(tot, 1) if n >= 12 else None
@@ -63,7 +63,7 @@ def wind(h, target):
     ws, gs, ts, u, v = [], [], [], 0.0, 0.0
     for k, t in enumerate(h["time"]):
         d, hh = t[:10], int(t[11:13])
-        if not ((d == prev and hh >= 17) or (d == target and hh < 8)):
+        if not ((d == prev and hh >= 17) or (d == target and hh <= 9)):
             continue
         w, g, dr, tp = (h.get(x, [None] * len(h["time"]))[k] for x in ("wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "temperature_2m"))
         if w is not None:
@@ -72,7 +72,7 @@ def wind(h, target):
                 u += w * math.sin(math.radians(dr)); v += w * math.cos(math.radians(dr))
         if g is not None: gs.append(g)
         if tp is not None: ts.append(tp)
-    if len(ws) < 12:
+    if len(ws) < 14:
         return None
     return {"max": round(max(ws), 1), "gust": round(max(gs), 1) if gs else None,
             "dir": round(math.degrees(math.atan2(u, v)) % 360) if (u or v) else None, "tmin": round(min(ts), 1) if ts else None}
@@ -143,7 +143,7 @@ def amedas_night(code, target):
     prev = datetime.date.fromisoformat(target) - datetime.timedelta(1)
     tg = datetime.date.fromisoformat(target)
     rec = {}
-    for day, hh in ((prev, 15), (prev, 18), (prev, 21), (tg, 0), (tg, 3), (tg, 6)):
+    for day, hh in ((prev, 15), (prev, 18), (prev, 21), (tg, 0), (tg, 3), (tg, 6), (tg, 9)):
         u = AMP.format(code=code, ymd=day.strftime("%Y%m%d"), hh=hh)
         if u not in _AMC:
             try:
@@ -155,9 +155,9 @@ def amedas_night(code, target):
         x = rec.get(ts, {}).get(key)
         return x[0] if isinstance(x, list) and x and x[0] is not None and (len(x) < 2 or x[1] in (0, None)) else None
     p = prev.strftime("%Y%m%d"); t = tg.strftime("%Y%m%d")
-    hours = [f"{p}{h:02d}0000" for h in range(18, 24)] + [f"{t}{h:02d}0000" for h in range(0, 9)]
+    hours = [f"{p}{h:02d}0000" for h in range(17, 24)] + [f"{t}{h:02d}0000" for h in range(0, 10)]
     s1 = [val("snow1h", ts) for ts in hours]
-    d17, d08 = val("snow", f"{p}170000"), val("snow", f"{t}080000")
+    d17, d08 = val("snow", f"{p}160000"), val("snow", f"{t}090000")
     got = [x for x in s1 if x is not None]
     if len(got) < 12 and (d17 is None or d08 is None):
         return None
@@ -196,7 +196,7 @@ def report(log, snow):
                 windy.setdefault("強風（7m/s以上）" if wd["max"] >= 7 else "弱い風（7m/s未満）", []).append(abs(f["mid"] - real))
     L = ["# 🌙 予報 × 実際（積雪の増え方）", "",
          f"更新：{datetime.datetime.now(JST):%Y-%m-%d %H:%M}（日本時間）", "",
-         "- 予報＝前日16:30ごろの『朝の新雪』予報（前日17時〜当日8時）。",
+         "- 予報＝前日16:30ごろの『朝の新雪』予報（前日16時〜当日9時）。",
          "- 実際＝近くのアメダス（気象庁）で測った夜の降雪量（1時間ごとの降雪の合計）。アメダスがないスキー場は、スキー場発表の積雪の前日からの増加（雪が沈むぶん少なめ）。", ""]
     if per:
         L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 |", "|---|---|---|---|---|"]
