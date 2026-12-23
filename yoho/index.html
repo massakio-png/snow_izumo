@@ -216,7 +216,7 @@
     <div class="sgsub">★おすすめ日　🌙朝の新雪(cm)<br>👇 タップでグラフと詳しい予報</div>
     <div id="sgc"><div class="msg sm">読み込み中…（51通りの予報を計算しています）</div></div>
     <details class="sgl"><summary>ℹ️ 見かた</summary>
-      <div><b>🏆の行</b>：16日間で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
+      <div><b>🏆の行</b>：10日以内（予報が当たりやすい期間）で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
       <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
       <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日17時〜8時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
@@ -466,10 +466,10 @@ function renderBest(times, rows){
   const most=all.slice().sort((a,b)=>snowTot(DAY[b.id])-snowTot(DAY[a.id]))[0];
   const cold=all.slice().sort((a,b)=>avg(DAY[a.id].temperature_2m_min)-avg(DAY[b.id].temperature_2m_min))[0];
   let bd=null,bv=0; times.forEach((ds,i)=>{ const v=all.reduce((a,s)=>a+snv(DAY[s.id],i),0); if(v>bv){bv=v;bd=i;} });
-  let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
+  let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ if(i>=10) return; const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
   const ok=big&&big.v>=0.5;
-  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}：${ok?`<b>${nm(big.s)} ${fmt(big.v)}cm</b>（${dl(times[big.i])}）`:"<b>まとまった雪の予報なし</b>"}</span>`;
+  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}<small>（10日以内）</small>：${ok?`<b>${nm(big.s)} ${fmt(big.v)}cm</b>（${dl(times[big.i])}）`:"<b>まとまった雪の予報なし</b>"}</span>`;
 }
 function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
 function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
