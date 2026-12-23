@@ -235,15 +235,21 @@
   #snowg .sgn{flex:0 0 4.4em;white-space:nowrap;font-weight:800;font-size:.86rem} .sgst{color:#e67700;font-weight:800} .sgds{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:700;color:#0b3d66}
   .sgd{white-space:nowrap} #snowg .sgns{padding:0 4px;margin-left:2px;font-size:.7rem} .sgnone{color:#868e96;font-weight:400}
   .sgl div{font-size:.74rem;color:#555;margin:3px 0;line-height:1.5}
-  #exbtn{display:inline-block;margin:6px 0 0 6px;border:1px solid #fff;background:rgba(255,255,255,.7);color:#1864ab;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+  #exbtn{display:inline-block;border:1px solid #fff;background:rgba(255,255,255,.7);color:#1864ab;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
   body.noexp .sgsub,body.noexp .sgl,body.noexp #smnote,body.noexp #altnote,body.noexp #tap,body.noexp .leg,body.noexp #legic,body.noexp .src{display:none!important}
+  h1.ttl{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .pgsw{display:inline-flex;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.8);border-radius:14px;padding:3px;gap:2px}
+  .pgsw>*{font-size:clamp(1.05rem,3vw,1.4rem);font-weight:800;padding:5px 12px;border-radius:11px;text-decoration:none;white-space:nowrap}
+  .pgsw .on{background:#fff;color:var(--head,#0b3d66);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .pgsw a{color:#1864ab;opacity:.75} .pgsw a:active{background:rgba(255,255,255,.7)}
+  .ttx{font-size:clamp(1.05rem,3vw,1.4rem)}
+  #exbtn{margin:0 0 0 4px;padding:2px 9px;font-size:.72rem;vertical-align:1px}
 </style>
 </head>
 <body class="noexp">
 <header>
-  <h1>🌤️ 遠征 16日間予報</h1>
-  <p class="sub">北信州・白馬・妙高・奥美濃18スキー場の天気を比較</p>
-  <a class="back xl" id="xlink" href="https://massakio-png.github.io/snow_izumo/yoho/">🏔️ 広島 16日間予報 →</a><button id="exbtn" type="button"></button>
+  <h1 class="ttl"><span class="pgsw" role="tablist"><a id="xlink" href="https://massakio-png.github.io/snow_izumo/yoho/">🏔️ 広島</a><span class="on" aria-current="page">🗾 遠征</span></span><span class="ttx">16日間予報</span></h1>
+  <p class="sub">北信州・白馬・妙高・奥美濃18スキー場の天気を比較 <button id="exbtn" type="button"></button></p>
   <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
 </header>
 <main>
