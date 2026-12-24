@@ -64,6 +64,15 @@ def fzf(fz, el):
     return 1.0 if dz <= 500 else 0.0 if dz >= 1200 else (1200 - dz) / 700
 
 
+def melt(S, r, t):
+    """Neve nova que derrete/assenta com chuva ou calor depois de cair: igual à página."""
+    if r and r > 0:
+        S *= max(0.0, 1 - 0.15 * r)
+    if t is not None and t > 0:
+        S = max(0.0, S - 0.3 * t)
+    return S
+
+
 def night(h, target, wind_loss=False, old=False, el=None):
     """Neve (cm) das 16h do dia anterior até as 9h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
@@ -73,16 +82,21 @@ def night(h, target, wind_loss=False, old=False, el=None):
     precs = h.get("precipitation") or [None] * len(h["time"])
     fzs = h.get("freezing_level_height") or [None] * len(h["time"])
     for t, v, tp, w, pr, fz in zip(h["time"], h["snowfall"], temps, winds, precs, fzs):
+        d, hh = t[:10], int(t[11:13])
+        if not ((d == prev and hh >= 17) or (d == target and hh <= 9)):
+            continue
+        rain = 0.0
         if not old and pr is not None:
+            frac = (0.0 if (tp is not None and tp > 2) else 0.5 if (tp is not None and tp > 1) else 1.0) * fzf(fz, el)
             v = pr * sr(tp) * fzf(fz, el)
+            rain = pr * (1 - frac)
         elif v is not None:
             v = v / 0.7 * slr(tp)
-        if v is not None:
-            v = v * (keep(w, tp) if wind_loss else 1.0)
-        d, hh = t[:10], int(t[11:13])
-        if (d == prev and hh >= 17) or (d == target and hh <= 9):
-            if v is not None:
-                tot += v; n += 1
+        if v is None:
+            continue
+        v = v * (keep(w, tp) if wind_loss else 1.0)
+        tot = tot + v if old else melt(tot + v, rain, tp)
+        n += 1
     return round(tot, 1) if n >= 12 else None
 
 

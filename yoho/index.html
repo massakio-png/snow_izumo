@@ -253,7 +253,7 @@
       <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
       <span><b>–</b> 降らない</span>
       <span><b class="wd" style="display:inline">↘8m/s</b> 風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。<b style="color:#e67700">7m/s以上</b>・<b style="color:#c92a2a">10m/s以上</b>は色つき（風で雪が運ばれやすい日は、スキー場カードに表示）</span>
-      <span>❄️ 雪の量は「降水量（水の量）×気温」で計算：+2℃より上は雨、+1〜2℃は半分雪、0℃前後は水1mm＝雪1cm、−4℃以下は1.6cm。上空が暖かい（0℃になる高さがスキー場より500m以上高い）ときは、地上が0℃前後でも雨（過去2冬のアメダスで確認）</span>
+      <span>❄️ 雪の量は「降水量（水の量）×気温」で計算：+2℃より上は雨、+1〜2℃は半分雪、0℃前後は水1mm＝雪1cm、−4℃以下は1.6cm。上空が暖かい（0℃になる高さがスキー場より500m以上高い）ときは、地上が0℃前後でも雨（過去2冬のアメダスで確認）。雪のあとに雨が降ったり0℃より暖かくなったりすると、とけたり沈んだりする分を引いています</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
     <div class="legic" id="legic"></div>
@@ -381,6 +381,9 @@ function sr(t){ if(t==null) return 0.7; return t>2?0:t>1?0.5:t>=0?1.0:Math.min(1
 function fzf(fz,el){ if(fz==null||el==null) return 1; const dz=fz-el; return dz<=500?1:dz>=1200?0:(1200-dz)/700; }
 function sfrac(t,fz,el){ return (t==null?1:t>2?0:t>1?0.5:1)*fzf(fz,el); }
 function slr(t){ return sr(t); }
+// 雪のあとの雨・気温上昇で、積もった新雪がとけたり沈んだりする分：雨1mmごとに15%沈む／0℃より上は1時間に1℃あたり0.3cmとける
+function melt(S,r,t){ if(r>0) S*=Math.max(0,1-0.15*r); if(t!=null&&t>0) S=Math.max(0,S-0.3*t); return S; }
+function accum(ks,sn,rn,tp,mul){ let S=0,n=0; ks.forEach(k=>{ if(k==null||sn[k]==null) return; n++; S=melt(S+sn[k]*(mul?mul(k):1),rn?rn[k]:0,tp?tp[k]:null); }); return n?S:null; }
 // 風で飛ばされずに残る割合（開けた場所の目安）。乾いた雪（−3℃以下）ほど飛ばされやすく、湿った雪（−1℃より上）は飛ばされない
 function keep(w,t){ if(w==null||t==null||t>-1||w<5) return 1; const dry=t<=-3;
   return w<7?(dry?0.9:0.95):w<10?(dry?0.75:0.88):w<13?(dry?0.55:0.78):(dry?0.4:0.7); }
@@ -396,11 +399,13 @@ function splitSnow(j){
   const sum=a=>{ let v=0,n=0; a.forEach(x=>{ if(x!=null){v+=x;n++;} }); return n?v:null; };
   const prev=ds=>{ const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10); };
   const H=h=>String(h).padStart(2,"0")+":00";
-  d.sn_night=d.time.map(ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=OPEN_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
-  d.sn_night_w=d.time.map(ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(gk(p+"T"+H(h))); for(let h=0;h<=OPEN_H;h++) a.push(gk(ds+"T"+H(h))); return sum(a); });
+  const nk=ds=>{ const p=prev(ds), a=[]; for(let h=CLOSE_H+1;h<=23;h++) a.push(ix[p+"T"+H(h)]); for(let h=0;h<=OPEN_H;h++) a.push(ix[ds+"T"+H(h)]); return a; };
+  d.sn_night_raw=d.time.map(ds=>sum(nk(ds).map(k=>k==null?null:hs[k])));
+  d.sn_night=d.time.map(ds=>accum(nk(ds),hs,hr,htp));
+  d.sn_night_w=d.time.map(ds=>accum(nk(ds),hs,hr,htp,k=>keep(hw[k],htp[k])));
   d.snowfall_sum=d.time.map((ds,i)=>{ const a=[]; for(let h=0;h<=23;h++) a.push(g(ds+"T"+H(h))); const v=sum(a); return v==null?d.snowfall_sum[i]:v; });
   if(j.hourly&&j.hourly.precipitation) d.rain_sum=d.time.map((ds,i)=>{ let v=0,n=0; for(let h=1;h<=24;h++){ const t=h===24?(()=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+1); return x.toISOString().slice(0,10)+"T00:00";})():ds+"T"+H(h); const k=ix[t]; if(k!=null&&hr[k]!=null){v+=hr[k];n++;} } return n?v:(d.rain_sum?d.rain_sum[i]:0); });
-  d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(g(ds+"T"+H(h))); return sum(a); });
+  d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(ix[ds+"T"+H(h)]); return accum(a,hs,hr,htp); });
   return d;
 }
 const DIR8=["北","北東","東","南東","南","南西","西","北西"];
@@ -428,18 +433,18 @@ async function metno(lat,lon,alt){ const j=await fetch(`https://api.met.no/weath
 async function loadModels(id,key){ const s=ST.find(x=>x.id===id);
   try{ const u=`https://api.open-meteo.com/v1/forecast?latitude=${LL[id][0]}&longitude=${LL[id][1]}&elevation=${elv(s)}&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&models=${MODELS.filter(m=>m[0]!=="metno").map(m=>m[0]).join(",")}&past_days=1&forecast_days=8&timezone=Asia%2FTokyo`;
     const [j,mn]=await Promise.all([fetch(u).then(r=>r.json()), metno(LL[id][0],LL[id][1],elv(s)).catch(()=>null)]);
-    if(!j||!j.hourly) throw 0; MODELS.forEach(m=>{ const k="snowfall_"+m[0]; if(j.hourly[k]||j.hourly["precipitation_"+m[0]]) j.hourly[k]=snowP(j.hourly["precipitation_"+m[0]],j.hourly["temperature_2m_"+m[0]],j.hourly[k],j.hourly["freezing_level_height_"+m[0]],j.elevation); }); if(mn) j.hourly.snowfall_metno=j.hourly.time.map(t=>mn[t]!=null?mn[t]:null); MODC[key]=j.hourly; }
+    if(!j||!j.hourly) throw 0; MODELS.forEach(m=>{ const k="snowfall_"+m[0]; if(j.hourly[k]||j.hourly["precipitation_"+m[0]]){ j.hourly["rain_"+m[0]]=j.hourly["precipitation_"+m[0]]?rainP(j.hourly["precipitation_"+m[0]],j.hourly["temperature_2m_"+m[0]],null,j.hourly["freezing_level_height_"+m[0]],j.elevation):null; j.hourly[k]=snowP(j.hourly["precipitation_"+m[0]],j.hourly["temperature_2m_"+m[0]],j.hourly[k],j.hourly["freezing_level_height_"+m[0]],j.elevation); } }); if(mn) j.hourly.snowfall_metno=j.hourly.time.map(t=>mn[t]!=null?mn[t]:null); MODC[key]=j.hourly; }
   catch(e){ MODC[key]="err"; }
   const el=document.getElementById("mdlbox"); if(el&&el.dataset.k===key) el.innerHTML=modelHTML(id,key); }
 function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 予報モデルで比べる（朝の新雪・${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}）</div>`;
   if(H==="loading") return ttl+`<div class="ln mut">読み込み中…</div>`;
   if(!H||H==="err") return ttl+`<div class="ln mut">読み込めませんでした</div>`;
   const ix={}; H.time.forEach((t,k)=>ix[t]=k); const P=n=>String(n).padStart(2,"0");
-  const nightOf=(arr,ds)=>{ if(!arr) return null; const p=new Date(new Date(ds+"T12:00:00+09:00").getTime()-864e5+9*3600e3).toISOString().slice(0,10); let t=0,n=0;
-    for(let h=17;h<=23;h++){ const k=ix[p+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } for(let h=0;h<=9;h++){ const k=ix[ds+"T"+P(h)+":00"]; if(k!=null&&arr[k]!=null){t+=arr[k];n++;} } return n>=12?t:null; };
+  const nightOf=(arr,ds,rn,tp)=>{ if(!arr) return null; const p=new Date(new Date(ds+"T12:00:00+09:00").getTime()-864e5+9*3600e3).toISOString().slice(0,10); const ks=[];
+    for(let h=17;h<=23;h++) ks.push(ix[p+"T"+P(h)+":00"]); for(let h=0;h<=9;h++) ks.push(ix[ds+"T"+P(h)+":00"]); const n=ks.filter(k=>k!=null&&arr[k]!=null).length; return n>=12?accum(ks,arr,rn,tp):null; };
   const td=todayYMD(), now=new Date(Date.now()+9*3600e3); let d0=new Date(td+"T12:00:00+09:00"); if(now.getUTCHours()>=OPEN_H) d0=new Date(d0.getTime()+864e5);
   const rows=[]; for(let k=0;k<7;k++){ const ds=new Date(d0.getTime()+k*864e5+9*3600e3).toISOString().slice(0,10);
-    const v=MODELS.map(m=>nightOf(H["snowfall_"+m[0]],ds)); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
+    const v=MODELS.map(m=>nightOf(H["snowfall_"+m[0]],ds,H["rain_"+m[0]],H["temperature_2m_"+m[0]])); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
     const mx=Math.max(...ok), mn=Math.min(...ok); let j;
     if(ok.length<2) j=`<span class="mj">—</span>`; else if(mx<1) j=`<span class="mj ok">✅ どれもほぼ0</span>`; else if(mx-mn<=Math.max(2,mx*0.4)) j=`<span class="mj ok">✅ 一致</span>`; else j=`<span class="mj ng">⚠️ ばらつく</span>`;
     rows.push(`<tr><th>${dl(ds)}</th>${v.map(x=>`<td>${x==null?"—":x<0.5?"0":fmt(x)}</td>`).join("")}<td>${j}</td></tr>`); }
@@ -687,6 +692,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   return `<div class="cbox morn"><div class="ct2">🌅 ${dl(d.time[i])} の朝（オープン時）の目安</div>
     <div class="mgr"><div><small>夜のあいだの新雪</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; return sv>=1&&w!=null&&sv-w>=1&&w<=sv*0.85?`<em class="wl">風が当たる場所は約${fmt(w)} cm</em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     <div class="ln">${r}</div>
+    ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
 function showCard(id){
   CARD=id; const s=ST.find(x=>x.id===id); if(!s) return;
@@ -806,9 +812,9 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
       return ds.map(d=>{ const a=T.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null), pr=P.map(p=>p[d]&&p[d].length?sum(p[d]):null).filter(x=>x!=null);
         return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),pp:pr.length?pr.filter(x=>x>=1).length/pr.length:0,ns:null}; }); });
     try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
-      D.forEach((e,c)=>{ e.hourly.snowfall=snowP(e.hourly.precipitation,e.hourly.temperature_2m,e.hourly.snowfall,e.hourly.freezing_level_height,e.elevation); const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
+      D.forEach((e,c)=>{ e.hourly.rainx=rainP(e.hourly.precipitation,e.hourly.temperature_2m,null,e.hourly.freezing_level_height,e.elevation); e.hourly.snowfall=snowP(e.hourly.precipitation,e.hourly.temperature_2m,e.hourly.snowfall,e.hourly.freezing_level_height,e.elevation); const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
         const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
-        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=17;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=9;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); o.ns=v.length>=10?sum(v):null; }); });
+        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=17;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=9;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); const ks=[]; for(let h=17;h<=23;h++) ks.push(ix[p+"T"+H(h)]); for(let h=0;h<=9;h++) ks.push(ix[o.d+"T"+H(h)]); o.ns=v.length>=10?accum(ks,e.hourly.snowfall,e.hourly.rainx,e.hourly.temperature_2m):null; }); });
     }catch(e){}
     const d0=F[0][0].d, d1=F[0].at(-1).d, CK="sgc_"+SG_PTS.map(p=>p[1]).join("")+d0;
     try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
