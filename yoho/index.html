@@ -210,6 +210,7 @@
   .trg,.mgr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0} .trg div,.mgr div{background:var(--bg);border-radius:8px;padding:6px 8px} .trg small,.mgr small{display:block;font-size:.68rem;color:#868e96} .trg b,.mgr b{font-size:.95rem} .trg em{display:block;font-style:normal;font-size:.66rem;color:#868e96}
   .mgr .qp{color:#1864ab} .mgr .qm{color:#5f3dc4} .mgr .qw{color:#c92a2a} .mgr .qn{color:#495057;font-size:.82rem}
   .orseg{margin:6px 0 2px;max-width:260px}
+  .wr{font-size:.6rem;font-weight:700;color:#5f3dc4;line-height:1.1;margin-top:-1px;white-space:nowrap}
 </style>
 </head>
 <body class="noexp">
@@ -253,6 +254,7 @@
       <span><b><span><b>—</b> データなし</span>lt; 0.5cm</b> ほんの少し</span>
       <span><b>–</b> 降らない</span>
       <span><b class="wd" style="display:inline">↘8m/s</b> 風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。<b style="color:#e67700">7m/s以上</b>・<b style="color:#c92a2a">10m/s以上</b>は色つき（風で雪が運ばれやすい日は、スキー場カードに表示）</span>
+      <span><b class="wr" style="display:inline">−4/+6</b> 強い風の影響：風が当たる場所は約4cm減り、吹きだまりは約6cm増える目安（運ばれた雪はせまい場所に集まるので、増える分は減る分の1.5倍）</span>
       <span>❄️ 雪の量は「降水量（水の量）×気温」で計算：+2℃より上は雨、+1〜2℃は半分雪、0℃前後は水1mm＝雪1cm、−4℃以下は1.6cm。上空が暖かい（0℃になる高さがスキー場より500m以上高い）ときは、地上が0℃前後でも雨（過去2冬のアメダスで確認）。雪のあとに雨が降ったり0℃より暖かくなったりすると、とけたり沈んだりする分を引いています</span>
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>11～16日目：傾向のみ（信頼度低）</span>
     </div>
@@ -383,6 +385,9 @@ function sfrac(t,fz,el){ return (t==null?1:t>2?0:t>1?0.5:1)*fzf(fz,el); }
 function slr(t){ return sr(t); }
 // 雪のあとの雨・気温上昇で、積もった新雪がとけたり沈んだりする分：雨1mmごとに15%沈む／0℃より上は1時間に1℃あたり0.3cmとける
 function melt(S,r,t){ if(r>0) S*=Math.max(0,1-0.15*r); if(t!=null&&t>0) S=Math.max(0,S-0.3*t); return S; }
+// 風の影響の幅：−＝風が当たる場所で減る分／＋＝風下・吹きだまりで増える分（運ばれた雪はせまい場所に集まるので、減る分の1.5倍）
+const GAIN=1.5;
+function wrange(a,b){ if(a==null||b==null) return null; const l=a-b; return l>=1?{l,g:l*GAIN}:null; }
 function accum(ks,sn,rn,tp,mul){ let S=0,n=0; ks.forEach(k=>{ if(k==null||sn[k]==null) return; n++; S=melt(S+sn[k]*(mul?mul(k):1),rn?rn[k]:0,tp?tp[k]:null); }); return n?S:null; }
 // 風で飛ばされずに残る割合（開けた場所の目安）。乾いた雪（−3℃以下）ほど飛ばされやすく、湿った雪（−1℃より上）は飛ばされない
 function keep(w,t){ if(w==null||t==null||t>-1||w<5) return 1; const dry=t<=-3;
@@ -405,7 +410,9 @@ function splitSnow(j){
   d.sn_night_w=d.time.map(ds=>accum(nk(ds),hs,hr,htp,k=>keep(hw[k],htp[k])));
   d.snowfall_sum=d.time.map((ds,i)=>{ const a=[]; for(let h=0;h<=23;h++) a.push(g(ds+"T"+H(h))); const v=sum(a); return v==null?d.snowfall_sum[i]:v; });
   if(j.hourly&&j.hourly.precipitation) d.rain_sum=d.time.map((ds,i)=>{ let v=0,n=0; for(let h=1;h<=24;h++){ const t=h===24?(()=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+1); return x.toISOString().slice(0,10)+"T00:00";})():ds+"T"+H(h); const k=ix[t]; if(k!=null&&hr[k]!=null){v+=hr[k];n++;} } return n?v:(d.rain_sum?d.rain_sum[i]:0); });
-  d.sn_day=d.time.map(ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(ix[ds+"T"+H(h)]); return accum(a,hs,hr,htp); });
+  const dk=ds=>{ const a=[]; for(let h=OPEN_H+1;h<=CLOSE_H;h++) a.push(ix[ds+"T"+H(h)]); return a; };
+  d.sn_day=d.time.map(ds=>accum(dk(ds),hs,hr,htp));
+  d.sn_day_w=d.time.map(ds=>accum(dk(ds),hs,hr,htp,k=>keep(hw[k],htp[k])));
   return d;
 }
 const DIR8=["北","北東","東","南東","南","南西","西","北西"];
@@ -452,10 +459,10 @@ function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 予報
     <div class="ln mut">単位cm（前日16時〜当日9時）。どのモデルも降水量と気温から同じ方法で計算。ノルウェーは北欧以外では欧州モデルがもとなので、欧州に近い値になりやすい。予報どうしが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
 function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) return ""; const td=todayYMD(); const out=[], dirs=[];
   const loss=[]; d.time.forEach((ds,i)=>{ if(ds<td||i>=10||!d.sn_night_w) return; const a=d.sn_night[i], b=d.sn_night_w[i]; if(a==null||b==null||a<1||a-b<1||b>a*0.85) return;
-    loss.push(`<div class="ln">🌙 <strong>${dl(ds)}</strong> 朝の新雪 ${fmt(a)}cm → 風が当たる場所 <span class="wl" style="font-weight:800">約${fmt(b)}cm</span></div>`); });
+    const w=wrange(a,b); loss.push(`<div class="ln">🌙 <strong>${dl(ds)}</strong> 朝の新雪 ${fmt(a)}cm → 風が当たる場所 <span class="wl" style="font-weight:800">約${fmt(a-w.l)}cm</span>／吹きだまり <span style="font-weight:800;color:#1864ab">約${fmt(a+w.g)}cm</span></div>`); });
   d.time.forEach((ds,i)=>{ if(ds<td||i>=10) return; const f=drift(d,i); if(!f) return; const dn=dir8(f.dir); if(f.dir!=null&&!dirs.some(x=>dir8(x)===dn)) dirs.push(f.dir);
     out.push(`<div class="ln">${f.lv===2?"🌬️🌬️":"🌬️"} <strong>${dl(ds)}</strong> ${dn?dn+"の風 ":""}最大${Math.round(f.w)}m/s${f.g!=null?`（瞬間${Math.round(f.g)}）`:""}・新雪${fmt(f.fresh)}cm</div>`); });
-  return `<div class="cbox dft"><div class="ct2">🌬️ 風で雪が運ばれそうな日（10日以内）</div>${loss.length?`<div class="ln mut">風で飛ばされたあとの朝の新雪の目安（尾根・開けた斜面など。風下の吹きだまりは、これより多くなります）</div>`+loss.join(""):""}${out.length?out.join("")+dirs.map(x=>`<div class="ln mut">👉 ${leeTxt(x)}</div>`).join(""):'<div class="ln mut">いまのところ、強い風で雪が大きく動きそうな日はありません。</div>'}
+  return `<div class="cbox dft"><div class="ct2">🌬️ 風で雪が運ばれそうな日（10日以内）</div>${loss.length?`<div class="ln mut">強い風で雪が運ばれたあとの朝の新雪の目安。風が当たる場所（尾根・開けた斜面）は減り、運ばれた雪がたまる場所（風下・谷・コースのわき）は増えます</div>`+loss.join(""):""}${out.length?out.join("")+dirs.map(x=>`<div class="ln mut">👉 ${leeTxt(x)}</div>`).join(""):'<div class="ln mut">いまのところ、強い風で雪が大きく動きそうな日はありません。</div>'}
     <div class="ln mut">新雪・強い風・寒さがそろうと、雪が風で運ばれて、場所によって深くなったり、少なくなったりします。予報からの目安です。</div></div>`; }
 // 風：矢印は風が吹いていく向き（北西の風なら ↘）。7m/s以上は色つき
 function wdl(w,dir){ if(w==null) return ""; return `<div class="wd${w>=10?" s2":w>=7?" s1":""}" title="${dir8(dir)}の風 ${Math.round(w)}m/s">${dir!=null?`<span class="wa" style="transform:rotate(${Math.round(dir)}deg)">↓</span>`:""}${Math.round(w)}<small>m/s</small></div>`; }
@@ -489,7 +496,8 @@ function render(){
     const cells=d.time.map((ds,i)=>{ const mn=d.temperature_2m_min[i], mx=d.temperature_2m_max[i];
       if(mn==null||mx==null) return `<td><div class="fcd">—</div></td>`;
       const sn=d.snowfall_sum[i]||0, sv=snv(d,i), pr=(d.rain_sum?d.rain_sum[i]:d.precipitation_sum[i])||0, kd=wxKind(d.weather_code[i],sn,pr);
-      const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
+      const wr=sv>=0.5?wrange(sv,SM==="day"?(d.sn_day_w&&d.sn_day_w[i]):(d.sn_night_w&&d.sn_night_w[i])):null;
+      const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>${wr?`<div class="wr" title="風の影響：風が当たる場所 約${fmt(sv-wr.l)}cm／吹きだまり 約${fmt(sv+wr.g)}cm">−${Math.round(wr.l)}/+${Math.round(wr.g)}</div>`:""}`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
     return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
@@ -690,7 +698,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
   else r="🛣️ 凍結の心配は少なめ（冬用タイヤで）";
   return `<div class="cbox morn"><div class="ct2">🌅 ${dl(d.time[i])} の朝（オープン時）の目安</div>
-    <div class="mgr"><div><small>夜のあいだの新雪</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; return sv>=1&&w!=null&&sv-w>=1&&w<=sv*0.85?`<em class="wl">風が当たる場所は約${fmt(w)} cm</em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
+    <div class="mgr"><div><small>夜のあいだの新雪</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
