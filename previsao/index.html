@@ -119,6 +119,8 @@
   #fhead table{margin:0}
   .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
   .ptl{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.5}
+  .stt{display:block;width:max-content;max-width:94px;white-space:normal;font-size:.58rem;font-weight:700;line-height:1.25;margin-top:2px;padding:1px 5px;border-radius:6px}
+  .stt.op{background:#ebfbee;color:#2b8a3e} .stt.pre{background:#f1f3f5;color:#5f6b78} .stt.end{background:#fff4e6;color:#d9480f}
 </style>
 </head>
 <body>
@@ -152,6 +154,7 @@
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>do 11º ao 16º dia: só tendência, menos confiável</span>
     </div>
     <div class="leg" id="legw"></div>
+    <div class="leg" id="legs"></div>
     <div class="ptl" id="ptl"></div>
     <div class="legic" id="legic"></div>
     <div class="src">Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de 5 dias mudam bastante.</div>
@@ -259,6 +262,17 @@ const SNOWPT={
   megahira:{pt:"neve artificial",ja:"人工雪",dpt:"O site oficial separa neve natural e neve artificial. Este número é o da pista de neve artificial, não da neve natural.",dja:"公式サイトは天然雪と人工雪を分けて発表。この数値は人工雪のコースの積雪です（天然雪ではありません）。"},
   yawata:{pt:"pista G (artificial)",ja:"Gコース（人工雪）",dpt:"O site oficial divulga a neve de cada pista. Este número é o da pista G, de neve artificial e natural.",dja:"公式サイトはコースごとに積雪を発表。この数値はGコース（人工雪・自然雪）の積雪です。"}};
 const esc2=t=>String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+// Situação de abertura (do site das estações via Weathernews, atualizado pelo robô)
+function openTxt(t){ if(!t) return ""; const m=t.match(/(\d{4})年(\d{1,2})月(?:(\d{1,2})日|(上旬|中旬|下旬))?/); if(!m) return t;
+  if(JM) return m[3]?`${+m[2]}/${+m[3]}`:`${+m[2]}月${m[4]||""}`;
+  return m[3]?`${+m[3]}/${+m[2]}`:`${{上旬:"início de ",中旬:"meados de ",下旬:"fim de "}[m[4]]||""}${["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+m[2]-1]}`; }
+function season(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id], se=sp&&sp.season; if(!se||!se.st) return null; const st=se.st;
+  if(/全面滑走可|全面/.test(st)&&!/不可/.test(st)) return {c:"op",t:L("✅ toda aberta","✅ 全面滑走可")};
+  if(/一部滑走可|一部/.test(st)) return {c:"op",t:L("✅ parcialmente aberta","✅ 一部滑走可")};
+  if(/オープン前|営業前/.test(st)) return {c:"pre",t:L(`🔒 ainda fechada${se.openTxt?" · abre "+openTxt(se.openTxt):""}`,`🔒 オープン前${se.openTxt?"・"+openTxt(se.openTxt)+"オープン予定":""}`)};
+  if(/終了/.test(st)) return {c:"end",t:L("⏹ temporada encerrada","⏹ 営業終了")};
+  if(/不可|休業|クローズ/.test(st)) return {c:"pre",t:L(`⛔ fechada hoje (${st})`,`⛔ ${st}`)};
+  return {c:"pre",t:st}; }
 function ptShort(id){ const p=SNOWPT[id]; return p?(JM?p.ja:p.pt):""; }
 function ptDesc(id){ const p=SNOWPT[id]; return p?(JM?p.dja:p.dpt):L("O site oficial não informa onde mede (divulga um só número).","公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。"); }
 function depth(id){
@@ -318,7 +332,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}" title="${esc2(ptDesc(s.id))}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt" title="${esc2(ptDesc(s.id))}">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}" title="${esc2(ptDesc(s.id))}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt" title="${esc2(ptDesc(s.id))}">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}${(()=>{ const z=season(s.id); return z?`<span class="stt ${z.c}">${z.t}</span>`:""; })()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -356,6 +370,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 let VIEW=null, HRC={}, DAYSL=0;
 function tapUI(){ const t=document.getElementById("tap"); if(t){ t.style.display=VIEW==null?"":"none"; t.innerHTML=L("👆 Toque num <b>dia</b> para ver a <b>previsão hora a hora</b> (◀ dia anterior · dia seguinte ▶ · “voltar aos 16 dias”)","👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b>（◀前日・翌日▶で移動、「16日間に戻る」で戻る）"); }
   const lw=document.getElementById("legw"); if(lw) lw.innerHTML=`<span><b class="wd" style="display:inline">↘8m/s</b> ${L("vento (no dia: o máximo). A seta mostra para onde o vento sopra (↘ = vento de noroeste).","風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。")} <b style="color:#e67700">${L("7 m/s ou mais","7m/s以上")}</b> · <b style="color:#c92a2a">${L("10 m/s ou mais","10m/s以上")}</b></span>`;
+  const ls=document.getElementById("legs"); if(ls) ls.innerHTML=`<span><b class="stt op" style="display:inline">${L("✅ aberta","✅ 滑走可")}</b> <b class="stt pre" style="display:inline">${L("🔒 ainda fechada","🔒 オープン前")}</b> ${L("situação de abertura de hoje (site oficial, atualizada pelo robô de manhã)","今日の営業状況（公式サイトの発表。朝のロボットで更新）")}</span>`;
   const pl=document.getElementById("ptl"); if(pl) pl.innerHTML=`📍 <b>${L("Onde a neve acumulada é medida","積雪の測定地点")}</b>（${L("texto pequeno embaixo do número","数字の下の小さい文字")}）<br>`+ST.filter(s=>SNOWPT[s.id]).map(s=>`<b>${nm(s)}</b>：${ptDesc(s.id)}`).join("<br>")+`<br>${L("Nas outras estações, o site oficial não informa o ponto de medição (divulga um só número). Conferido nos sites oficiais em 2026/12/22 e 12/24.","ほかのスキー場は、公式サイトに測定地点の記載がありません（1か所の数値のみ）。2026/12/22・12/24 公式サイトで確認。")}`;
   const c=document.getElementById("ctt"); if(c&&VIEW==null) c.textContent=L("Previsão por estação","スキー場別の予報"); }
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector("#wrap").closest(".card").offsetTop-8,behavior:"smooth"}); }
