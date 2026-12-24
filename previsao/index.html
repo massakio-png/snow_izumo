@@ -115,6 +115,10 @@
   .hw{overflow-x:auto;-webkit-overflow-scrolling:touch} .htab .fcd,.htab thead th{min-width:48px} .fcd.past{opacity:.45} thead th.past{opacity:.5}
   .wd{font-size:.62rem;color:#868e96;line-height:1.2;margin-top:1px;white-space:nowrap} .wd small{font-size:.55rem} .wd.s1{color:#e67700;font-weight:700} .wd.s2{color:#c92a2a;font-weight:800}
   .wa{display:inline-block;margin-right:1px;font-weight:700}
+  #fhead{position:fixed;top:0;z-index:30;overflow:hidden;display:none;background:var(--card);padding:4px 0;box-shadow:0 4px 8px -4px rgba(0,0,0,.3)}
+  #fhead table{margin:0}
+  .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
+  .ptl{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.5}
 </style>
 </head>
 <body>
@@ -148,6 +152,7 @@
       <span><i style="background:#fff;border:1.5px dashed #adb5bd;opacity:.6"></i>do 11º ao 16º dia: só tendência, menos confiável</span>
     </div>
     <div class="leg" id="legw"></div>
+    <div class="ptl" id="ptl"></div>
     <div class="legic" id="legic"></div>
     <div class="src">Previsão: Open-Meteo, na altitude média das pistas. Previsões de mais de 5 dias mudam bastante.</div>
   </div>
@@ -248,6 +253,14 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(isOpen(id)) return `<span class="badge op">aberta</span>`;
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
+// Ponto de medição da neve acumulada (conferido nos sites oficiais em 2026/12/22 e 12/24)
+const SNOWPT={
+  daisen:{pt:"topo",ja:"山頂",dpt:"O site oficial divulga a neve no topo e na base. Este número é o do topo.",dja:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
+  megahira:{pt:"neve artificial",ja:"人工雪",dpt:"O site oficial separa neve natural e neve artificial. Este número é o da pista de neve artificial, não da neve natural.",dja:"公式サイトは天然雪と人工雪を分けて発表。この数値は人工雪のコースの積雪です（天然雪ではありません）。"},
+  yawata:{pt:"pista G (artificial)",ja:"Gコース（人工雪）",dpt:"O site oficial divulga a neve de cada pista. Este número é o da pista G, de neve artificial e natural.",dja:"公式サイトはコースごとに積雪を発表。この数値はGコース（人工雪・自然雪）の積雪です。"}};
+const esc2=t=>String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function ptShort(id){ const p=SNOWPT[id]; return p?(JM?p.ja:p.pt):""; }
+function ptDesc(id){ const p=SNOWPT[id]; return p?(JM?p.dja:p.dpt):L("O site oficial não informa onde mede (divulga um só número).","公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。"); }
 function depth(id){
   const sp=SNOW&&SNOW.spots&&SNOW.spots[id];
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
@@ -305,7 +318,7 @@ function render(){
       const pz= sn>=0.5?`<div class="pz on">${fmt(sn)}<small>cm</small></div>`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: kd==="nevefraca"?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row"><span class="nm">${nm(s)}</span>${(()=>{const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}" title="${esc2(ptDesc(s.id))}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt" title="${esc2(ptDesc(s.id))}">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -343,6 +356,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 let VIEW=null, HRC={}, DAYSL=0;
 function tapUI(){ const t=document.getElementById("tap"); if(t){ t.style.display=VIEW==null?"":"none"; t.innerHTML=L("👆 Toque num <b>dia</b> para ver a <b>previsão hora a hora</b> (◀ dia anterior · dia seguinte ▶ · “voltar aos 16 dias”)","👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b>（◀前日・翌日▶で移動、「16日間に戻る」で戻る）"); }
   const lw=document.getElementById("legw"); if(lw) lw.innerHTML=`<span><b class="wd" style="display:inline">↘8m/s</b> ${L("vento (no dia: o máximo). A seta mostra para onde o vento sopra (↘ = vento de noroeste).","風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。")} <b style="color:#e67700">${L("7 m/s ou mais","7m/s以上")}</b> · <b style="color:#c92a2a">${L("10 m/s ou mais","10m/s以上")}</b></span>`;
+  const pl=document.getElementById("ptl"); if(pl) pl.innerHTML=`📍 <b>${L("Onde a neve acumulada é medida","積雪の測定地点")}</b>（${L("texto pequeno embaixo do número","数字の下の小さい文字")}）<br>`+ST.filter(s=>SNOWPT[s.id]).map(s=>`<b>${nm(s)}</b>：${ptDesc(s.id)}`).join("<br>")+`<br>${L("Nas outras estações, o site oficial não informa o ponto de medição (divulga um só número). Conferido nos sites oficiais em 2026/12/22 e 12/24.","ほかのスキー場は、公式サイトに測定地点の記載がありません（1か所の数値のみ）。2026/12/22・12/24 公式サイトで確認。")}`;
   const c=document.getElementById("ctt"); if(c&&VIEW==null) c.textContent=L("Previsão por estação","スキー場別の予報"); }
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector("#wrap").closest(".card").offsetTop-8,behavior:"smooth"}); }
 async function loadHour(ds){
@@ -398,6 +412,37 @@ async function loadFc(){
   render();
 }
 loadFc();
+
+// ===== Linha dos dias fixa no topo ao rolar a página =====
+(function(){
+  const wrap=document.getElementById("wrap"); if(!wrap) return;
+  const fh=document.createElement("div"); fh.id="fhead"; document.body.appendChild(fh);
+  let src=null, box=null, tb=null;
+  function build(){
+    tb=wrap.querySelector("table"); fh.innerHTML=""; fh.style.display="none"; src=null; box=null;
+    if(!tb||!tb.tHead) return;
+    box=tb.parentElement; src=tb.tHead;
+    const t=document.createElement("table"); t.className=tb.className; t.style.width=tb.offsetWidth+"px"; t.style.tableLayout="fixed";
+    const h=src.cloneNode(true); t.appendChild(h);
+    const o=src.querySelectorAll("th"), c=h.querySelectorAll("th");
+    c.forEach((x,i)=>{ const w=o[i].getBoundingClientRect().width+"px"; x.style.width=w; x.style.minWidth=w; x.style.maxWidth=w; });
+    if(tb.classList.contains("htab")&&VIEW!=null){ const r0=h.querySelector(".rh"), ds=(DAY&&Object.values(DAY)[0]||{}).time; if(r0&&ds) r0.innerHTML=`<b style="color:var(--ink);font-size:.8rem">${dl(ds[VIEW])}</b>`; }
+    fh.appendChild(t); upd();
+  }
+  function upd(){
+    if(!src||!box||!tb.isConnected){ fh.style.display="none"; return; }
+    const r=src.getBoundingClientRect(), tr=tb.getBoundingClientRect(), br=box.getBoundingClientRect();
+    const on=r.top<0 && tr.bottom>r.height+40;
+    fh.style.display=on?"block":"none"; if(!on) return;
+    fh.style.left=br.left+"px"; fh.style.width=br.width+"px"; fh.scrollLeft=box.scrollLeft;
+  }
+  fh.addEventListener("click",e=>{ const th=e.target.closest("th"); if(!th||!src) return; const i=[...fh.querySelectorAll("th")].indexOf(th), o=src.querySelectorAll("th")[i]; if(o) o.click(); });
+  new MutationObserver(()=>requestAnimationFrame(build)).observe(wrap,{childList:true,subtree:false});
+  wrap.addEventListener("scroll",upd,{passive:true,capture:true});
+  window.addEventListener("scroll",upd,{passive:true});
+  window.addEventListener("resize",()=>requestAnimationFrame(build));
+  build();
+})();
 </script>
 <script>
 // ===== Idioma: português / japonês =====
