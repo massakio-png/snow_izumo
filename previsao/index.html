@@ -260,6 +260,7 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
 const SNOWPT={
   daisen:{pt:"topo",ja:"山頂",dpt:"O site oficial divulga a neve no topo e na base. Este número é o do topo.",dja:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
   megahira:{pt:"neve artificial",ja:"人工雪",dpt:"O site oficial separa neve natural e neve artificial. Este número é o da pista de neve artificial, não da neve natural.",dja:"公式サイトは天然雪と人工雪を分けて発表。この数値は人工雪のコースの積雪です（天然雪ではありません）。"},
+  saioto:{pt:"neve artificial",ja:"人工雪",dpt:"O site oficial informa a neve como “neve artificial”, sem dizer em que pista mede.",dja:"公式サイトの積雪は「人工雪」と表示。測定地点の記載はありません。"},
   yawata:{pt:"pista G (artificial)",ja:"Gコース（人工雪）",dpt:"O site oficial divulga a neve de cada pista. Este número é o da pista G, de neve artificial e natural.",dja:"公式サイトはコースごとに積雪を発表。この数値はGコース（人工雪・自然雪）の積雪です。"}};
 const esc2=t=>String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 // Situação de abertura (do site das estações via Weathernews, atualizado pelo robô)

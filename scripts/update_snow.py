@@ -115,6 +115,10 @@ def main():
         t = re.search(r'<time datetime="(\d{4})\.(\d{1,2})\.(\d{1,2})', html)
         date = f"{t.group(1)}-{int(t.group(2)):02d}-{int(t.group(3)):02d}" if t else None
         spots["saioto"] = {"cm": int(m.group(1)) if m else None, "date": date if m else None, "src": "site oficial"}
+        # situação de abertura (bloco "ゲレンデNOW!": 滑走不可 / 一部滑走可 / 全面滑走可 ...)
+        st = re.search(r"(全面滑走可|一部滑走可|滑走不可|営業終了|オープン前|滑走可)", re.sub(r"<[^>]+>", " ", html))
+        if st:
+            spots["saioto"]["season"] = {"st": st.group(1), "open": None, "openTxt": None, "close": None, "closeTxt": None}
     except Exception as e:
         print("Saioto falhou:", e)
         spots["saioto"] = old.get("saioto", {"cm": None, "date": None, "src": "site oficial"})
