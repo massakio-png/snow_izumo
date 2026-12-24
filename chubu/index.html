@@ -271,7 +271,7 @@
       <div><b>🏆の行</b>：10日以内（予報が当たりやすい期間）で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
       <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
-      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上＋予報がそろっている日。🌙は朝の新雪（前日16時〜9時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上（前日16時〜当日16時）＋予報がそろっている日。🌙は朝の新雪（前日16時〜9時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
       <div><b>グラフ</b>：日付をタップすると、その日の詳しい予想が下に出ます。いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
       <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
   </div>
@@ -927,7 +927,7 @@ const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高�
     const lat=PTS.map(p=>p.lat).join(","), lon=PTS.map(p=>p.lon).join(",");
     let E=await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_850hPa,precipitation&models=ecmwf_ifs025&forecast_days=15&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(E)) E=[E];
     F=E.map(e=>{ const h=e.hourly, tk=Object.keys(h).filter(k=>k.startsWith("temperature_850hPa")), pk=Object.keys(h).filter(k=>k.startsWith("precipitation"));
-      const T=tk.map(k=>day(h.time,h[k])), P=pk.map(k=>day(h.time,h[k])), ds=Object.keys(T[0]).filter(d=>T[0][d].length>=20);
+      const st=h.time.map(t=>new Date(Date.parse(t+":00Z")+8*3600e3).toISOString().slice(0,16)); const T=tk.map(k=>day(h.time,h[k])), P=pk.map(k=>day(st,h[k])), ds=Object.keys(T[0]).filter(d=>T[0][d].length>=20);
       return ds.map(d=>{ const a=T.map(p=>p[d]&&p[d].length?mean(p[d]):null).filter(x=>x!=null), pr=P.map(p=>p[d]&&p[d].length?sum(p[d]):null).filter(x=>x!=null);
         return {d,m:mean(a),p10:q(a,.1),p90:q(a,.9),pp:pr.length?pr.filter(x=>x>=1).length/pr.length:0,ns:null}; }); });
     try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
@@ -959,7 +959,7 @@ const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高�
       return `<li><b>${g.s===g.e?d(g.s)+"日":d(g.s)+"〜"+d(g.e)+"日"}</b>：${t}${cf}</li>`; }).join("");
   }
   function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null;
-    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日16時〜9時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
+    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%<small>（前日16時〜16時）</small>・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日16時〜9時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
   function svg(c,W){ const f=F[c], cl=CL[c]||{}, N=f.length, H=236, L=86, R=6, T=70, B=34, cw=(W-L-R)/N;
     const y=t=>T+(4-Math.max(-16,Math.min(4,t)))/20*(H-T-B), x=i=>L+cw*(i+.5), sp=o=>o.p90-o.p10, conf=o=>sp(o)<=2.5?"◎":sp(o)<=5?"○":"△";
     const best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&sp(o)<=5?i:-1).filter(i=>i>=0), mut="#6b7380";
