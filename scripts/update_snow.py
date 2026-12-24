@@ -19,7 +19,7 @@ WN = {  # id da página -> id do Weathernews
     "happo": "34810", "tsugaike": "34808", "goryu": "34811", "h47": "34859",
     "iwatake": "34809", "cortina": "34846", "norikura": "34841", "kashimayari": "34851",
     # Página chubu/ (北信州・妙高・奥美濃)
-    "nozawa": "34801", "romance": "34858", "togari": "34832", "madarao": "34805", "tangram": "35508",
+    "shiga": "34803", "nozawa": "34801", "romance": "34858", "togari": "34832", "madarao": "34805", "tangram": "35508",
     "arai": "35494", "charmant": "35486", "akakura": "35493",
     "meiho": "35206", "takasu": "35241", "dyna": "35203", "whitepia": "35220", "washigatake": "35205",
 }

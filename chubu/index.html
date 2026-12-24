@@ -258,7 +258,7 @@
 <body class="noexp">
 <header>
   <h1 class="ttl"><span class="pgsw" role="tablist"><a id="xlink" href="https://massakio-png.github.io/snow_izumo/yoho/">🏔️ 広島</a><span class="on" aria-current="page">🗾 遠征</span></span><span class="ttx">16日間予報</span></h1>
-  <p class="sub">北信州・白馬・妙高・奥美濃18スキー場の天気を比較 <button id="exbtn" type="button"></button> <a id="kslink" href="https://massakio-png.github.io/snow_izumo/keisan/" target="_blank" rel="noopener">📘 計算のしかた</a></p>
+  <p class="sub">北信州・志賀高原・白馬・妙高・奥美濃19スキー場の天気を比較 <button id="exbtn" type="button"></button> <a id="kslink" href="https://massakio-png.github.io/snow_izumo/keisan/" target="_blank" rel="noopener">📘 計算のしかた</a></p>
   <script>(function(){var a=document.getElementById("xlink"); if(!/github\.io$/.test(location.hostname)) a.target="_blank";})();</script>
 </header>
 <main>
@@ -321,13 +321,15 @@ const ST=[
   {id:"arai",area:"妙高・糸魚川",name:"Lotte Arai",ja:"ロッテアライ",yo:"ろってあらい",base:329,top:1280,min:0},
   {id:"charmant",area:"妙高・糸魚川",name:"Charmant Hiuchi",ja:"シャルマン火打",yo:"しゃるまんひうち",base:501,top:1009,min:0},
   {id:"akakura",area:"妙高・糸魚川",name:"Akakura Onsen",ja:"赤倉温泉",yo:"あかくらおんせん",base:750,top:1250,min:0},
+  {id:"shiga",area:"志賀高原",name:"Shiga Kogen (Yakebitai)",ja:"志賀高原（焼額山）",yo:"しがこうげん",base:1555,top:2000,min:0},
   {id:"meiho",area:"奥美濃",name:"Meiho",ja:"めいほう",yo:"めいほう",base:900,top:1600,min:0},
   {id:"takasu",area:"奥美濃",name:"Takasu Snow Park",ja:"高鷲スノーパーク",yo:"たかすすのーぱーく",base:950,top:1550,min:0},
   {id:"dyna",area:"奥美濃",name:"Dynaland",ja:"ダイナランド",yo:"だいならんど",base:983,top:1430,min:0},
   {id:"whitepia",area:"奥美濃",name:"Whitepia Takasu",ja:"ホワイトピア",yo:"ほわいとぴあ",base:1050,top:1405,min:0},
   {id:"washigatake",area:"奥美濃",name:"Washigatake",ja:"鷲ヶ岳",yo:"わしがたけ",base:910,top:1350,min:0}];
-const AREAS=["北信州","白馬","妙高・糸魚川","奥美濃"];
-const LL={nozawa:[36.9208,138.4526],romance:[36.8199,138.4032],togari:[36.9322,138.3879],madarao:[36.8525,138.2909],tangram:[36.8539,138.2627],goryu:[36.6632,137.8366],iwatake:[36.7157,137.8573],cortina:[36.777,137.8885],happo:[36.7022,137.8333],tsugaike:[36.7492,137.8663],arai:[36.9897,138.1812],charmant:[37.0033,138.0707],akakura:[36.8909,138.1764],meiho:[35.9419,137.0428],takasu:[35.9983,136.8776],dyna:[35.9907,136.8678],whitepia:[35.9559,136.9349],washigatake:[35.9432,136.9197]};
+const AREAS=["北信州","志賀高原","白馬","妙高・糸魚川","奥美濃"];
+const AREA_NOINFO=new Set(["志賀高原"]); // sem guia de restaurantes/hotéis
+const LL={shiga:[36.7478,138.5181],nozawa:[36.9208,138.4526],romance:[36.8199,138.4032],togari:[36.9322,138.3879],madarao:[36.8525,138.2909],tangram:[36.8539,138.2627],goryu:[36.6632,137.8366],iwatake:[36.7157,137.8573],cortina:[36.777,137.8885],happo:[36.7022,137.8333],tsugaike:[36.7492,137.8663],arai:[36.9897,138.1812],charmant:[37.0033,138.0707],akakura:[36.8909,138.1764],meiho:[35.9419,137.0428],takasu:[35.9983,136.8776],dyna:[35.9907,136.8678],whitepia:[35.9559,136.9349],washigatake:[35.9432,136.9197]};
 const WD=["dom","seg","ter","qua","qui","sex","sáb"];
 const JM=true;
 const WDJ=["日","月","火","水","木","金","土"];
@@ -390,6 +392,8 @@ const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
 let DAY=null, SNOW=null, CUR={};
 const PICK=new Set(ST.map(s=>s.id));
 try{ const v=JSON.parse(localStorage.getItem("ensei_pick")||"null"); if(Array.isArray(v)&&v.length){ PICK.clear(); v.forEach(i=>ST.some(s=>s.id===i)&&PICK.add(i)); if(!PICK.size) ST.forEach(s=>PICK.add(s.id)); } }catch(e){}
+// estação nova (ainda não vista por este usuário) entra selecionada
+try{ const kn=JSON.parse(localStorage.getItem("ensei_known")||"null"); if(Array.isArray(kn)) ST.forEach(s=>{ if(!kn.includes(s.id)) PICK.add(s.id); }); else if(localStorage.getItem("ensei_pick")) PICK.add("shiga"); localStorage.setItem("ensei_known",JSON.stringify(ST.map(s=>s.id))); }catch(e){}
 function pickUI(){
   const box=document.getElementById("pickbox"); if(!box) return;
   box.innerHTML=`<div class="pkall"><button type="button" data-pk="all">すべて選択</button><button type="button" data-pk="none">すべて解除</button></div>`+AREAS.map(a=>{ const ss=ST.filter(s=>s.area===a); if(!ss.length) return ""; const on=ss.every(s=>PICK.has(s.id));
@@ -430,6 +434,7 @@ const SNOWPT={
   washigatake:{s:"人工雪",d:"公式サイトの雪質は「人工造雪（アイスクラッシャー）」。この数値は人工雪で作ったコースの積雪で、測定地点の記載はありません。"},
   dyna:{s:"人工雪混",d:"公式サイトの雪質は「人工雪と天然雪のミックス」。滑走できるのは第1ゲレンデ（山麓）のみで、測定地点の記載はありません。"},
   osa:{s:"コース別",d:"公式サイトはコースごと（センターコース・プラッツ前ゲレンデなど）に積雪を発表しています。"},
+  shiga:{s:"焼額山",d:"志賀高原は18のスキー場がつながったエリア。予報と積雪は焼額山スキー場（1,555〜2,000m、志賀高原プリンスホテル前）の値です。"},
   daisen:{s:"山頂",d:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
 };
 const SNOWPT_NONE="公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。";
@@ -440,7 +445,7 @@ function depth(id){
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
   if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
   return null; }
-function grouped(rows,n,fn){ return AREAS.map(a=>{ const rs=rows.filter(s=>s.area===a); if(!rs.length) return ""; return `<tr class="grp"><th class="rh ga" scope="rowgroup" data-area="${a}"><span class="gan">${a}</span><span class="gai" aria-hidden="true">🍴🏨♨️</span></th><td colspan="${n}" class="gl"></td></tr>`+rs.map(fn).join(""); }).join(""); }
+function grouped(rows,n,fn){ return AREAS.map(a=>{ const rs=rows.filter(s=>s.area===a); if(!rs.length) return ""; return `<tr class="grp"><th class="rh ga" scope="rowgroup" data-area="${a}"><span class="gan">${a}</span>${AREA_NOINFO.has(a)?"":'<span class="gai" aria-hidden="true">🍴🏨♨️</span>'}</th><td colspan="${n}" class="gl"></td></tr>`+rs.map(fn).join(""); }).join(""); }
 // ===== Neve da manhã (16h do dia anterior → 9h) e neve durante o dia (9h → 16h) =====
 const OPEN_H=9, CLOSE_H=16;
 let SM="night"; try{ SM=localStorage.getItem("ensei_snowmode")||"night"; }catch(e){}
@@ -674,6 +679,7 @@ const TIPS=(()=>{
     cortina:[{t:"1日券 ¥6,500は乗鞍と共通で、両方滑れる"},{t:"ナイター券 ¥3,500（12/26〜1/2と特定日）"},HV],
     norikura:[{t:"1日券 ¥6,500はコルチナと共通で、両方滑れる"},HV],
     kashimayari:[{t:"親子券（大人＋小学生）¥7,500、未就学児は無料"},{t:"長野県民は県民割で1日券 ¥4,700"},HV],
+    shiga:[{t:"志賀高原18スキー場の共通1日券は窓口 ¥9,500、ネット購入なら ¥8,500",u:"https://shigakogen-ski.or.jp/"},{t:"焼額山だけなら焼額山エリア1日券 ¥8,500、4時間券 ¥7,000（SPC会員は ¥500・¥300引き）",u:"https://www.princehotels.co.jp/ski/shiga/winter/lift/"},{t:"焼額山エリアはこども券が全日無料"}],
     nozawa:[{t:"4時間券 ¥6,700（1日券 ¥7,800）"},N7],
     madarao:[{t:"斑尾とタングラムの両方を滑れる「マウンテンパス1日」¥9,000"},{t:"WEBチケットなら窓口に並ばず直接リフトへ",u:"https://madarao.jp/get-tickets"},{t:"東日本の高速を使うなら NEXCO東日本「ドラ割 ウィンターパス2027」に斑尾のリフト券セットあり",u:"https://www.driveplaza.com/assets/pdf/etc/drawari/2027_winter_pass/step_set_ski.pdf"},N7],
     tangram:[{t:"タングラムだけなら1日券 ¥7,000、4時間券 ¥6,000"},{t:"斑尾も滑るなら共通「マウンテンパス」¥9,000",u:"https://madarao.jp/get-tickets"},N7],
@@ -743,12 +749,15 @@ function miniCell(kd,sn,pr,t1,t2,sub,ex){
 const ETC={izumo:{安曇野:14860,豊田飯山:16360,信濃町:16160,中郷:15860,能生:15060,妙高高原:16060,高鷲:12360,郡上八幡:11960},hiroshima:{安曇野:14600,豊田飯山:16000,信濃町:16200,中郷:15900,能生:15000,妙高高原:16100,高鷲:12100,郡上八幡:11600}};
 const ORIGS={izumo:{n:"出雲",from:"出雲市役所",ic:"出雲IC"},hiroshima:{n:"広島",from:"広島市役所",ic:"広島IC"}};
 // [分, km] por origem; IC de saída
-const TRIP={nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
+const TRIP={shiga:{ic:"信州中野",izumo:null,hiroshima:null},nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
  goryu:{ic:"安曇野",izumo:[557,725],hiroshima:[567,741]},iwatake:{ic:"安曇野",izumo:[567,732],hiroshima:[577,748]},cortina:{ic:"安曇野",izumo:[569,738],hiroshima:[588,764]},happo:{ic:"安曇野",izumo:[565,730],hiroshima:[575,746]},tsugaike:{ic:"安曇野",izumo:[569,738],hiroshima:[580,752]},
  arai:{ic:"中郷",izumo:[565,756],hiroshima:[583,782]},charmant:{ic:"能生",izumo:[550,728],hiroshima:[568,754]},akakura:{ic:"妙高高原",izumo:[574,769],hiroshima:[590,795]},
  meiho:{ic:"郡上八幡",izumo:[423,549],hiroshima:[437,565]},takasu:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},dyna:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},whitepia:{ic:"高鷲",izumo:[422,554],hiroshima:[435,570]},washigatake:{ic:"高鷲",izumo:[414,548],hiroshima:[428,564]}};
 let ORIG="izumo"; try{ ORIG=localStorage.getItem("ensei_orig")||"izumo"; if(!ORIGS[ORIG]) ORIG="izumo"; }catch(e){}
 function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORIGS[ORIG], fee=ETC[ORIG][T.ic];
+  if(!t) return `<div class="cbox trip"><div class="ct2">🚗 出発地から（車）</div>
+    <div class="seg orseg">${Object.entries(ORIGS).map(([k,v])=>`<button type="button" data-or="${k}" class="${k===ORIG?"on":""}">${v.n}から</button>`).join("")}</div>
+    <div class="ln mut">${o.n}からの所要時間・高速代はまだ確認できていません。高速の出口は${T.ic}IC、そこから国道292号で約30km（約45分）。</div></div>`;
   const rest=Math.floor(t[0]/120)*15, tot=t[0]+rest+30, dep=(8*60-tot+1440*2)%1440, hhmm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
   return `<div class="cbox trip"><div class="ct2">🚗 出発地から（車）</div>
     <div class="seg orseg">${Object.entries(ORIGS).map(([k,v])=>`<button type="button" data-or="${k}" class="${k===ORIG?"on":""}">${v.n}から</button>`).join("")}</div>
@@ -915,7 +924,7 @@ document.getElementById("wrap").addEventListener("click",e=>{ const t=e.target.c
   window.addEventListener("resize",()=>requestAnimationFrame(build));
   build();
 })();
-const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高（赤倉）","akakura"],["奥美濃（高鷲）","takasu"]];
+const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["志賀高原（焼額山）","shiga"],["妙高（赤倉）","akakura"],["奥美濃（高鷲）","takasu"]];
 // ===== ❄️ いつ行く？ 雪が降りそうな日（寒さ850hPa＋降る確率・ECMWFアンサンブル） =====
 (function(){
   const root=document.getElementById("sgc"); if(!root) return;
