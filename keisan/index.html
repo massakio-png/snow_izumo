@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雪の予報の計算のしかた｜16日間予報</title>
+<style>
+  :root{--bg:#eef4fb;--card:#fff;--ink:#1d2733;--muted:#5f6b78;--line:#d8e2ee;--blue:#1864ab;--chip:#eef1f4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.75;font-size:16px}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+  header{padding:8px 2px 4px}
+  h1{font-size:1.35rem;margin:6px 0 2px}
+  .sub{color:var(--muted);font-size:.9rem;margin:0}
+  .back{display:inline-block;margin-top:8px;font-size:.85rem;color:var(--blue);text-decoration:none;font-weight:700}
+  .card{background:var(--card);border-radius:14px;padding:14px 16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h2{font-size:1.08rem;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:.85rem;flex:0 0 26px}
+  p{margin:6px 0}
+  .mut{color:var(--muted);font-size:.86rem}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
+  th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+  th{background:#f5f8fc;font-weight:700}
+  td.c,th.c{text-align:center}
+  .flow{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .flow div{background:#f5f8fc;border-left:4px solid var(--blue);border-radius:6px;padding:6px 10px;font-size:.92rem}
+  .pt{background:#fff8e6;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.9rem}
+  .ex{background:#f3f0ff;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.9rem}
+  ul{margin:6px 0;padding-left:1.2em}
+  li{margin:3px 0}
+  a{color:var(--blue)}
+  .src li{font-size:.9rem}
+  .big{font-size:1.05rem;font-weight:700}
+  .good{color:#2b8a3e;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>❄️ 雪の予報の計算のしかた</h1>
+  <p class="sub">「16日間予報」（遠征・広島）の「朝の新雪」を、どうやって計算しているかの説明です。</p>
+  <a class="back" href="https://massakio-png.github.io/snow_izumo/chubu/">← 遠征の予報へ</a>　<a class="back" href="https://massakio-png.github.io/snow_izumo/yoho/">← 広島の予報へ</a>
+</header>
+
+<div class="card">
+  <h2>🌙 ひとことで言うと</h2>
+  <p class="big">「雨や雪の水の量」と「気温」から、朝までに何cm積もるかを1時間ずつ計算しています。</p>
+  <p>天気予報のコンピューターは、雪を「水の量（mm）」で出します。それを、気温や上空の暖かさ、雨、風を見ながら「雪の深さ（cm）」に直して、1時間ずつ足し合わせています。</p>
+</div>
+
+<div class="card">
+  <h2>📡 使っているデータ（出典）</h2>
+  <ul class="src">
+    <li><b>Open-Meteo</b>（<a href="https://open-meteo.com/" target="_blank" rel="noopener">open-meteo.com</a>）：予報のもと。日本の気象庁、ヨーロッパのECMWF、アメリカのGFSなど、世界の天気予報をまとめて出しているサービスです。1時間ごとの降水量・気温・風・「0℃になる高さ」を使っています。</li>
+    <li><b>ECMWFのアンサンブル予報</b>（Open-Meteo経由）：少しずつ条件を変えた51通りの予報。「いつ行く？」の★と、予報がどれくらい確かかの判断に使っています。</li>
+    <li><b>MET Norway</b>（ノルウェー気象研究所）：スキー場カードの「予報モデルで比べる」の比較用。</li>
+    <li><b>気象庁 アメダス</b>（<a href="https://www.data.jma.go.jp/stats/etrn/" target="_blank" rel="noopener">過去の気象データ</a>）：実際に降った雪の量。計算のしかたが正しいかの確認（答え合わせ）に使っています。</li>
+    <li><b>ウェザーニュース</b>：スキー場が発表している積雪（cm）と測定地点。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>🧮 計算の流れ</h2>
+  <div class="flow">
+    <div>① 時間帯を決める：<b>前日16時〜当日9時</b>（日中の降雪は9時〜16時）</div>
+    <div>② 標高を決める：山麓・中腹・山頂（表の上の「予報の標高」で選べます）</div>
+    <div>③ 1時間ごとの「水の量（mm）」を取り出す</div>
+    <div>④ 雪か、雨か を決める（気温と、上空の暖かさ）</div>
+    <div>⑤ 水の量を「雪の深さ（cm）」に直す（寒いほど軽い雪で多く積もる）</div>
+    <div>⑥ あとから雨や暖かさがあれば、とけたり沈んだりする分を引く</div>
+    <div>⑦ ③〜⑥を1時間ずつくり返して足す → <b>朝の新雪</b></div>
+    <div>⑧ 強い風の日は「−減る場所／+増える場所」の幅もつける</div>
+  </div>
+  <p class="mut">次から、①〜⑧をひとつずつ説明します。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">1</span>時間帯：前日16時〜当日9時</h2>
+  <p>スキー場が閉まる夕方から、朝オープンして滑り始めるころまでに積もる雪です。朝いちばんに、どれくらい新しい雪があるかの目安になります。</p>
+  <p class="mut">表の「雪の表示」で「☀️ 日中の降雪」を選ぶと、9時〜16時に降る雪に切り替わります。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>標高</h2>
+  <p>山は高いほど寒く、雪が多くなります。スキー場ごとに、ふもと（山麓）・まんなか（中腹）・てっぺん（山頂）の高さで計算できます。ふつうは「中腹」です。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">3</span>水の量（降水量）</h2>
+  <p>予報は、1時間に何mmの水（雨や雪をとかした水）が降るかを出します。たとえば「1mm」は、1m四方に1リットルの水が降る量です。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">4</span>雪か、雨か</h2>
+  <p>その高さの気温で決めます。</p>
+  <table>
+    <tr><th>気温</th><th>降るもの</th></tr>
+    <tr><td>+2℃より上</td><td>雨</td></tr>
+    <tr><td>+1〜+2℃</td><td>半分が雪（みぞれ）</td></tr>
+    <tr><td>+1℃以下</td><td>雪</td></tr>
+  </table>
+  <div class="pt">⚠️ <b>上空が暖かいときは雨</b>：地上が0℃くらいでも、空の上が暖かいと、雪がとけて雨になって落ちてきます。そこで「空気が0℃になる高さ（凍結高度）」も見ています。この高さがスキー場より<b>500m以上上</b>なら雪を減らし、<b>1200m以上上</b>なら全部雨にします。</div>
+</div>
+
+<div class="card">
+  <h2><span class="n">5</span>水の量 → 雪の深さ</h2>
+  <p>同じ1mmの水でも、寒いほど雪は軽くふわふわになり、深く積もります。</p>
+  <table>
+    <tr><th>気温</th><th class="c">水1mmで積もる雪</th><th>雪の感じ</th></tr>
+    <tr><td>0〜+1℃</td><td class="c">1.0cm</td><td>しめった重い雪</td></tr>
+    <tr><td>−1℃</td><td class="c">1.15cm</td><td></td></tr>
+    <tr><td>−2℃</td><td class="c">1.3cm</td><td>ふつうの雪</td></tr>
+    <tr><td>−3℃</td><td class="c">1.45cm</td><td></td></tr>
+    <tr><td>−4℃以下</td><td class="c">1.6cm</td><td>軽いパウダー</td></tr>
+  </table>
+  <p class="mut">この数字は、過去2冬（2024-25年と2025-26年）のアメダスの記録から決めました（下の「どれくらい当たる？」）。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">6</span>雨や暖かさで、とける・沈む</h2>
+  <p>雪が積もったあとに雨が降ったり、0℃より暖かくなったりすると、新しい雪はとけたり、水をすって沈んだりします。</p>
+  <ul>
+    <li>雨が1mm降るごとに、それまでに積もった新雪が<b>15%</b>沈む</li>
+    <li>0℃より暖かいと、1時間に<b>1℃あたり0.3cm</b>とける</li>
+  </ul>
+  <p class="mut">雪のあとに雨が来たときだけ減ります。雨のあとに雪が降った場合は、雪はそのまま残ります。</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">7</span>1時間ずつ足していく（計算の例）</h2>
+  <div class="ex">
+    <p><b>例：</b>ある夜、3時間だけ降ったとします。</p>
+    <table>
+      <tr><th>時刻</th><th>水の量</th><th>気温</th><th>計算</th><th class="c">積もった雪</th></tr>
+      <tr><td>22時</td><td>2mm</td><td>−4℃</td><td>雪。2mm×1.6cm＝3.2cm</td><td class="c">3.2cm</td></tr>
+      <tr><td>23時</td><td>3mm</td><td>−2℃</td><td>雪。3mm×1.3cm＝3.9cm をたす</td><td class="c">7.1cm</td></tr>
+      <tr><td>0時</td><td>2mm</td><td>+1.5℃</td><td>半分雪：1mm×1.0cm＝1cm をたす<br>半分雨：1mmの雨で15%沈む<br>暖かさ：1.5℃×0.3cm がとける</td><td class="c">約6.4cm</td></tr>
+    </table>
+    <p>→ この夜の<b>朝の新雪は約6cm</b>になります。</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">8</span>強い風の日：「−4/+6」の意味</h2>
+  <p>強い風が吹くと、積もった雪が飛ばされて、ほかの場所にたまります。そこで、強い風の日だけ、雪の量の下に小さく<b>「−4/+6」</b>のような幅を出しています。</p>
+  <ul>
+    <li><b>−4</b>：風が当たる場所（尾根・開けた斜面）では、約4cm少なくなる</li>
+    <li><b>+6</b>：風下・谷・コースのわきなど、雪がたまる場所では、約6cm多くなる</li>
+  </ul>
+  <p>飛ばされる量は、風の強さと気温で決めます。乾いた軽い雪ほど飛ばされやすく、しめった雪は飛ばされません。</p>
+  <table>
+    <tr><th>風の強さ（1時間ごと）</th><th class="c">乾いた雪（−3℃以下）<br>残る割合</th><th class="c">−3〜−1℃の雪<br>残る割合</th></tr>
+    <tr><td>5m/s未満</td><td class="c">100%</td><td class="c">100%</td></tr>
+    <tr><td>5〜7m/s</td><td class="c">90%</td><td class="c">95%</td></tr>
+    <tr><td>7〜10m/s</td><td class="c">75%</td><td class="c">88%</td></tr>
+    <tr><td>10〜13m/s</td><td class="c">55%</td><td class="c">78%</td></tr>
+    <tr><td>13m/s以上</td><td class="c">40%</td><td class="c">70%</td></tr>
+  </table>
+  <p class="mut">飛ばされた雪はせまい場所に集まるので、増える分（+）は減る分（−）の1.5倍にしています。−1℃より暖かい雪は飛ばされないとしています。</p>
+</div>
+
+<div class="card">
+  <h2>✅ どれくらい当たる？（過去の答え合わせ）</h2>
+  <p>2024-25年と2025-26年の冬（12〜2月）、雪をはかっているアメダス6か所（白馬・野沢温泉・信濃町・飯山・関山・兎和野高原）で、実際に降った雪と比べました（約630日）。</p>
+  <table>
+    <tr><th>計算のしかた</th><th class="c">実際の雪に対する<br>予報の合計</th><th class="c">1日あたりの<br>平均のずれ</th></tr>
+    <tr><td>予報の「雪」をそのまま使う（水1mm＝0.7cm）</td><td class="c">40%</td><td class="c">7.7cm</td></tr>
+    <tr><td>このページの計算（水の量×気温）</td><td class="c good">約95%</td><td class="c good">5.6〜5.7cm</td></tr>
+  </table>
+  <p>予報の「雪」をそのまま使うと、実際の半分以下になりやすいことがわかりました。0℃前後で、本当は雪なのに雨として計算されてしまうことが多いためです。</p>
+  <p class="mut">毎日の答え合わせ（予報とアメダスの比較）も自動で記録しています：<a href="https://github.com/massakio-png/snow_izumo/blob/main/verify/report.md" target="_blank" rel="noopener">答え合わせの記録</a></p>
+</div>
+
+<div class="card">
+  <h2>⭐ 「いつ行く？」の★と🏆</h2>
+  <ul>
+    <li><b>★おすすめ日</b>：次の3つがそろった日です。①上空がとても寒い（ふもとまで雪になる寒さ）②前日16時〜当日16時に降る確率が60%以上 ③51通りの予報がそろっている（予報が確か）。</li>
+    <li><b>🏆</b>：10日以内で、1日に一番多く積もりそうなスキー場と日。</li>
+    <li>★のとなりの🌙（☀️）の数字は、表と同じ計算の雪の量です。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>⚠️ 注意してほしいこと</h2>
+  <ul>
+    <li>予報なので、外れることがあります。特に<b>11日目より先は「傾向」くらい</b>に見てください。</li>
+    <li>雪の量は、予報のコンピューターが出す「水の量」しだいです。モデルによって水の量がちがう日は、スキー場カードの「予報モデルで比べる」で⚠️（ばらつく）になります。</li>
+    <li>同じスキー場でも、場所（日当たり・風・高さ）で積もり方はかなり変わります。</li>
+    <li>スキー場が発表する積雪や、アメダスの値も、はかる場所によって変わります。</li>
+    <li>道路や営業の情報は、必ずスキー場や道路情報で確認してください。</li>
+  </ul>
+  <p class="mut">計算のしかたは、毎日の答え合わせを見ながら少しずつ直していきます。（2026年12月24日 現在）</p>
+</div>
+</main>
+</body>
+</html>
