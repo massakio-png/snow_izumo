@@ -233,6 +233,17 @@ function depth(id){
   if(sp&&sp.cm!=null&&sp.date){ const age=(Date.parse(todayYMD())-Date.parse(sp.date))/864e5; if(age<=2) return {v:sp.cm,m:true}; }
   if(CUR[id]!=null) return {v:Math.round(CUR[id]*100),m:false};
   return null; }
+// ===== Cálculo da neve (igual às páginas 16日間予報; explicado em keisan/) =====
+// neve = precipitação (mm) × fator pela temperatura; ar quente em cima (nível de 0 °C alto) vira chuva; chuva/calor depois derrete
+function sr(t){ if(t==null) return 0.7; return t>2?0:t>1?0.5:t>=0?1.0:Math.min(1.6,1.0+0.15*(-t)); }
+function fzf(fz,el){ if(fz==null||el==null) return 1; const dz=fz-el; return dz<=500?1:dz>=1200?0:(1200-dz)/700; }
+function sfrac(t,fz,el){ return (t==null?1:t>2?0:t>1?0.5:1)*fzf(fz,el); }
+function melt(S,r,t){ if(r>0) S*=Math.max(0,1-0.15*r); if(t!=null&&t>0) S=Math.max(0,S-0.3*t); return S; }
+function convSnow(h,el){ if(!h||!h.precipitation) return; const p=h.precipitation, t=h.temperature_2m||[], fz=h.freezing_level_height||[];
+  h.snowfall=p.map((v,k)=>v==null?(h.snowfall?h.snowfall[k]:null):v*sr(t[k])*fzf(fz[k],el));
+  h.rainc=p.map((v,k)=>v==null?null:v*(1-sfrac(t[k],fz[k],el))); }
+// soma de um dia (0h–23h) com derretimento por chuva/calor depois da neve
+function daySnow(h,ds){ let S=0,n=0,R=0; h.time.forEach((x,k)=>{ if(x.slice(0,10)!==ds||h.snowfall[k]==null) return; n++; S=melt(S+h.snowfall[k],h.rainc?h.rainc[k]:0,h.temperature_2m?h.temperature_2m[k]:null); R+=(h.rainc&&h.rainc[k])||0; }); return n?{s:S,r:R}:null; }
 function snowTot(d){ return d.snowfall_sum.reduce((a,b)=>a+(b||0),0); }
 function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
 
@@ -295,9 +306,9 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 })();
 (async()=>{
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>Math.round((s.base+s.top)/2))+"&current=snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&timezone=Asia%2FTokyo&forecast_days=16";
   DAY={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) DAY[s.id]=j[i].daily; if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) CUR[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily){ const d=j[i].daily, h=j[i].hourly; DAY[s.id]=d; if(h&&h.precipitation){ convSnow(h,j[i].elevation); d.time.forEach((ds,k)=>{ const v=daySnow(h,ds); if(v){ d.snowfall_sum[k]=v.s; if(d.rain_sum) d.rain_sum[k]=v.r; } }); } } if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) CUR[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
   render();
