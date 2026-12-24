@@ -469,7 +469,7 @@ function wdl(w,dir){ if(w==null) return ""; return `<div class="wd${w>=10?" s2":
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
   document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の9時〜16時に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の16時から当日の9時までに積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
-document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); });
+document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); if(window.SG_RERENDER) SG_RERENDER(); });
 smUI();
 function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
 function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
@@ -822,7 +822,7 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
     try{ let D=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${PTS.map(p=>p.el).join(",")}&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&past_days=1&forecast_days=16&timezone=Asia%2FTokyo`).then(r=>r.json()); if(!Array.isArray(D)) D=[D];
       D.forEach((e,c)=>{ e.hourly.rainx=rainP(e.hourly.precipitation,e.hourly.temperature_2m,null,e.hourly.freezing_level_height,e.elevation); e.hourly.snowfall=snowP(e.hourly.precipitation,e.hourly.temperature_2m,e.hourly.snowfall,e.hourly.freezing_level_height,e.elevation); const ix={}; e.hourly.time.forEach((t,k)=>ix[t]=k); const g=t=>{const k=ix[t]; return k==null?null:e.hourly.snowfall[k];};
         const H=h=>String(h).padStart(2,"0")+":00", prev=ds=>{const x=new Date(ds+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()-1); return x.toISOString().slice(0,10);};
-        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=17;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=9;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); const ks=[]; for(let h=17;h<=23;h++) ks.push(ix[p+"T"+H(h)]); for(let h=0;h<=9;h++) ks.push(ix[o.d+"T"+H(h)]); o.ns=v.length>=10?accum(ks,e.hourly.snowfall,e.hourly.rainx,e.hourly.temperature_2m):null; }); });
+        F[c].forEach(o=>{ const p=prev(o.d), a=[]; for(let h=17;h<=23;h++) a.push(g(p+"T"+H(h))); for(let h=0;h<=9;h++) a.push(g(o.d+"T"+H(h))); const v=a.filter(x=>x!=null); const ks=[]; for(let h=17;h<=23;h++) ks.push(ix[p+"T"+H(h)]); for(let h=0;h<=9;h++) ks.push(ix[o.d+"T"+H(h)]); o.ns=v.length>=10?accum(ks,e.hourly.snowfall,e.hourly.rainx,e.hourly.temperature_2m):null; const kd=[]; for(let h=10;h<=16;h++) kd.push(ix[o.d+"T"+H(h)]); o.dsn=kd.filter(k=>k!=null).length>=5?accum(kd,e.hourly.snowfall,e.hourly.rainx,e.hourly.temperature_2m):null; }); });
     }catch(e){}
     const d0=F[0][0].d, d1=F[0].at(-1).d, CK="sgc_"+SG_PTS.map(p=>p[1]).join("")+d0;
     try{ CL=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
@@ -848,7 +848,7 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
       return `<li><b>${g.s===g.e?d(g.s)+"日":d(g.s)+"〜"+d(g.e)+"日"}</b>：${t}${cf}</li>`; }).join("");
   }
   function detail(o,cl){ const k=kind(o), sp=o.p90-o.p10, cf=sp<=2.5?"予報ほぼ確実":sp<=5?"たぶん":"まだ不確か", c0=cl[o.d.slice(5)], dv=c0!=null?Math.round(o.m-c0):null;
-    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%<small>（前日16時〜16時）</small>・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日16時〜9時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}`; }
+    return `<b>${md(o.d)}　${k[0]} ${k[1]}</b><br>上空の気温 ${Math.round(o.m)+0}℃${dv!=null?`（いつもより${dv<0?Math.abs(dv)+"℃寒い":dv>0?dv+"℃暖かい":"同じくらい"}）`:""}・降る確率 ${Math.round(o.pp*100)}%<small>（前日16時〜16時）</small>・${cf}${o.ns!=null?`<br>🌙 朝の新雪（前日16時〜9時）：${o.ns>=1?"約"+Math.round(o.ns)+"cm":"ほぼなし"}`:""}${o.dsn!=null?`<br>☀️ 日中の降雪（9時〜16時）：${o.dsn>=1?"約"+Math.round(o.dsn)+"cm":"ほぼなし"}`:""}`; }
   function svg(c,W){ const f=F[c], cl=CL[c]||{}, N=f.length, H=236, L=86, R=6, T=70, B=34, cw=(W-L-R)/N;
     const y=t=>T+(4-Math.max(-16,Math.min(4,t)))/20*(H-T-B), x=i=>L+cw*(i+.5), sp=o=>o.p90-o.p10, conf=o=>sp(o)<=2.5?"◎":sp(o)<=5?"○":"△";
     const best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&sp(o)<=5?i:-1).filter(i=>i>=0), mut="#6b7380";
@@ -871,10 +871,12 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
     s+=`<text x="${L-6}" y="${T-48}" text-anchor="end" font-size="10" fill="${mut}">予想</text><text x="${L-6}" y="${T-25}" text-anchor="end" font-size="10" fill="${mut}">降る確率</text><text x="${L-6}" y="${T-6}" text-anchor="end" font-size="10" fill="${mut}">確かさ</text></svg>`;
     return s; }
   function render(){
+    const sub=document.querySelector("#snowg .sgsub"); if(sub) sub.innerHTML=sub.innerHTML.replace(/(🌙朝の新雪|☀️日中の降雪)/,SM==="day"?"☀️日中の降雪":"🌙朝の新雪");
     const W=Math.max(300,root.clientWidth), op=new Set([...root.querySelectorAll("details.sgp[open]")].map(d=>+d.dataset.p));
     const dd=d=>`${+d.slice(8)}(${WD[new Date(d+"T12:00:00+09:00").getDay()]})`;
     root.innerHTML=PTS.map((p,c)=>{ const f=F[c], best=f.map((o,i)=>o.m<=-6&&o.pp>=0.6&&(o.p90-o.p10)<=5?i:-1).filter(i=>i>=0);
-      const bt=best.length?best.map(i=>`<span class="sgd">${dd(f[i].d)}${f[i].ns!=null&&f[i].ns>=1&&i<10?`<span class="sgns">🌙${Math.round(f[i].ns)}</span>`:""}</span>`).join(""):`<span class="sgnone">なし</span>`;
+      const dm=SM==="day", sv=o=>dm?o.dsn:o.ns, ic=dm?"☀️":"🌙";
+      const bt=best.length?best.map(i=>`<span class="sgd">${dd(f[i].d)}${sv(f[i])!=null&&sv(f[i])>=1&&i<10?`<span class="sgns">${ic}${Math.round(sv(f[i]))}</span>`:""}</span>`).join(""):`<span class="sgnone">なし</span>`;
       return `<details class="sgp" data-p="${c}"${op.has(c)?" open":""}><summary><span class="sgn">${p.n.replace(/（.*）/,"")}</span><span class="sgst">★</span><span class="sgds">${bt}</span></summary>
         <div class="sgin"><ul class="sgsum">${summary(f)}</ul>${svg(c,W-4)}<div class="sgdet" id="sgdet${c}">👆 日付のところをタップすると、その日の詳しい予想が出ます</div></div></details>`; }).join("");
     root.querySelectorAll(".sghit").forEach(r=>r.addEventListener("click",()=>{ const c=+r.dataset.p, i=+r.dataset.i; document.getElementById("sgdet"+c).innerHTML=detail(F[c][i],CL[c]||{});
@@ -882,6 +884,7 @@ const SG_PTS=[["芸北（恐羅漢）","osorakan"],["瑞穂","mizuho"],["女鹿�
   }
   load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; });
   // 「予報の標高」を切り替えたら、下の表と同じ標高で計算し直す
+  window.SG_RERENDER=()=>{ if(F) render(); };
   window.SG_RELOAD=()=>{ PTS.forEach(p=>{ if(p.s) p.el=elv(p.s); }); root.innerHTML=`<div class="msg sm">読み込み中…</div>`; load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; }); };
   let rw=0; addEventListener("resize",()=>{ if(F&&Math.abs(root.clientWidth-rw)>40){ rw=root.clientWidth; render(); } });
 })();
