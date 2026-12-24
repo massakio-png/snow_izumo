@@ -630,7 +630,11 @@ function renderBest(times, rows){
   let big=null; all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ if(i>=10) return; const v=snv(DAY[s.id],i); if(!big||v>big.v) big={s,i,v}; }));
   const mt=snowTot(DAY[most.id]);
   const ok=big&&big.v>=0.5;
-  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}<small>（10日以内）</small>：${ok?`<b>${nm(big.s)} ${fmt(big.v)}cm</b>（${dl(times[big.i])}）`:"<b>まとまった雪の予報なし</b>"}</span>`;
+  // 表示上（四捨五入で）同じ量のスキー場は、みんな1位として並べる
+  const ties=[]; if(ok) all.forEach(s=>DAY[s.id].time.forEach((_,i)=>{ if(i>=10) return; const v=snv(DAY[s.id],i); if(fmt(v)===fmt(big.v)) ties.push({s,i}); }));
+  const byDay={}; ties.forEach(t=>{ (byDay[t.i]=byDay[t.i]||[]).push(nm(t.s)); });
+  const winners=Object.keys(byDay).sort((a,b)=>a-b).map(i=>`<b>${byDay[i].join("・")}</b>（${dl(times[+i])}）`).join("、");
+  document.getElementById("best").innerHTML=`<span class="bic">🏆</span><span>${SM==="day"?"日中の降雪が最も多い":"朝の新雪が最も多い"}<small>（10日以内）</small>：${ok?`<b>${fmt(big.v)}cm</b> ${winners}`:"<b>まとまった雪の予報なし</b>"}</span>`;
 }
 function dl(ds){const dt=new Date(ds+"T12:00:00+09:00"); return JM?`${+ds.slice(5,7)}/${+ds.slice(8)}(${WDJ[dt.getDay()]})`:`${WD[dt.getDay()]} ${+ds.slice(8)}/${+ds.slice(5,7)}`;}
 function avg(a){ const v=a.filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:99; }
