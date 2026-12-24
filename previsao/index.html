@@ -119,7 +119,7 @@
   #fhead table{margin:0}
   .tpt{display:block;width:max-content;font-size:.58rem;font-weight:700;color:#1864ab;margin-top:1px}
   .ptl{font-size:.72rem;color:#1c4f8a;background:#e7f1fb;border-radius:8px;padding:6px 9px;margin:6px 0;line-height:1.5}
-  .stt{display:block;width:max-content;max-width:94px;white-space:normal;font-size:.58rem;font-weight:700;line-height:1.25;margin-top:2px;padding:1px 5px;border-radius:6px}
+  .stt{display:block;width:max-content;max-width:94px;white-space:nowrap;font-size:.58rem;font-weight:700;line-height:1.25;margin-top:2px;padding:1px 5px;border-radius:6px}
   .stt.op{background:#ebfbee;color:#2b8a3e} .stt.pre{background:#f1f3f5;color:#5f6b78} .stt.end{background:#fff4e6;color:#d9480f}
 </style>
 </head>
@@ -270,9 +270,9 @@ function openTxt(t){ if(!t) return ""; const m=t.match(/(\d{4})年(\d{1,2})月(?
 function season(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id], se=sp&&sp.season; if(!se||!se.st) return null; const st=se.st;
   if(/全面滑走可|全面/.test(st)&&!/不可/.test(st)) return {c:"op",t:L("✅ aberta","✅ 全面滑走")};
   if(/一部滑走可|一部/.test(st)) return {c:"op",t:L("✅ parcial","✅ 一部滑走")};
-  if(/オープン前|営業前/.test(st)) return {c:"pre",t:L(se.openTxt?`🔒 abre ${openTxt(se.openTxt)}`:"🔒 fechada",se.openTxt?`🔒 ${openTxt(se.openTxt)}〜`:"🔒 オープン前")};
-  if(/終了/.test(st)) return {c:"end",t:L("⏹ encerrada","⏹ 営業終了")};
-  if(/滑走不可/.test(st)) return {c:"pre",t:L("⛔ fechada hoje","⛔ 滑走不可")};
+  if(/オープン前|営業前/.test(st)) return {c:"pre",t:L(se.openTxt?`🔒 ${openTxt(se.openTxt)}`:"🔒 fechada",se.openTxt?`🔒 ${openTxt(se.openTxt)}〜`:"🔒 準備中")};
+  if(/終了/.test(st)) return {c:"end",t:L("⏹ fim","⏹ 終了")};
+  if(/滑走不可/.test(st)) return {c:"pre",t:L("⛔ fechada","⛔ 滑走不可")};
   if(/不可|休業|クローズ/.test(st)) return {c:"pre",t:L(`⛔ fechada hoje (${st})`,`⛔ ${st}`)};
   return {c:"pre",t:st}; }
 function ptShort(id){ const p=SNOWPT[id]; return p?(JM?p.ja:p.pt):""; }
@@ -372,7 +372,7 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 let VIEW=null, HRC={}, DAYSL=0;
 function tapUI(){ const t=document.getElementById("tap"); if(t){ t.style.display=VIEW==null?"":"none"; t.innerHTML=L("👆 Toque num <b>dia</b> para ver a <b>previsão hora a hora</b> (◀ dia anterior · dia seguinte ▶ · “voltar aos 16 dias”)","👆 <b>日付や予報</b>をタップ → <b>1時間ごとの予報</b>（◀前日・翌日▶で移動、「16日間に戻る」で戻る）"); }
   const lw=document.getElementById("legw"); if(lw) lw.innerHTML=`<span><b class="wd" style="display:inline">↘8m/s</b> ${L("vento (no dia: o máximo). A seta mostra para onde o vento sopra (↘ = vento de noroeste).","風（日ごとは最大の風速）。矢印は風が吹いていく向き（↘＝北西の風）。")} <b style="color:#e67700">${L("7 m/s ou mais","7m/s以上")}</b> · <b style="color:#c92a2a">${L("10 m/s ou mais","10m/s以上")}</b></span>`;
-  const ls=document.getElementById("legs"); if(ls) ls.innerHTML=`<span><b class="stt op" style="display:inline">${L("✅ parcial","✅ 一部滑走")}</b> ${L("parte das pistas aberta","一部のコースが滑走可")} · <b class="stt op" style="display:inline">${L("✅ aberta","✅ 全面滑走")}</b> ${L("todas abertas","全面滑走可")} · <b class="stt pre" style="display:inline">${L("🔒 abre 25/12","🔒 12/25〜")}</b> ${L("ainda fechada, abre na data","オープン前（オープン予定日）")} · <b class="stt pre" style="display:inline">${L("⛔ fechada hoje","⛔ 滑走不可")}</b> ${L("— situação de hoje pelo site oficial (atualizada pelo robô de manhã)","— 今日の営業状況（公式サイトの発表。朝のロボットで更新）")}</span>`;
+  const ls=document.getElementById("legs"); if(ls) ls.innerHTML=`<span><b class="stt op" style="display:inline">${L("✅ parcial","✅ 一部滑走")}</b> ${L("parte das pistas aberta","一部のコースが滑走可")} · <b class="stt op" style="display:inline">${L("✅ aberta","✅ 全面滑走")}</b> ${L("todas abertas","全面滑走可")} · <b class="stt pre" style="display:inline">${L("🔒 25/12","🔒 12/25〜")}</b> ${L("fechada, abre na data","オープン前（オープン予定日）")} · <b class="stt pre" style="display:inline">${L("⛔ fechada","⛔ 滑走不可")}</b> ${L("— situação de hoje pelo site oficial (atualizada pelo robô de manhã)","— 今日の営業状況（公式サイトの発表。朝のロボットで更新）")}</span>`;
   const pl=document.getElementById("ptl"); if(pl) pl.innerHTML=`📍 <b>${L("Onde a neve acumulada é medida","積雪の測定地点")}</b>（${L("texto pequeno embaixo do número","数字の下の小さい文字")}）<br>`+ST.filter(s=>SNOWPT[s.id]).map(s=>`<b>${nm(s)}</b>：${ptDesc(s.id)}`).join("<br>")+`<br>${L("Nas outras estações, o site oficial não informa o ponto de medição (divulga um só número). Conferido nos sites oficiais em 2026/12/22 e 12/24.","ほかのスキー場は、公式サイトに測定地点の記載がありません（1か所の数値のみ）。2026/12/22・12/24 公式サイトで確認。")}`;
   const c=document.getElementById("ctt"); if(c&&VIEW==null) c.textContent=L("Previsão por estação","スキー場別の予報"); }
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector("#wrap").closest(".card").offsetTop-8,behavior:"smooth"}); }
