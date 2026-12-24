@@ -271,7 +271,7 @@
       <div><b>🏆の行</b>：10日以内（予報が当たりやすい期間）で、1つのスキー場に1日でいちばん多く雪が積もる予報（下の表の「雪の表示」に合わせて、朝の新雪か日中の降雪）。</div>
       <div><b>スキー場の行</b>：★のあとが雪におすすめの日。行をタップ（右の▼）すると、まとめの文とグラフが開きます。もう一度タップ（▲）で閉じます。</div>
       <div><b>▶の文</b>：予報をいくつかの期間に分けて、ひとことでまとめたもの。</div>
-      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上（前日16時〜当日16時）＋予報がそろっている日。🌙は朝の新雪（前日16時〜9時に積もる雪、スキー場の中腹の標高）。ほかのスキー場の量は下の表で確認できます。</div>
+      <div><b>★おすすめ</b>：ふもとまで雪になる寒さ＋降る確率60%以上（前日16時〜当日16時）＋予報がそろっている日。🌙は朝の新雪（前日16時〜9時に積もる雪、下の表で選んだ「予報の標高」で計算）。ほかのスキー場の量は下の表で確認できます。</div>
       <div><b>グラフ</b>：日付をタップすると、その日の詳しい予想が下に出ます。いちばん上のマークがその日の予想（❄️❄️大雪 ／ ❄️ふもとまで雪 ／ 🌨山は雪 ／ ☔雨や重い雪 ／ ☁️ほとんど降らない）。降る確率の棒は高いほど降りやすい。確かさは ◎ほぼ確実 ○たぶん △まだ不確か。赤い線は上空（約1500m）の寒さで、下の青いところほど雪向き。うすい帯は予想のブレ幅、緑の点線はいつもの年。11日目より先は傾向のみ。</div>
       <div>寒さと降る確率は気温の予報からの目安です。実際に雪になるかは雲や風にもよります。データ：Open-Meteo（ECMWFアンサンブル51メンバー）、いつもの年＝2021〜2025年の平均。</div></details>
   </div>
@@ -579,7 +579,7 @@ let VIEW=null; let HRC={};
 let ALT="mid"; try{ ALT=localStorage.getItem("ensei_alt")||"mid"; }catch(e){}
 function elv(s){ return ALT==="base"?s.base:ALT==="top"?s.top:Math.round((s.base+s.top)/2); }
 function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; const an=document.getElementById("altnote"); if(an) an.innerHTML="⛰️ <b>予報の標高</b>：いまは<b>"+t[ALT]+"</b>で計算した予報。山頂ほど寒く、雪が多めになります。"; }
-document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("ensei_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
+document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("ensei_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; if(window.SG_RELOAD) SG_RELOAD(); document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
 altUI();
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
 let DAYSL=0;
@@ -914,7 +914,7 @@ const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高�
 // ===== ❄️ いつ行く？ 雪が降りそうな日（寒さ850hPa＋降る確率・ECMWFアンサンブル） =====
 (function(){
   const root=document.getElementById("sgc"); if(!root) return;
-  const PTS=SG_PTS.map(([n,id])=>{ const s=ST.find(x=>x.id===id); return {n,lat:LL[id][0],lon:LL[id][1],el:s?Math.round((s.base+s.top)/2):1000}; });
+  const PTS=SG_PTS.map(([n,id])=>{ const s=ST.find(x=>x.id===id); return {n,lat:LL[id][0],lon:LL[id][1],el:s?elv(s):1000,s}; });
   const WD="日月火水木金土";
   const day=(t,v)=>{const d={}; t.forEach((x,i)=>{ if(v[i]==null) return; const k=x.slice(0,10); (d[k]=d[k]||[]).push(v[i]);}); return d;};
   const mean=a=>a.reduce((x,y)=>x+y,0)/a.length, sum=a=>a.reduce((x,y)=>x+y,0);
@@ -992,6 +992,8 @@ const SG_PTS=[["白馬（八方）","happo"],["野沢温泉","nozawa"],["妙高�
       root.querySelectorAll(`.sghit[data-p="${c}"]`).forEach(h=>h.setAttribute("fill","transparent")); r.setAttribute("fill","rgba(194,37,92,.12)"); }));
   }
   load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; });
+  // 「予報の標高」を切り替えたら、下の表と同じ標高で計算し直す
+  window.SG_RELOAD=()=>{ PTS.forEach(p=>{ if(p.s) p.el=elv(p.s); }); root.innerHTML=`<div class="msg sm">読み込み中…</div>`; load().catch(()=>{ root.innerHTML=`<div class="msg sm">読み込めませんでした。時間をおいて開き直してください。</div>`; }); };
   let rw=0; addEventListener("resize",()=>{ if(F&&Math.abs(root.clientWidth-rw)>40){ rw=root.clientWidth; render(); } });
 })();
 
