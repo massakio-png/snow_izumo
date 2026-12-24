@@ -29,7 +29,7 @@ def fetch(st, alt):
     ids = list(st)
     q = lambda f: ",".join(str(f(st[i])) for i in ids)
     u = ("https://api.open-meteo.com/v1/forecast?latitude=" + q(lambda s: s["lat"]) + "&longitude=" + q(lambda s: s["lon"])
-         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
+         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
     j = json.load(urllib.request.urlopen(u, timeout=60))
     if not isinstance(j, list):
         j = [j]
@@ -37,8 +37,15 @@ def fetch(st, alt):
 
 
 def slr(t):
-    """cm de neve por mm de água: igual à página (0,7 até −1 °C, sobe até 1,5 em −8 °C)."""
+    """Método antigo: neve da Open-Meteo × (0,7 até −1 °C, sobe até 1,5 em −8 °C). Guardado só para comparação."""
     return 0.7 if (t is None or t >= -1) else min(1.5, 0.7 + 0.12 * (-1 - t))
+
+
+def sr(t):
+    """Método atual (igual à página): cm de neve por mm de precipitação, pela temperatura."""
+    if t is None:
+        return 0.7
+    return 0.0 if t > 2 else 0.5 if t > 1 else 1.0 if t >= 0 else min(1.6, 1.0 + 0.15 * (-t))
 
 
 def keep(w, t):
@@ -49,15 +56,20 @@ def keep(w, t):
     return (0.9 if dry else 0.95) if w < 7 else (0.75 if dry else 0.88) if w < 10 else (0.55 if dry else 0.78) if w < 13 else (0.4 if dry else 0.7)
 
 
-def night(h, target, wind_loss=False):
+def night(h, target, wind_loss=False, old=False):
     """Neve (cm) das 16h do dia anterior até as 9h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
     tot, n = 0.0, 0
     temps = h.get("temperature_2m") or [None] * len(h["time"])
     winds = h.get("wind_speed_10m") or [None] * len(h["time"])
-    for t, v, tp, w in zip(h["time"], h["snowfall"], temps, winds):
+    precs = h.get("precipitation") or [None] * len(h["time"])
+    for t, v, tp, w, pr in zip(h["time"], h["snowfall"], temps, winds, precs):
+        if not old and pr is not None:
+            v = pr * sr(tp)
+        elif v is not None:
+            v = v / 0.7 * slr(tp)
         if v is not None:
-            v = v / 0.7 * slr(tp) * (keep(w, tp) if wind_loss else 1.0)
+            v = v * (keep(w, tp) if wind_loss else 1.0)
         d, hh = t[:10], int(t[11:13])
         if (d == prev and hh >= 17) or (d == target and hh <= 9):
             if v is not None:
@@ -198,7 +210,7 @@ def report(log, snow):
                 continue
             wd = f.get("wind") or {}
             rows.append((target, i, e["ja"], f.get("base"), f.get("mid"), f.get("top"), real, wd, e.get("real_src", ""), (e.get("amedas") or {}).get("name", ""), f.get("mid_w")))
-            for a in ("base", "mid", "top", "mid_w"):
+            for a in ("base", "mid", "top", "mid_w", "mid_old"):
                 if f.get(a) is not None:
                     per.setdefault((i, e["ja"], a), []).append(f[a] - real)
             if f.get("mid") is not None and wd.get("max") is not None:
@@ -208,12 +220,12 @@ def report(log, snow):
          "- 予報＝前日16:30ごろの『朝の新雪』予報（前日16時〜当日9時）。",
          "- 実際＝近くのアメダス（気象庁）で測った夜の降雪量（1時間ごとの降雪の合計）。アメダスがないスキー場は、スキー場発表の積雪の前日からの増加（雪が沈むぶん少なめ）。", ""]
     if per:
-        L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 | 中腹（風で減らした） |", "|---|---|---|---|---|---|"]
+        L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 | 中腹（風で減らした） | 中腹（前の計算方法） |", "|---|---|---|---|---|---|---|"]
         for i, ja in sorted({(k[0], k[1]) for k in per}):
-            c = [per.get((i, ja, a)) for a in ("base", "mid", "top", "mid_w")]
+            c = [per.get((i, ja, a)) for a in ("base", "mid", "top", "mid_w", "mid_old")]
             n = max(len(x) for x in c if x)
             L.append(f"| {ja} | {n} | " + " | ".join(f"{sum(x)/len(x):+.1f}" if x else "—" for x in c) + " |")
-        L += ["", "＋は予報が多すぎ、−は少なすぎ。0に近い列がいちばん当たっています。「風で減らした」は、風で飛ばされるぶんを引いた予報です。", ""]
+        L += ["", "＋は予報が多すぎ、−は少なすぎ。0に近い列がいちばん当たっています。「風で減らした」は、風で飛ばされるぶんを引いた予報。「前の計算方法」は12/24まで使っていた、Open-Meteoの雪の量を気温で増やす方法です。", ""]
     if windy:
         L += ["## 風とずれの関係（中腹、ずれの大きさの平均）", "", "| 夜の風 | 回数 | 平均のずれ |", "|---|---|---|"]
         for k in sorted(windy):
@@ -245,6 +257,7 @@ def main():
             v = {a: night(data[a][i]["hourly"], target) for a in data if data[a].get(i)}
             if data["mid"].get(i):
                 v["mid_w"] = night(data["mid"][i]["hourly"], target, wind_loss=True)
+                v["mid_old"] = night(data["mid"][i]["hourly"], target, old=True)
             wd = wind(data["mid"][i]["hourly"], target) if data["mid"].get(i) else None
             day.setdefault(i, {"ja": s["ja"]})[f"lead{k}"] = dict(v, made=made, wind=wd)
     am = amedas_pick(st)
