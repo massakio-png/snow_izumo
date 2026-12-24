@@ -29,7 +29,7 @@ def fetch(st, alt):
     ids = list(st)
     q = lambda f: ",".join(str(f(st[i])) for i in ids)
     u = ("https://api.open-meteo.com/v1/forecast?latitude=" + q(lambda s: s["lat"]) + "&longitude=" + q(lambda s: s["lon"])
-         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
+         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,precipitation,freezing_level_height,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
     j = json.load(urllib.request.urlopen(u, timeout=60))
     if not isinstance(j, list):
         j = [j]
@@ -56,16 +56,25 @@ def keep(w, t):
     return (0.9 if dry else 0.95) if w < 7 else (0.75 if dry else 0.88) if w < 10 else (0.55 if dry else 0.78) if w < 13 else (0.4 if dry else 0.7)
 
 
-def night(h, target, wind_loss=False, old=False):
+def fzf(fz, el):
+    """Se o nível de congelamento está bem acima da estação (ar quente em cima), é chuva: igual à página."""
+    if fz is None or el is None:
+        return 1.0
+    dz = fz - el
+    return 1.0 if dz <= 500 else 0.0 if dz >= 1200 else (1200 - dz) / 700
+
+
+def night(h, target, wind_loss=False, old=False, el=None):
     """Neve (cm) das 16h do dia anterior até as 9h do dia target (convertida pela temperatura)."""
     prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
     tot, n = 0.0, 0
     temps = h.get("temperature_2m") or [None] * len(h["time"])
     winds = h.get("wind_speed_10m") or [None] * len(h["time"])
     precs = h.get("precipitation") or [None] * len(h["time"])
-    for t, v, tp, w, pr in zip(h["time"], h["snowfall"], temps, winds, precs):
+    fzs = h.get("freezing_level_height") or [None] * len(h["time"])
+    for t, v, tp, w, pr, fz in zip(h["time"], h["snowfall"], temps, winds, precs, fzs):
         if not old and pr is not None:
-            v = pr * sr(tp)
+            v = pr * sr(tp) * fzf(fz, el)
         elif v is not None:
             v = v / 0.7 * slr(tp)
         if v is not None:
@@ -254,9 +263,9 @@ def main():
         target = (today + datetime.timedelta(k)).isoformat()
         day = log.setdefault(target, {})
         for i, s in st.items():
-            v = {a: night(data[a][i]["hourly"], target) for a in data if data[a].get(i)}
+            v = {a: night(data[a][i]["hourly"], target, el=data[a][i].get("elevation")) for a in data if data[a].get(i)}
             if data["mid"].get(i):
-                v["mid_w"] = night(data["mid"][i]["hourly"], target, wind_loss=True)
+                v["mid_w"] = night(data["mid"][i]["hourly"], target, wind_loss=True, el=data["mid"][i].get("elevation"))
                 v["mid_old"] = night(data["mid"][i]["hourly"], target, old=True)
             wd = wind(data["mid"][i]["hourly"], target) if data["mid"].get(i) else None
             day.setdefault(i, {"ja": s["ja"]})[f"lead{k}"] = dict(v, made=made, wind=wd)
