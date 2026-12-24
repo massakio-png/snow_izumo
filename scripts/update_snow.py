@@ -119,6 +119,9 @@ def main():
         st = re.search(r"(全面滑走可|一部滑走可|滑走不可|営業終了|オープン前|滑走可)", re.sub(r"<[^>]+>", " ", html))
         if st:
             spots["saioto"]["season"] = {"st": st.group(1), "open": None, "openTxt": None, "close": None, "closeTxt": None}
+        # Abertura anunciada no site oficial para 25/12/2026 (informada pelo usuário em 24/12). Antes disso, "ainda fechada".
+        if st and st.group(1) == "滑走不可" and today < "2026-12-25":
+            spots["saioto"]["season"] = {"st": "オープン前", "open": "2026-12-25", "openTxt": "2026年12月25日", "close": None, "closeTxt": None}
     except Exception as e:
         print("Saioto falhou:", e)
         spots["saioto"] = old.get("saioto", {"cm": None, "date": None, "src": "site oficial"})
