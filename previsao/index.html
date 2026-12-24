@@ -272,6 +272,7 @@ function season(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id], se=sp&&sp.season
   if(/一部滑走可|一部/.test(st)) return {c:"op",t:L("✅ parcialmente aberta","✅ 一部滑走可")};
   if(/オープン前|営業前/.test(st)) return {c:"pre",t:L(`🔒 ainda fechada${se.openTxt?" · abre "+openTxt(se.openTxt):""}`,`🔒 オープン前${se.openTxt?"・"+openTxt(se.openTxt)+"オープン予定":""}`)};
   if(/終了/.test(st)) return {c:"end",t:L("⏹ temporada encerrada","⏹ 営業終了")};
+  if(/滑走不可/.test(st)) return {c:"pre",t:L("⛔ sem pistas abertas hoje","⛔ 滑走不可")};
   if(/不可|休業|クローズ/.test(st)) return {c:"pre",t:L(`⛔ fechada hoje (${st})`,`⛔ ${st}`)};
   return {c:"pre",t:st}; }
 function ptShort(id){ const p=SNOWPT[id]; return p?(JM?p.ja:p.pt):""; }
