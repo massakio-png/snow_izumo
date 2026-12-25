@@ -50,6 +50,24 @@ def yawata_parse(t, spots, YN):
     if oc and sp.get("cm") is None:
         sp.update({"cm": max(oc), "date": now.strftime("%Y-%m-%d"), "src": "site oficial"})
 
+SN = {"ファミリー": "Family", "センター": "Center", "イエティ": "Yeti", "チャレンジ": "Challenge",
+      "テクノ": "Techno", "メダリスト": "Medalist", "SAIOTO SNOW PARK": "Snow Park", "デビューパーク": "Debut Park"}
+
+def saioto_pistas(html, sp):
+    t = re.sub(r"<[^>]+>", " ", html).replace("〇", "◯").replace("○", "◯").replace("✕", "×")
+    t = re.sub(r"[ \t\u3000\xa0]+", " ", t)
+    cs = re.findall(r"(ファミリー|センター|イエティ|チャレンジ|テクノ|メダリスト)コース\s*([◯△×])", t)
+    pk = re.findall(r"(SAIOTO SNOW PARK|デビューパーク)\s*([◯△×])", t)
+    ls = re.findall(r"第(\d)リフト\s*(?:\d{1,2}[:：]\d{2}\s*[～~\-]\s*\d{1,2}[:：]\d{2}\s*)?([◯△×])", t)
+    if not cs: return
+    tm = re.search(r"(\d{4})\.(\d{2})\.(\d{2})\s+(\d{1,2}:\d{2})", t)
+    allc = [(SN[n], m) for n, m in cs + pk]
+    sp["pistas"] = {"d": f"{tm.group(1)}-{tm.group(2)}-{tm.group(3)}" if tm else None, "h": tm.group(4) if tm else None,
+        "src": "site oficial",
+        "open": [n + (" (parcial)" if m == "△" else "") for n, m in allc if m in "◯△"],
+        "closed": [n for n, m in allc if m == "×"],
+        "lifts": [sum(1 for _, v in ls if v in "◯△"), len(ls)] if ls else None}
+
 def main():
     old = {}
     if OUT.exists():
@@ -122,6 +140,11 @@ def main():
         # Abertura anunciada no site oficial para 25/12/2026 (informada pelo usuário em 24/12). Antes disso, "ainda fechada".
         if st and st.group(1) == "滑走不可" and today < "2026-12-25":
             spots["saioto"]["season"] = {"st": "オープン前", "open": "2026-12-25", "openTxt": "2026年12月25日", "close": None, "closeTxt": None}
+        # pistas e lifts (página 最新ゲレンデ情報)
+        try:
+            saioto_pistas(get("https://www.saioto.co.jp/information/"), spots["saioto"])
+        except Exception as e:
+            print("Saioto pistas falhou:", e)
     except Exception as e:
         print("Saioto falhou:", e)
         spots["saioto"] = old.get("saioto", {"cm": None, "date": None, "src": "site oficial"})

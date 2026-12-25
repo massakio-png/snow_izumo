@@ -1734,6 +1734,27 @@
    "hist": {
     "2026-12-24": 50,
     "2026-12-25": 50
+   },
+   "pistas": {
+    "d": "2026-12-25",
+    "h": "07:20",
+    "src": "site oficial",
+    "open": [
+     "Center"
+    ],
+    "closed": [
+     "Family",
+     "Yeti",
+     "Challenge",
+     "Techno",
+     "Medalist",
+     "Snow Park",
+     "Debut Park"
+    ],
+    "lifts": [
+     1,
+     5
+    ]
    }
   }
  }
