@@ -253,6 +253,7 @@
   .wl{color:#c92a2a}
   .wr{font-size:.6rem;font-weight:700;color:#5f3dc4;line-height:1.1;margin-top:-1px;white-space:nowrap}
   #kslink{display:inline-block;margin-left:4px;padding:2px 9px;font-size:.72rem;font-weight:700;color:#1864ab;background:rgba(255,255,255,.7);border:1px solid #fff;border-radius:999px;text-decoration:none;vertical-align:1px}
+  .mdt .tv{background:#e8f3ff;font-weight:700}
 </style>
 </head>
 <body class="noexp">
@@ -527,9 +528,10 @@ function modelHTML(id,key){ const H=MODC[key], ttl=`<div class="ct2">🧮 予報
     const v=MODELS.map(m=>nightOf(H["snowfall_"+m[0]],ds,H["rain_"+m[0]],H["temperature_2m_"+m[0]])); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
     const mx=Math.max(...ok), mn=Math.min(...ok); let j;
     if(ok.length<2) j=`<span class="mj">—</span>`; else if(mx<1) j=`<span class="mj ok">✅ どれもほぼ0</span>`; else if(mx-mn<=Math.max(2,mx*0.4)) j=`<span class="mj ok">✅ 一致</span>`; else j=`<span class="mj ng">⚠️ ばらつく</span>`;
-    rows.push(`<tr><th>${dl(ds)}</th>${v.map(x=>`<td>${x==null?"—":x<0.5?"0":fmt(x)}</td>`).join("")}<td>${j}</td></tr>`); }
-  return ttl+`<table class="mdt"><tr><th></th>${MODELS.map(m=>`<th>${m[1]}</th>`).join("")}<th>判定</th></tr>${rows.join("")}</table>
-    <div class="ln mut">単位cm（前日16時〜当日9時）。どのモデルも降水量と気温から同じ方法で計算。ノルウェーは北欧以外では欧州モデルがもとなので、欧州に近い値になりやすい。予報どうしが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
+    const D0=DAY&&DAY[id], di=D0?D0.time.indexOf(ds):-1, tv=di>=0&&D0.sn_night?D0.sn_night[di]:null;
+    rows.push(`<tr><th>${dl(ds)}</th><td class="tv">${tv==null?"—":tv<0.5?"0":fmt(tv)}</td>${v.map(x=>`<td>${x==null?"—":x<0.5?"0":fmt(x)}</td>`).join("")}<td>${j}</td></tr>`); }
+  return ttl+`<table class="mdt"><tr><th></th><th class="tv">この表<small>標準</small></th>${MODELS.map(m=>`<th>${m[1]}</th>`).join("")}<th>判定</th></tr>${rows.join("")}</table>
+    <div class="ln mut">「この表」は16日間予報の表と同じ値（Open-Meteoの標準予報＝いくつかのモデルの組み合わせ）。ほかの4列はモデルごとの予報なので、表の数字とは違うのがふつうです。${SM==="day"?"いまは表が☀️日中の雪ですが、ここは🌙朝の新雪で比べています。":""}<br>単位cm（前日16時〜当日9時）。どのモデルも降水量と気温から同じ方法で計算。ノルウェーは北欧以外では欧州モデルがもとなので、欧州に近い値になりやすい。予報どうしが近ければ予報は当たりやすく、ばらつく日は予報が外れやすい日です。日本の気象庁モデルは約11日先まで。</div>`; }
 function driftBox(id){ const d=DAY&&DAY[id]; if(!d||!d.wind_speed_10m_max) return ""; const td=todayYMD(); const out=[], dirs=[];
   const loss=[]; d.time.forEach((ds,i)=>{ if(ds<td||i>=10||!d.sn_night_w) return; const a=d.sn_night[i], b=d.sn_night_w[i]; if(a==null||b==null||a<1||a-b<1||b>a*0.85) return;
     const w=wrange(a,b); loss.push(`<div class="ln">🌙 <strong>${dl(ds)}</strong> 朝の新雪 ${fmt(a)}cm → 風が当たる場所 <span class="wl" style="font-weight:800">約${fmt(a-w.l)}cm</span>／吹きだまり <span style="font-weight:800;color:#1864ab">約${fmt(a+w.g)}cm</span></div>`); });
