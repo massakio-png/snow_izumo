@@ -377,7 +377,8 @@ function depth(id){
   return null; }
 // ===== Neve da manhã (16h do dia anterior → 9h) e neve durante o dia (9h → 16h) =====
 const OPEN_H=9, CLOSE_H=16;
-let SM="night"; try{ SM=localStorage.getItem("yoho_snowmode")||"night"; }catch(e){}
+let SM="night"; // sempre abre em 🌙 neve da noite (☀️ vale só enquanto a página está aberta)
+try{ localStorage.removeItem("yoho_snowmode"); }catch(e){}
 // 雪の量の計算（2024-25・2025-26冬のアメダス6地点で検証）：降水量（雨と雪の水の量）と気温から雪の量を出す
 // +2℃より上＝雨／+1〜+2℃＝半分雪／0〜+1℃＝水1mmで雪1.0cm／それより寒いと増えて −4℃以下で1.6cm
 // さらに「0℃になる高さ（凍結高度）」を見る：地上が0℃前後でも、上空が暖かい（凍結高度がスキー場より500m以上高い）ときは雨。1200m以上高いと全部雨
@@ -472,7 +473,7 @@ function wdl(w,dir){ if(w==null) return ""; return `<div class="wd${w>=10?" s2":
 function snv(d,i){ const a=SM==="day"?d.sn_day:d.sn_night; return a&&a[i]!=null?a[i]:0; }
 function smUI(){ const lg=document.getElementById("smleg"); if(lg) lg.textContent=SM==="day"?"日中の降雪":"朝の新雪（夜間）"; document.querySelectorAll("#smseg button").forEach(b=>b.classList.toggle("on",b.dataset.sm===SM));
   document.getElementById("smnote").innerHTML=SM==="day"?"☀️ <b>日中の降雪</b>：その日の9時〜16時に降る雪の予報":'<svg class="bmoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 13.6A10 10 0 1 1 10.4 2.5a7.4 7.4 0 0 0 11.1 11.1z" fill="#1c7ed6"/></svg>'+" <b>朝の新雪</b>：前日の16時から当日の9時までに積もる雪の予報。朝いちばんに滑れる新雪の目安です。"; }
-document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; try{localStorage.setItem("yoho_snowmode",SM);}catch(e){} smUI(); render(); if(window.SG_RERENDER) SG_RERENDER(); });
+document.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; smUI(); render(); if(window.SG_RERENDER) SG_RERENDER(); });
 smUI();
 function snowTot(d){ return d.time.reduce((a,_,i)=>a+snv(d,i),0); }
 function gcls(sn){ return sn>=10?"g3":sn>=3?"g2":sn>=0.5?"g1":""; }
