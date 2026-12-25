@@ -682,7 +682,7 @@ const TRIP={osorakan:{izumo:[151,144,"相生",590],hiroshima:[95,84,"戸河内",
  mizuho:{izumo:[108,96,"江津",0],hiroshima:[72,71,"瑞穂",1820]},
  osa:{izumo:[114,115,"相生",590],hiroshima:[87,78,"戸河内",1300]},
  wakasa:{izumo:[181,190,"河原",1760],hiroshima:[271,317,"山崎",5630]},
- daisen:{izumo:[91,91,"米子",1390],hiroshima:null}};
+ daisen:{izumo:[91,91,"米子",1390],hiroshima:[193,222,"米子",3860]}};
 let ORIG="izumo"; try{ ORIG=localStorage.getItem("yoho_orig")||"izumo"; if(!ORIGS[ORIG]) ORIG="izumo"; }catch(e){}
 function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORIGS[ORIG];
   if(!t) return `<div class="cbox trip"><div class="ct2">🚗 出発地から（車）</div>

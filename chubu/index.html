@@ -746,10 +746,10 @@ function miniCell(kd,sn,pr,t1,t2,sub,ex){
   return `<div class="mc${ex||""}"><div class="mh">${sub}</div>${IC[kd]}${pz}<div class="tp">${t1}${t2!=null?` ${t2}`:""}</div></div>`;
 }
 // ===== Viagem de Izumo (Google マップ 所要時間 / ドラぷら ETC料金、2026/12/22 調べ) =====
-const ETC={izumo:{安曇野:14860,豊田飯山:16360,信濃町:16160,中郷:15860,能生:15060,妙高高原:16060,高鷲:12360,郡上八幡:11960},hiroshima:{安曇野:14600,豊田飯山:16000,信濃町:16200,中郷:15900,能生:15000,妙高高原:16100,高鷲:12100,郡上八幡:11600}};
+const ETC={izumo:{安曇野:14860,豊田飯山:16360,信濃町:16160,中郷:15860,能生:15060,妙高高原:16060,高鷲:12360,郡上八幡:11960,信州中野:16260},hiroshima:{安曇野:14600,豊田飯山:16000,信濃町:16200,中郷:15900,能生:15000,妙高高原:16100,高鷲:12100,郡上八幡:11600,信州中野:15900}};
 const ORIGS={izumo:{n:"出雲",from:"出雲市役所",ic:"出雲IC"},hiroshima:{n:"広島",from:"広島市役所",ic:"広島IC"}};
 // [分, km] por origem; IC de saída
-const TRIP={shiga:{ic:"信州中野",izumo:[600,793],hiroshima:[612,809],est:true},nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
+const TRIP={shiga:{ic:"信州中野",izumo:[594,779],hiroshima:[601,796]},nozawa:{ic:"豊田飯山",izumo:[583,776],hiroshima:[595,792]},romance:{ic:"豊田飯山",izumo:[578,770],hiroshima:[589,786]},togari:{ic:"豊田飯山",izumo:[579,774],hiroshima:[591,789]},madarao:{ic:"豊田飯山",izumo:[573,766],hiroshima:[585,782]},tangram:{ic:"信濃町",izumo:[582,771],hiroshima:[594,787]},
  goryu:{ic:"安曇野",izumo:[557,725],hiroshima:[567,741]},iwatake:{ic:"安曇野",izumo:[567,732],hiroshima:[577,748]},cortina:{ic:"安曇野",izumo:[569,738],hiroshima:[588,764]},happo:{ic:"安曇野",izumo:[565,730],hiroshima:[575,746]},tsugaike:{ic:"安曇野",izumo:[569,738],hiroshima:[580,752]},
  arai:{ic:"中郷",izumo:[565,756],hiroshima:[583,782]},charmant:{ic:"能生",izumo:[550,728],hiroshima:[568,754]},akakura:{ic:"妙高高原",izumo:[574,769],hiroshima:[590,795]},
  meiho:{ic:"郡上八幡",izumo:[423,549],hiroshima:[437,565]},takasu:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},dyna:{ic:"高鷲",izumo:[419,553],hiroshima:[432,570]},whitepia:{ic:"高鷲",izumo:[422,554],hiroshima:[435,570]},washigatake:{ic:"高鷲",izumo:[414,548],hiroshima:[428,564]}};
