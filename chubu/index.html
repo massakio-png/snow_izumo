@@ -647,7 +647,7 @@ document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
 document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]}${ICL[k]}</span>`).join("");
 
 (async()=>{
-  for(const u of ["../snow.json","https://massakio-png.github.io/snow_izumo/snow.json"]){
+  for(const u of ["https://massakio-png.github.io/snow_izumo/snow.json","../snow.json"]){
     try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ SNOW=await r.json(); break; } }catch(e){}
   }
   render();
@@ -709,7 +709,7 @@ function tipsBox(s,inf){
 // ===== Card da estação (toque no nome) =====
 let INFO=null, CARD=null;
 (async()=>{
-  for(const u of ["../info.json","https://massakio-png.github.io/snow_izumo/info.json"]){
+  for(const u of ["https://massakio-png.github.io/snow_izumo/info.json","../info.json"]){
     try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ INFO=await r.json(); break; } }catch(e){}
   }
   if(CARD) showCard(CARD);

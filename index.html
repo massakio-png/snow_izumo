@@ -960,7 +960,7 @@ document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
   i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
 render();
 (async()=>{
-  for(const u of ["snow.json","https://massakio-png.github.io/snow_izumo/snow.json"]){
+  for(const u of ["https://massakio-png.github.io/snow_izumo/snow.json","snow.json"]){
     try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ SNOW=await r.json(); break; } }catch(e){}
   }
   if(!SNOW) SNOW={spots:{}};
