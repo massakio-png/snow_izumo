@@ -585,10 +585,11 @@ function render(){
 }
 // ===== Hora a hora do dia escolhido =====
 let VIEW=null; let HRC={};
-let ALT="mid"; try{ ALT=localStorage.getItem("ensei_alt")||"mid"; }catch(e){}
+let ALT="mid"; // sempre abre na altitude média (a escolha vale só enquanto a página está aberta)
+try{ localStorage.removeItem("ensei_alt"); }catch(e){}
 function elv(s){ return ALT==="base"?s.base:ALT==="top"?s.top:Math.round((s.base+s.top)/2); }
 function altUI(){ document.querySelectorAll("#altseg button").forEach(b=>b.classList.toggle("on",b.dataset.alt===ALT)); const t={base:"ゲレンデ山麓の標高",mid:"ゲレンデ中腹（山麓と山頂の中間）の標高",top:"ゲレンデ山頂の標高"}; document.getElementById("altsrc").textContent=t[ALT]; const an=document.getElementById("altnote"); if(an) an.innerHTML="⛰️ <b>予報の標高</b>：いまは<b>"+t[ALT]+"</b>で計算した予報。山頂ほど寒く、雪が多めになります。"; }
-document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("ensei_alt",ALT);}catch(e){} altUI(); HRC={}; DAY=null; CUR={}; if(window.SG_RELOAD) SG_RELOAD(); document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
+document.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; altUI(); HRC={}; DAY=null; CUR={}; if(window.SG_RELOAD) SG_RELOAD(); document.getElementById("wrap").innerHTML=`<div class="msg">読み込み中…</div>`; loadDaily(); });
 altUI();
 function openDay(i){ VIEW=i; DAYSL=document.getElementById("wrap").scrollLeft; render(); window.scrollTo({top:document.querySelector(".card").offsetTop-8,behavior:"smooth"}); }
 let DAYSL=0;

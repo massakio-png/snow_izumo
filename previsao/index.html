@@ -232,7 +232,8 @@ const fmt=v=>{const t=(v<10?(Math.round(v*10)/10):Math.round(v)).toString(); ret
 const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
 let DAY=null, SNOW=null, CUR={};
 // Altitude da previsão e tipo de neve (🌙 da manhã: 16h→9h / ☀️ de dia: 9h→16h)
-let ALT="mid"; try{ ALT=localStorage.getItem("prev_alt")||"mid"; }catch(e){}
+let ALT="mid"; // sempre abre na altitude média (a escolha vale só enquanto a página está aberta)
+try{ localStorage.removeItem("prev_alt"); }catch(e){}
 let SM="night"; // sempre abre em 🌙 neve da noite (☀️ vale só enquanto a página está aberta)
 try{ localStorage.removeItem("prev_snowmode"); }catch(e){}
 const OPEN_H=9, CLOSE_H=16;
@@ -414,7 +415,7 @@ function swUI(){ const el=document.getElementById("swbox"); if(!el) return;
   el.innerHTML=`<div class="swrow"><span class="swl">⛰️ ${L("Altitude","予報の標高")}</span><div class="seg" id="altseg">${A.map(([k,t])=>`<button type="button" data-alt="${k}" class="${k===ALT?"on":""}">${t}</button>`).join("")}</div></div>
   <div class="swrow"><span class="swl">❄️ ${L("Neve","雪の表示")}</span><div class="seg" id="smseg">${M.map(([k,t])=>`<button type="button" data-sm="${k}" class="${k===SM?"on":""}">${t}</button>`).join("")}</div></div>
   <div class="swnote">${SM==="day"?L("☀️ Neve que cai durante o dia, das 9h às 16h.","☀️ その日の9時〜16時に降る雪。"):L("🌙 Neve que acumula da noite até a manhã: das 16h do dia anterior às 9h.","🌙 前日16時〜当日9時に積もる雪（朝の新雪）。")} ${L("Calculada na altitude escolhida.","選んだ標高で計算。")} <a href="https://massakio-png.github.io/snow_izumo/keisan/" target="_blank" rel="noopener">${L("Como é calculado (japonês)","計算のしかた")}</a></div>`;
-  el.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; try{localStorage.setItem("prev_alt",ALT);}catch(e){} swUI(); HRC={}; document.getElementById("wrap").innerHTML=`<div class="msg">${L("carregando previsão…","読み込み中…")}</div>`; loadFc(); });
+  el.querySelectorAll("#altseg button").forEach(b=>b.onclick=()=>{ if(ALT===b.dataset.alt) return; ALT=b.dataset.alt; swUI(); HRC={}; document.getElementById("wrap").innerHTML=`<div class="msg">${L("carregando previsão…","読み込み中…")}</div>`; loadFc(); });
   el.querySelectorAll("#smseg button").forEach(b=>b.onclick=()=>{ if(SM===b.dataset.sm) return; SM=b.dataset.sm; swUI(); render(); });
   const src=document.querySelector(".src"); if(src) src.textContent=L(`Previsão: Open-Meteo, na altitude ${ALT==="base"?"da base":ALT==="top"?"do topo":"média"} das pistas. Neve calculada pela precipitação e temperatura. Previsões de mais de 5 dias mudam bastante.`,`予報：Open-Meteo（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）。雪の量は降水量と気温から計算。5日より先の予報は大きく変わります。`);
 }
