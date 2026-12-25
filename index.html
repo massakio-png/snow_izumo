@@ -76,6 +76,7 @@
   .stats>.stat.trip{order:2}
   .stats>.stat.hrs{grid-column:span 12;order:3}
   .stats>.stat.hour{order:4}
+  .stats>.morn,.stats>.mdlx{grid-column:1/-1;order:5}
   .stats>.stat.snow{grid-column:span 4;order:5}
   .stats>.stat.hr{grid-column:span 8;order:6;padding:8px 6px}
   .stat.hr .hrow{display:flex;gap:3px;margin-top:3px}
@@ -900,12 +901,12 @@ function render(){
         ${tollBox(r)}
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})${trip(r).nt?" "+NT_ICO:""}</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
         ${pistasBlock(r)}
+        ${morningBlock(r)}
+        ${modelBlock(r)}
         ${snowBlock(r)}
         ${hrBlock(r)}
       </div>
       ${fcBlock(r)}
-      ${morningBlock(r)}
-      ${modelBlock(r)}
       <div class="tags">
         ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
         ${r.big?'<span class="tag g">Desnível 450 m+</span>':''}
