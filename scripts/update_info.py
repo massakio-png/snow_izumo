@@ -72,7 +72,8 @@ def main(force=False):
             old = json.loads(OUT.read_text("utf-8"))
             t = datetime.datetime.fromisoformat(old.get("updated_iso", "2000-01-01T00:00:00+09:00"))
             if datetime.datetime.now(datetime.timezone.utc) - t < datetime.timedelta(hours=20):
-                print("info.json recente; nada a fazer"); return
+                if all(k in old.get("spots", {}) for k in WN):
+                    print("info.json recente; nada a fazer"); return
             prev = old.get("spots", {})
         except Exception:
             prev = {}
