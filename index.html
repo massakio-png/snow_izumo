@@ -287,6 +287,22 @@
   .stat.hr .hic3 .wi{width:24px;height:24px;margin:1px auto}
   .fcd .pz.dy{color:#e67700;font-weight:700;margin-top:1px}
   .fcleg{font-size:.64rem;color:var(--muted);margin-top:4px}
+  .morn{background:#eef4fb;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .morn .mt{font-weight:700;font-size:.9rem}
+  .morn .mgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .morn .mgr>div{background:#d9e8f8;border-radius:10px;padding:8px 10px}
+  .morn .mgr small{display:block;font-size:.7rem;color:var(--muted)}
+  .morn .mgr b{font-size:1.05rem}
+  .morn .qp{color:#1864ab}.morn .qm{color:#2b8a3e}.morn .qw{color:#e67700}.morn .qn{color:#495057}
+  .morn .ln{font-size:.82rem}
+  .ln.mut{color:var(--muted);font-size:.72rem}
+  .mdlx .mdlb{padding:6px 2px}
+  .mscr{overflow-x:auto}
+  .mdt{border-collapse:collapse;font-size:.78rem;width:100%}
+  .mdt th,.mdt td{padding:4px 5px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+  .mdt th{font-weight:600;font-size:.7rem}
+  .mdt .tv{background:#e8f3ff;font-weight:700}
+  .mdt .mj{font-size:.7rem}
 </style>
 </head>
 <body>
@@ -595,6 +611,69 @@ function convSnow(h,el){ if(!h||!h.precipitation) return; const p=h.precipitatio
 // soma de um dia (0h–23h) com derretimento por chuva/calor depois da neve
 function daySnow(h,ds){ let S=0,n=0,R=0; h.time.forEach((x,k)=>{ if(x.slice(0,10)!==ds||h.snowfall[k]==null) return; n++; S=melt(S+h.snowfall[k],h.rainc?h.rainc[k]:0,h.temperature_2m?h.temperature_2m[k]:null); R+=(h.rainc&&h.rainc[k])||0; }); return n?{s:S,r:R}:null; }
 let DAY=null;
+// ===== Manhã: quantidade e tipo de neve + cuidados na estrada (igual à página 遠征) =====
+const ISJA=(()=>{ try{ return localStorage.getItem("snowLang")==="ja"; }catch(e){ return false; } })();
+const PJ=(p,j)=>ISJA?j:p;
+const fmtM=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",ISJA?".":",");
+function dLab(ds){ const dt=new Date(ds+"T12:00:00+09:00"), w=dt.getDay(); return ISJA?`${+ds.slice(5,7)}/${+ds.slice(8)}(${"日月火水木金土"[w]})`:`${WD[w]} ${ds.slice(8)}/${ds.slice(5,7)}`; }
+function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
+  const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
+  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=9) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
+  const sv=d.sn_night[i]||0, dv=d.sn_day?d.sn_day[i]:null, tmin=d.temperature_2m_min[i], rain=(d.rain_c&&d.rain_c[i])||0;
+  let q,qc;
+  if(sv<0.5){ q=tmin<=-2?PJ("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):PJ("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; }
+  else if(tmin<=-7){ q=PJ("Pó leve e seco (powder)","軽いパウダー（さらさら）"); qc="p"; }
+  else if(tmin<=-3){ q=PJ("Neve nova leve","軽めの新雪"); qc="p"; }
+  else if(tmin<=0){ q=PJ("Neve nova um pouco pesada","やや重い新雪"); qc="m"; }
+  else { q=PJ("Neve molhada e pesada","湿った重い雪")+(rain>=1?PJ(" · com chuva","・雨まじり"):""); qc="w"; }
+  let rd;
+  if(sv>=0.5) rd=PJ("❄️ Estrada com neve e gelo: pneu de neve (studless) obrigatório; leve correntes por segurança","❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心");
+  else if(tmin<=0) rd=PJ("🧊 Cuidado com gelo na pista de manhã e à noite: pneu de neve obrigatório","🧊 朝晩は路面凍結に注意：スタッドレス必須");
+  else rd=PJ("🛣️ Pouco risco de gelo (use pneu de inverno)","🛣️ 凍結の心配は少なめ（冬用タイヤで）");
+  return `<div class="morn"><div class="mt">${PJ(`🌅 Manhã de ${dLab(d.time[i])} (na abertura)`,`🌅 ${dLab(d.time[i])} の朝（オープン時）の目安`)}</div>
+    <div class="mgr"><div><small>${PJ("🌙 Neve nova da noite (16h da véspera–9h)","🌙 夜のあいだの新雪（前日16時〜9時）")}</small><b>${sv>=0.5?fmtM(sv)+" cm":PJ("quase 0","ほぼ0")}</b></div><div><small>${PJ("Tipo de neve","雪質")}</small><b class="q${qc}">${q}</b></div></div>
+    ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
+    <div class="ln">${rd}</div>
+    <div class="ln mut">${PJ("Estimativa pela temperatura e neve previstas na altitude do meio da pista. Confira a situação real das estradas no site da estação e nas informações de trânsito.","予報（ゲレンデ中腹の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。")}</div></div>`; }
+// ===== Comparar previsões (modelos), igual à página 遠征 =====
+const MODELS=[["jma_seamless",PJ("Japão (JMA)","日本（気象庁）")],["ecmwf_ifs025",PJ("Europa (ECMWF)","欧州（ECMWF）")],["gfs_seamless",PJ("EUA (GFS)","米国（GFS）")],["metno",PJ("Noruega (MET)","ノルウェー")]];
+const MODC={};
+function modelBlock(r){ return `<details class="mdlx" data-id="${r.id}"><summary class="hh">${PJ("🧮 Comparar previsões <small>· 4 modelos, neve da manhã</small>","🧮 予報モデルで比べる <small>· 4つのモデル・朝の新雪</small>")}</summary><div class="mdlb">${modelHTML(r.id)}</div></details>`; }
+async function metnoM(lat,lon,alt){ const j=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+lat).toFixed(4)}&lon=${(+lon).toFixed(4)}&altitude=${Math.round(alt)}`).then(x=>{ if(!x.ok) throw 0; return x.json(); });
+  const out={}, key=ms=>new Date(ms+9*3600e3).toISOString().slice(0,13)+":00";
+  (j.properties.timeseries||[]).forEach(x=>{ const ms=Date.parse(x.time), t=x.data.instant.details.air_temperature, n1=x.data.next_1_hours, n6=x.data.next_6_hours;
+    if(n1&&n1.details&&n1.details.precipitation_amount!=null) out[key(ms)]={p:n1.details.precipitation_amount,t};
+    else if(n6&&n6.details&&n6.details.precipitation_amount!=null){ for(let k=0;k<6;k++){ const kk=key(ms+k*3600e3); if(!out[kk]) out[kk]={p:n6.details.precipitation_amount/6,t}; } } });
+  return out; }
+async function loadModelsM(id){ const r=R.find(x=>x.id===id); if(!r||!LL[id]) { MODC[id]="err"; return; } const el=Math.round((r.base+r.top)/2);
+  try{ const ms=MODELS.filter(m=>m[0]!=="metno").map(m=>m[0]);
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${LL[id][0]}&longitude=${LL[id][1]}&elevation=${el}&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&models=${ms.join(",")}&past_days=1&forecast_days=8&timezone=Asia%2FTokyo`;
+    const [j,mn]=await Promise.all([fetch(u).then(x=>x.json()), metnoM(LL[id][0],LL[id][1],el).catch(()=>null)]);
+    if(!j||!j.hourly) throw 0; const H={time:j.hourly.time, m:{}};
+    ms.forEach(m=>{ const p=j.hourly["precipitation_"+m]; if(!p) return; const h={time:j.hourly.time, precipitation:p, temperature_2m:j.hourly["temperature_2m_"+m], freezing_level_height:j.hourly["freezing_level_height_"+m], snowfall:j.hourly["snowfall_"+m]}; convSnow(h,j.elevation); H.m[m]=h; });
+    if(mn){ const p=H.time.map(t=>mn[t]?mn[t].p:null), tp=H.time.map(t=>mn[t]?mn[t].t:null); if(p.some(x=>x!=null)){ const h={time:H.time, precipitation:p.map(x=>x==null?null:x), temperature_2m:tp, freezing_level_height:[], snowfall:p.map(()=>null)}; convSnow(h,null); h.precipitation.forEach((x,k)=>{ if(x==null){ h.snowfall[k]=null; } }); H.m.metno=h; } }
+    MODC[id]=H; }catch(e){ MODC[id]="err"; }
+  document.querySelectorAll(`.mdlx[data-id="${id}"] .mdlb`).forEach(b=>b.innerHTML=modelHTML(id)); }
+function modelHTML(id){ const H=MODC[id];
+  if(H==null||H==="loading") return `<div class="ln mut">${PJ("Carregando…","読み込み中…")}</div>`;
+  if(H==="err") return `<div class="ln mut">${PJ("Não foi possível carregar.","読み込めませんでした")}</div>`;
+  const ix={}; H.time.forEach((t,k)=>ix[t]=k); const P=n=>String(n).padStart(2,"0");
+  const nightOf=(h,ds)=>{ if(!h) return null; const p=new Date(new Date(ds+"T12:00:00+09:00").getTime()-864e5+9*3600e3).toISOString().slice(0,10); const ks=[];
+    for(let x=17;x<=23;x++) ks.push(p+"T"+P(x)+":00"); for(let x=0;x<=9;x++) ks.push(ds+"T"+P(x)+":00");
+    if(ks.filter(t=>ix[t]!=null&&h.snowfall[ix[t]]!=null).length<12) return null; return winSnowM(h,ix,ks).s; };
+  const now=new Date(Date.now()+9*3600e3); let d0=new Date(now.toISOString().slice(0,10)+"T12:00:00+09:00"); if(now.getUTCHours()>=9) d0=new Date(d0.getTime()+864e5);
+  const D=DAY&&DAY[id]; const rows=[];
+  for(let k=0;k<7;k++){ const ds=new Date(d0.getTime()+k*864e5+9*3600e3).toISOString().slice(0,10);
+    const v=MODELS.map(m=>nightOf(H.m[m[0]],ds)); const ok=v.filter(x=>x!=null); if(!ok.length) continue;
+    const di=D?D.time.indexOf(ds):-1, tv=di>=0&&D.sn_night?D.sn_night[di]:null;
+    const mx=Math.max(...ok), mn=Math.min(...ok); let jg;
+    if(ok.length<2) jg="—"; else if(mx<1) jg=PJ("✅ todos ~0","✅ どれもほぼ0"); else if(mx-mn<=Math.max(2,mx*0.4)) jg=PJ("✅ batem","✅ 一致"); else jg=PJ("⚠️ divergem","⚠️ ばらつく");
+    const c=x=>x==null?"—":x<0.5?"0":fmtM(x);
+    rows.push(`<tr><th>${dLab(ds)}</th><td class="tv">${c(tv)}</td>${v.map(x=>`<td>${c(x)}</td>`).join("")}<td class="mj">${jg}</td></tr>`); }
+  return `<div class="mscr"><table class="mdt"><tr><th></th><th class="tv">${PJ("Esta página","このページ")}</th>${MODELS.map(m=>`<th>${m[1]}</th>`).join("")}<th></th></tr>${rows.join("")}</table></div>
+    <div class="ln mut">${PJ("cm de neve nova da noite (16h da véspera–9h), na altitude do meio da pista. \"Esta página\" é o valor da previsão de 10 dias acima. As outras colunas são cada modelo separado, todos convertidos pelo mesmo método (chuva→neve pela temperatura). Quando os modelos batem, a previsão costuma acertar; quando divergem, é mais incerta.","単位cm（前日16時〜当日9時の新雪・ゲレンデ中腹の標高）。「このページ」は上の10日間予報と同じ値。ほかの列はモデルごとの予報で、どれも降水量と気温から同じ方法で計算。予報どうしが近ければ当たりやすく、ばらつく日は外れやすい日です。")}</div>`; }
+document.addEventListener("toggle",e=>{ const t=e.target; if(!t.classList||!t.classList.contains("mdlx")||!t.open) return; const id=t.dataset.id; if(MODC[id]==null){ MODC[id]="loading"; t.querySelector(".mdlb").innerHTML=modelHTML(id); loadModelsM(id); } },true);
+
 // ===== Ícones do tempo (iguais às páginas de previsão) =====
 const IC=(()=>{
   const W="#fff";
@@ -825,6 +904,8 @@ function render(){
         ${hrBlock(r)}
       </div>
       ${fcBlock(r)}
+      ${morningBlock(r)}
+      ${modelBlock(r)}
       <div class="tags">
         ${c.park===0?'<span class="tag g">Estac. grátis</span>':''}
         ${r.big?'<span class="tag g">Desnível 450 m+</span>':''}
