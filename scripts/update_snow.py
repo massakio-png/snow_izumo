@@ -129,7 +129,7 @@ def main():
     # Daisen: abertura prevista para 28/12/2026 se nevar (TSK さんいん中央テレビ, 24/12). Vale enquanto ainda "オープン前".
     dse = spots.get("daisen", {}).get("season")
     if dse and dse.get("st") == "オープン前" and today < "2026-12-28":
-        dse.update({"open": "2026-12-28", "openTxt": "2026年12月28日（予定・積雪しだい）"})
+        dse.update({"open": "2026-12-28", "openTxt": "2026年12月28日"})
 
     try:
         html = get("https://www.saioto.co.jp/")
