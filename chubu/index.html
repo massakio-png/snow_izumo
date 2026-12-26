@@ -254,6 +254,7 @@
   .wr{font-size:.6rem;font-weight:700;color:#5f3dc4;line-height:1.1;margin-top:-1px;white-space:nowrap}
   #kslink{display:inline-block;margin-left:4px;padding:2px 9px;font-size:.72rem;font-weight:700;color:#1864ab;background:rgba(255,255,255,.7);border:1px solid #fff;border-radius:999px;text-decoration:none;vertical-align:1px}
   .mdt .tv{background:#e8f3ff;font-weight:700}
+  a.tot.olink{text-decoration:none;cursor:pointer}
 </style>
 </head>
 <body class="noexp">
@@ -420,6 +421,14 @@ function openLbl(id){ const s=SNOW&&SNOW.spots&&SNOW.spots[id], se=s&&s.season; 
   if(isOpen(id)) return `<span class="badge op">aberta</span>`;
   if(/終了/.test(se.st)) return `<span class="badge cl">encerrada</span>`;
   return `<span class="badge cl">fechada</span>`; }
+
+// Data de abertura (só a data) + link para o site oficial, para estações ainda fechadas
+function openDateLbl(id){ const se=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].season||{};
+  if(se.open){ const m=+se.open.slice(5,7), d=+se.open.slice(8,10), w="日月火水木金土"[new Date(se.open+"T12:00:00+09:00").getDay()]; return `${m}/${d}(${w})オープン`; }
+  const t=(se.openTxt||"").replace(/^\d{4}年/,"").replace(/（.*?）/g,""); return t?`${t}オープン予定`:"オープン日未定"; }
+function offSite(id){ try{ const inf=INFO&&INFO.spots&&INFO.spots[id]; return inf&&inf.hp||""; }catch(e){ return ""; } }
+function openChip(id){ const u=offSite(id), l=`🔒 ${openDateLbl(id)}`;
+  return u?`<a class="tot pre olink" href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${l} ↗</a>`:`<span class="tot pre">${l}</span>`; }
 function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
 // ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12/2026) =====
 const SNOWPT={
@@ -576,7 +585,7 @@ function render(){
       const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>${wr?`<div class="wr" title="風の影響：風が当たる場所 約${fmt(sv-wr.l)}cm／吹きだまり 約${fmt(sv+wr.g)}cm">−${Math.round(wr.l)}/+${Math.round(wr.g)}</div>`:""}`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return `<span class="tot pre">${preOpen(s.id)}</span>`; const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return openChip(s.id); const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;});
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
@@ -717,6 +726,7 @@ let INFO=null, CARD=null;
     try{ const r=await fetch(u+"?t="+Date.now()); if(r.ok){ INFO=await r.json(); break; } }catch(e){}
   }
   if(CARD) showCard(CARD);
+  try{ if(typeof render==="function") render(); }catch(e){}
 })();
 function yenJ(n){ return "¥"+Number(n).toLocaleString("ja-JP"); }
 function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -828,7 +838,7 @@ function showCard(id){
   const prices=inf?inf.price.map(x=>/^◆/.test(x)?`<dt>${esc(x.replace(/^◆/,""))}</dt>`:/^大人|^小人/.test(x)?`<dd>${esc(x).replace(/(\d+)円/g,(m,n)=>yenJ(n))}</dd>`:`<dd class="nt">${esc(x)}</dd>`).join(""):"";
   const el=document.getElementById("cardov");
   el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(nm(s))}">
-    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>${inf&&inf.period?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}${preOpen(id)?`<span class="stt off">🔒 ${openDateLbl(id)}</span>${offSite(id)?` · <a href="${offSite(id)}" target="_blank" rel="noopener">公式サイト ↗</a>`:""}`:`<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>`}${inf&&inf.period&&!preOpen(id)?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
     <div class="cgrid">
       <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表${ptShort(id)?"・"+ptShort(id):""}`:"発表なし"}</em></div>
       <div class="cbox"><small>リフト1日券（大人）</small><b>${p1?yenJ(p1.v):"—"}</b><em>${p1?esc(p1.t):""}</em></div>

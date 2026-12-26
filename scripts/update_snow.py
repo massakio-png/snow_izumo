@@ -127,9 +127,12 @@ def main():
             if old.get(key, {}).get("season"):
                 spots.setdefault(key, {})["season"] = old[key]["season"]
     # Daisen: abertura prevista para 28/12/2026 se nevar (TSK さんいん中央テレビ, 24/12). Vale enquanto ainda "オープン前".
-    dse = spots.get("daisen", {}).get("season")
-    if dse and dse.get("st") == "オープン前" and today < "2026-12-28":
-        dse.update({"open": "2026-12-28", "openTxt": "2026年12月28日"})
+    # Datas de abertura anunciadas nos sites oficiais (valem só enquanto a estação ainda está "オープン前")
+    for key, ymd in [("daisen", "2026-12-28"), ("hachikita", "2026-12-28"), ("mizuho", "2026-12-27"),
+                     ("masumizu", "2026-12-27"), ("wakasa", "2026-12-27"), ("osorakan", "2026-12-27")]:
+        se_ = spots.get(key, {}).get("season")
+        if se_ and se_.get("st") == "オープン前" and today <= ymd:
+            se_.update({"open": ymd, "openTxt": f"{ymd[:4]}年{int(ymd[5:7])}月{int(ymd[8:])}日"})
 
     try:
         html = get("https://www.saioto.co.jp/")
