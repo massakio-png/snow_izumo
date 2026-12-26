@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26 15:30",
+ "updated": "2026-12-26 19:17",
  "spots": {
   "kotobiki": {
    "cm": 45,
@@ -105,8 +105,8 @@
    "fc": [],
    "season": {
     "st": "オープン前",
-    "open": null,
-    "openTxt": "2026年12月下旬",
+    "open": "2026-12-27",
+    "openTxt": "2026年12月27日",
     "close": null,
     "closeTxt": "2027年3月下旬"
    },
@@ -173,8 +173,8 @@
    "fc": [],
    "season": {
     "st": "オープン前",
-    "open": null,
-    "openTxt": "2026年12月下旬",
+    "open": "2026-12-28",
+    "openTxt": "2026年12月28日",
     "close": null,
     "closeTxt": "2027年4月上旬"
    },
@@ -197,6 +197,7 @@
     "h": null,
     "src": "site oficial",
     "open": [
+     "F (parcial)",
      "G (neve artificial)"
     ],
     "closed": [
@@ -205,7 +206,6 @@
      "C",
      "D",
      "E (Ipponmatsu)",
-     "F",
      "Kids Snowland"
     ],
     "lifts": [
@@ -887,14 +887,14 @@
    "hist": {}
   },
   "madarao": {
-   "cm": 0,
-   "date": "2026-12-25",
+   "cm": 64,
+   "date": "2026-12-26",
    "src": "Weathernews",
    "fc": [],
    "season": {
-    "st": "オープン前",
-    "open": null,
-    "openTxt": "2026年12月下旬",
+    "st": "一部滑走可",
+    "open": "2026-12-26",
+    "openTxt": "2026年12月26日",
     "close": "2027-03-28",
     "closeTxt": "2027年03月28日"
    },
@@ -904,7 +904,8 @@
     "2026-12-22": 6,
     "2026-12-23": 1,
     "2026-12-24": 0,
-    "2026-12-25": 0
+    "2026-12-25": 0,
+    "2026-12-26": 64
    }
   },
   "tangram": {
