@@ -785,14 +785,17 @@ function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORI
     ${T.est?`<div class="ln mut">⚠️ この距離・時間は推定（野沢温泉のGoogleマップの値に、ルート計算で出した差を足したもの）。誤差は数十km・数十分ありえます。${T.ic}ICからは国道292号で約30km・約45分（公式）。</div>`:""}<div class="ln mut">${o.from}からの目安。時間はGoogleマップ、料金はドラぷら（日中・ETC）で調べました。深夜割引や渋滞・雪で変わります。出発時刻は運転時間に2時間ごと15分の休憩と30分の余裕を足して計算。（2026/12/22 調べ）</div></div>`; }
 
 // tipo de neve: temperatura + quantidade que cai à noite (manhã) e de dia (tarde)
-function snowQ(sv,dv,tmin,tmax,rain,ja){ const T=(p,j)=>ja?j:p; let q,qc;
-  if(sv<0.5){ q=tmin<=-2?T("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):T("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; }
+function snowQ(sv,dv,tmin,tmax,rain,ja,prev){ const T=(p,j)=>ja?j:p; let q,qc; prev=prev||0; const pr=Math.round(prev);
+  if(sv<0.5){
+    if(prev>=10){ q=tmin<=-3?T(`Sem neve nova · ainda há ~${pr} cm dos dias anteriores, macia e solta`,`新雪なし・前日までの雪（約${pr}cm）が残り、やわらかい`):T(`Sem neve nova · ~${pr} cm dos dias anteriores, já assentada e mais pesada`,`新雪なし・前日までの雪（約${pr}cm）は締まって重め`); qc=tmin<=-3?"p":"m"; }
+    else { q=tmin<=-2?T("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):T("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; } }
   else { const tq=tmin<=-7?T("pó leve e seco","軽いパウダー（さらさら）"):tmin<=-3?T("neve leve","軽めの雪"):tmin<=0?T("neve um pouco pesada","やや重い雪"):T("neve molhada e pesada","湿った重い雪")+(rain>=1?T(" com chuva","・雨まじり"):"");
     qc=tmin<=-3?"p":tmin<=0?"m":"w";
-    if(sv<3) q=T("Camada fina","うっすら新雪")+T(" · ","・")+tq+T(" (embaixo, pista dura)","（下は固いバーン）");
+    if(sv<3) q=T("Camada fina","うっすら新雪")+T(" · ","・")+tq+(prev>=10?T(` (embaixo, ~${pr} cm dos dias anteriores)`,`（下に前日までの雪 約${pr}cm）`):T(" (embaixo, pista dura)","（下は固いバーン）"));
     else if(sv<10) q=T("Neve nova","新雪")+T(" · ","・")+tq;
     else if(sv<25) q=T("Boa camada de neve nova","たっぷり新雪")+T(" · ","・")+tq;
-    else { q=T("Neve funda","深雪")+T(" · ","・")+tq; if(qc==="p") qc="p"; } }
+    else { q=T("Neve funda","深雪")+T(" · ","・")+tq; if(qc==="p") qc="p"; }
+    if(sv>=3&&prev>=10) q+=T(` + ~${pr} cm dos dias anteriores`,`＋前日までの雪 約${pr}cm`); }
   let pm;
   if(dv!=null&&dv>=3) pm=T(`Continua nevando de dia (~${Math.round(dv)} cm): a pista se renova à tarde`,`日中も雪（約${Math.round(dv)}cm）：午後も新雪が積もり、バーンが入れ替わる`);
   else if(dv!=null&&dv>=0.5) pm=T("Um pouco de neve de dia: a tarde fica parecida com a manhã","日中も少し雪：午後も朝に近い雪");
@@ -804,7 +807,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=OPEN_H) i++; if(i>=d.time.length) return "";
   const sv=(d.sn_night&&d.sn_night[i])||0, tmin=d.temperature_2m_min[i], tmax=d.temperature_2m_max[i], rain=(d.rain_sum?d.rain_sum[i]:0)||0;
-  const dvq=d.sn_day?d.sn_day[i]:null; const {q,qc,pm}=snowQ(sv,dvq,tmin,tmax,rain,true);
+  const dvq=d.sn_day?d.sn_day[i]:null; const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return t*0.7; })(); const {q,qc,pm}=snowQ(sv,dvq,tmin,tmax,rain,true,prv);
   let r;
   if(sv>=0.5) r="❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
