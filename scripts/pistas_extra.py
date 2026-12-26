@@ -146,8 +146,17 @@ def masumizu(raw):
     if m1: parts.append(f"área infantil a partir das {m1.group(1)}")
     if m2: parts.append(f"lift a partir das {m2.group(1)}")
     note = ("Hoje: " + " · ".join(parts)) if parts else None
-    return {"d": up[:10], "h": up[11:16], "src": "site oficial",
+    return {"d": up[:10], "h": up[11:16], "src": "site oficial", "cm": t.get("snow"),
             "open": [MSZ[k] + (" (parcial)" if v == "d" else "") for k, v in items if v in ("o", "d")],
             "closed": [MSZ[k] for k, v in items if v == "x"],
             "lifts": [1 if a.get("lift") in ("o", "d") else 0, 1],
             "note": note, "openSt": t.get("open")}
+
+
+def osorakan_snow(html):
+    """Neve acumulada da página /winter/ de Osorakan: (cm, 'YYYY-MM-DD') ou None."""
+    t = _txt(html)
+    m = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日\s*[AP]M\s*\d{1,2}:\d{2}\s*現在.*?積\s*雪\s*(\d+)\s*(?:㎝|cm)", t)
+    if not m:
+        return None
+    return int(m.group(4)), f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"

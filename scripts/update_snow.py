@@ -258,6 +258,15 @@ def main():
         except Exception as e:
             print("Pistas", key, "falhou:", e)
 
+    try:
+        r_ = PX.osorakan_snow(get("https://osorakan.co.jp/winter/"))
+        print("Neve Osorakan (site):", r_)
+        if r_ and r_[1] >= (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))) - datetime.timedelta(days=1)).strftime("%Y-%m-%d"):
+            spots.setdefault("osorakan", {}).update({"cm": r_[0], "date": r_[1], "src": "site oficial"})
+            spots["osorakan"].setdefault("hist", {})[r_[1]] = r_[0]
+    except Exception as e:
+        print("Neve Osorakan falhou:", e)
+
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():
         if "pistas" not in sp and old.get(key, {}).get("pistas"):
