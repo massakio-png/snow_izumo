@@ -296,6 +296,7 @@
   .morn .mgr b{font-size:1.05rem}
   .morn .qp{color:#1864ab}.morn .qm{color:#2b8a3e}.morn .qw{color:#e67700}.morn .qn{color:#495057}
   .morn .ln{font-size:.82rem}
+  .morn .dep{background:#fff4e6;border-radius:8px;padding:6px 8px}
   .ln.mut{color:var(--muted);font-size:.72rem}
   .mdlx .mdlb{padding:6px 2px}
   .mscr{overflow-x:auto}
@@ -634,6 +635,16 @@ function snowQ(sv,dv,tmin,tmax,rain,ja){ const T=(p,j)=>ja?j:p; let q,qc;
   else if(tmax!=null&&tmax>=0) pm=T("Sem neve de dia: à tarde a neve fica um pouco mais pesada e marcada","日中は雪なし：午後は少し重く、荒れてくる");
   else pm=T("Sem neve de dia e frio: a neve se mantém, mas vai ficando marcada","日中は雪なし・低温：雪質は保たれるが、だんだん荒れてくる");
   return {q,qc,pm}; }
+
+// hora de sair para chegar ~30 min antes da abertura (para pegar o powder)
+const HOLI=["2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-11","2027-02-11","2027-02-23","2027-03-22"];
+function departBlock(r,ds,sv,tmin){ const dt=new Date(ds+"T12:00:00+09:00"), w=dt.getDay(), we=w===0||w===6||HOLI.includes(ds);
+  const p=we?(r.he||r.hw):(r.hw||r.he); if(!p||!p[0]) return ""; const [oh,om]=p[0].split(":").map(Number); const open=oh*60+om;
+  const t=trip(r); if(!t||!t.min) return ""; const snowy=sv>=0.5||tmin<=0, f=snowy?1.2:1.0;
+  let dep=open-30-Math.ceil(t.min*f/5)*5; dep=Math.floor(dep/5)*5; const hh=x=>{ x=(x+1440)%1440; return Math.floor(x/60)+":"+String(x%60).padStart(2,"0"); };
+  const from=ISJA?({izumo:"出雲",matsue:"松江",oda:"大田"}[state.from]||state.from):FROM_NAME[state.from];
+  const pw=sv>=3;
+  return `<div class="ln dep">${pw?PJ("🚗 Para pegar o powder: ","🚗 パウダーを狙うなら："):PJ("🚗 Para chegar na abertura: ","🚗 オープンに間に合うには：")}<b>${PJ(`saia de ${from} às ${hh(dep)}`,`${from}を${hh(dep)}に出発`)}</b>${PJ(` · chega ~30 min antes de abrir (${p[0]})`,`（${p[0]}オープンの約30分前に到着）`)}${snowy?PJ(" · já conta +20% no tempo de viagem pela neve/gelo na estrada","・雪道・凍結で運転時間を2割多めに見込んでいます"):""}</div>`; }
 function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=9) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
@@ -648,6 +659,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
     ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
     <div class="ln">${PJ("🕑 Neve à tarde: ","🕑 午後の雪：")}${pm}</div>
     <div class="ln">${rd}</div>
+    ${departBlock(r,d.time[i],sv,tmin)}
     <div class="ln mut">${PJ("Estimativa pela temperatura e neve previstas na altitude do meio da pista. Confira a situação real das estradas no site da estação e nas informações de trânsito.","予報（ゲレンデ中腹の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。")}</div></div>`; }
 // ===== Comparar previsões (modelos), igual à página 遠征 =====
 const MODELS=[["jma_seamless",PJ("Japão (JMA)","日本（気象庁）")],["ecmwf_ifs025",PJ("Europa (ECMWF)","欧州（ECMWF）")],["gfs_seamless",PJ("EUA (GFS)","米国（GFS）")],["metno",PJ("Noruega (MET)","ノルウェー")]];
