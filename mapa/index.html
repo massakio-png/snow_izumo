@@ -1,118 +1,206 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雪・雨マップ｜スキー場</title>
+<title>雪レーダー｜スキー場マップ</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root{--bg:#f4f7fb;--ink:#1b2a3a;--muted:#5b6b7c;--line:#d9e2ec;--blue:#1c6fd1}
-  *{box-sizing:border-box} html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);background:var(--bg)}
-  header{position:fixed;top:0;left:0;right:0;z-index:1000;background:#1e5bb8;color:#fff;padding:10px 12px calc(10px);display:flex;align-items:center;gap:10px}
-  header a{color:#fff;text-decoration:none;font-size:1.3rem;line-height:1}
-  header h1{font-size:1.05rem;margin:0;flex:1;text-align:center}
-  #map{position:fixed;top:48px;left:0;right:0;bottom:118px}
-  .bar{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  :root{--bg:#0b1220;--panel:rgba(14,22,38,.92);--ink:#e9f1fb;--muted:#9fb1c7;--line:rgba(255,255,255,.12);--acc:#7ad7ff;--hot:#ff7ab8}
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+  #map{position:fixed;inset:0;background:#0b1220}
+  .leaflet-container{background:#0b1220}
+  .top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000;display:flex;gap:8px;align-items:center}
+  .ttl{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
+  .ttl b{font-size:1rem;letter-spacing:.02em} .ttl small{display:block;color:var(--muted);font-size:.7rem;margin-top:1px}
+  .ib{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:42px;height:42px;font-size:1.15rem;display:grid;place-items:center;text-decoration:none;cursor:pointer}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;padding:7px 8px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:linear-gradient(135deg,#2b6cb0,#6f42c1);color:#fff}
+  .modes{position:fixed;top:calc(62px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000}
+  .rank{position:fixed;top:calc(112px + env(safe-area-inset-top));left:8px;z-index:1000;width:min(260px,70vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .rank:not([open]){width:auto}
+  .rank summary{list-style:none;cursor:pointer;padding:8px 12px;font-weight:800;font-size:.85rem;display:flex;justify-content:space-between;align-items:center}
+  .rank summary::-webkit-details-marker{display:none}
+  .rank summary i{font-style:normal;color:var(--muted);font-size:.75rem}
+  .rank ol{margin:0;padding:0 8px 8px;list-style:none}
+  .rank li{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:9px;cursor:pointer;font-size:.82rem}
+  .rank li:hover{background:rgba(255,255,255,.06)}
+  .rank .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-weight:800;background:#1f2a3f;flex:none}
+  .rank li:nth-child(1) .n{background:#ffd43b;color:#222}.rank li:nth-child(2) .n{background:#ced4da;color:#222}.rank li:nth-child(3) .n{background:#e8a26b;color:#222}
+  .rank .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rank .v{font-weight:800;color:var(--acc)}
+  .rank .note{padding:0 14px 10px;color:var(--muted);font-size:.68rem}
+  .bot{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
   .row{display:flex;align-items:center;gap:10px}
-  .tl{font-weight:700;font-size:.95rem;min-width:9.5em}
-  input[type=range]{flex:1;accent-color:var(--blue)}
-  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer}
-  button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-  .sub{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--muted)}
-  .sub button{font-size:.8rem;padding:4px 8px}
-  .legend{position:fixed;right:8px;bottom:128px;z-index:1000;background:rgba(20,28,40,.86);color:#fff;border-radius:10px;padding:8px 10px;font-size:.78rem;line-height:1.5}
-  .legend b{color:#ffd43b;font-size:.78rem}
-  .sw{display:inline-block;width:26px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:5px;border:1px solid rgba(255,255,255,.5)}
-  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1.5px solid #fff}
-  .msg{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(255,255,255,.95);border-radius:10px;padding:5px 12px;font-size:.82rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap}
-  .stl{background:none;border:none;box-shadow:none;font-size:.68rem;font-weight:700;color:#1b2a3a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-  .leaflet-popup-content{font-size:.85rem;margin:10px 12px}
-  .leaflet-popup-content b{font-size:.95rem}
-  .rlab{font-size:.66rem;font-weight:700;color:#7a5a00;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+  .pl{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#2b6cb0,#6f42c1);color:#fff;font-size:1rem;cursor:pointer;flex:none}
+  .tm{flex:1}
+  .tm .t{font-weight:800;font-size:.95rem} .tm .t small{color:var(--muted);font-weight:600;margin-left:4px}
+  .trk{position:relative;height:26px;margin-top:4px}
+  .trk .bg{position:absolute;left:0;right:0;top:9px;height:8px;border-radius:4px;overflow:hidden;display:flex}
+  .trk .bg span{flex:1}
+  input[type=range]{position:absolute;left:0;right:0;top:0;width:100%;margin:0;height:26px;background:none;-webkit-appearance:none;appearance:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #6f42c1;box-shadow:0 0 0 4px rgba(111,66,193,.25)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6f42c1}
+  .ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:.62rem;margin-top:2px}
+  .lg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.72rem;color:var(--muted);flex-wrap:wrap}
+  .lg .bar{height:8px;width:70px;border-radius:4px;display:inline-block;vertical-align:middle;margin-right:4px}
+  .tools{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+  .tools::-webkit-scrollbar{display:none}
+  .tools button{flex:none}
+  .tools button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:.75rem;padding:6px 9px;border-radius:10px;cursor:pointer}
+  .tools button.on{border-color:var(--acc);color:var(--acc)}
+  .wxc{pointer-events:none}
+  .chip{display:flex;align-items:center;gap:4px;white-space:nowrap;width:max-content;transform:translate(-9px,-9px)}
+  .chip .d{flex:none}
+  .chip .d{width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+  .chip .lb{background:rgba(10,16,28,.82);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:2px 6px;font-size:.68rem;font-weight:700;line-height:1.25}
+  .chip .lb em{font-style:normal;color:var(--muted);font-weight:600}
+  .chip .lb .pw{color:#7ad7ff}.chip .lb .hot{color:#ff7ab8}
+  .chip.sm .lb{display:none}
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink);border:1px solid var(--line)}
+  .leaflet-popup-content{margin:10px 12px;font-size:.82rem;line-height:1.5}
+  .leaflet-popup-content b{font-size:.95rem} .leaflet-popup-content a{color:var(--acc)}
+  .leaflet-control-attribution{background:rgba(10,16,28,.7)!important;color:var(--muted)!important;font-size:.6rem}
+  .leaflet-control-attribution a{color:var(--muted)!important}
+  .leaflet-control-zoom{display:none}
+  .ring{font-size:.62rem;font-weight:800;color:rgba(255,255,255,.55);white-space:nowrap}
+  .me{width:14px;height:14px;border-radius:50%;background:#4dabf7;border:3px solid #fff;box-shadow:0 0 0 6px rgba(77,171,247,.3)}
+  .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:12px;font-size:.85rem;font-weight:700}
 </style></head>
 <body>
-<header><a href="https://massakio-png.github.io/snow_izumo/" aria-label="voltar">←</a><h1>雨雪マップ＆スキー場</h1><span style="width:1.3rem"></span></header>
 <div id="map"></div>
-<div class="msg" id="msg">読み込み中…</div>
-<div class="legend">
-  <b>▼ 降水（予報）</b><br>
-  <span class="sw" style="background:linear-gradient(90deg,#a5d8ff,#1c7ed6)"></span>雨 chuva<br>
-  <span class="sw" style="background:linear-gradient(90deg,#ced4da,#868e96)"></span>みぞれ chuva+neve<br>
-  <span class="sw" style="background:linear-gradient(90deg,#fcc2d7,#c2255c)"></span>雪 neve<br>
-  <b>▼ スキー場</b><br>
-  <span class="dot" style="background:#3bc9db"></span>滑走可 aberta<br>
-  <span class="dot" style="background:#e03131"></span>滑走不可 fechada<br>
-  <span class="dot" style="background:#868e96"></span>不明 sem dado
+<div class="top">
+  <a class="ib" id="back" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="戻る">←</a>
+  <div class="ttl"><b>❄ 雪レーダー × スキー場</b><small id="sub">予報を読み込み中…</small></div>
+  <button class="ib" id="me" aria-label="現在地">◎</button>
 </div>
-<div class="bar">
-  <div class="row"><button id="play" aria-label="再生">▶</button><span class="tl" id="tl">—</span><input type="range" id="sl" min="0" max="12" value="0" step="1"></div>
-  <div class="sub">
-    <button id="radar">📡 レーダー実況</button>
-    <button id="izumo">📍 出雲</button><button id="hiro">📍 広島</button><button id="ensei">🗾 遠征</button>
-    <span>円：出雲から50・100・200km · 色は予報（1時間ごと）</span>
+<div class="modes"><div class="seg" id="mode">
+  <button data-m="now" class="on">🌨 降り方</button><button data-m="acc">📈 積もる量</button><button data-m="tmp">🌡 気温</button>
+</div></div>
+<details class="rank" id="rank"><summary>🏆 明朝の新雪 <i>前日16時〜9時</i></summary><ol id="rk"><li class="note">計算中…</li></ol><div class="note">ゲレンデ中腹の標高での予報（Open-Meteo）。タップで移動。</div></details>
+<div class="bot">
+  <div class="row"><button class="pl" id="play" aria-label="再生">▶</button>
+    <div class="tm"><div class="t" id="tl">—</div>
+      <div class="trk"><div class="bg" id="dn"></div><input type="range" id="sl" min="0" max="24" value="0" step="1"></div>
+      <div class="ticks" id="tk"></div></div></div>
+  <div class="lg" id="lg"></div>
+  <div class="tools">
+    <button id="radar">📡 実況レーダー</button>
+    <button data-go="izumo">📍 出雲</button><button data-go="hiro">📍 広島</button><button data-go="hyogo">🗻 但馬</button><button data-go="ensei">🗾 遠征</button>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const ST={"nozawa": {"ja": "野沢温泉", "pt": "Nozawa Onsen", "ll": [36.9208, 138.4526], "pg": "../chubu/"}, "romance": {"ja": "ロマンスの神様", "pt": "Romance no Kamisama", "ll": [36.8199, 138.4032], "pg": "../chubu/"}, "togari": {"ja": "戸狩温泉", "pt": "Togari Onsen", "ll": [36.9322, 138.3879], "pg": "../chubu/"}, "madarao": {"ja": "斑尾", "pt": "Madarao", "ll": [36.8525, 138.2909], "pg": "../chubu/"}, "tangram": {"ja": "タングラム", "pt": "Tangram", "ll": [36.8539, 138.2627], "pg": "../chubu/"}, "goryu": {"ja": "47五竜", "pt": "Goryu・47", "ll": [36.6632, 137.8366], "pg": "../chubu/"}, "iwatake": {"ja": "岩岳", "pt": "Iwatake", "ll": [36.7157, 137.8573], "pg": "../chubu/"}, "cortina": {"ja": "コルチナ", "pt": "Cortina", "ll": [36.777, 137.8885], "pg": "../chubu/"}, "happo": {"ja": "八方", "pt": "Happo-one", "ll": [36.7022, 137.8333], "pg": "../chubu/"}, "tsugaike": {"ja": "栂池", "pt": "Tsugaike", "ll": [36.7492, 137.8663], "pg": "../chubu/"}, "arai": {"ja": "ロッテアライ", "pt": "Lotte Arai", "ll": [36.9897, 138.1812], "pg": "../chubu/"}, "charmant": {"ja": "シャルマン火打", "pt": "Charmant Hiuchi", "ll": [37.0033, 138.0707], "pg": "../chubu/"}, "akakura": {"ja": "赤倉温泉", "pt": "Akakura Onsen", "ll": [36.8909, 138.1764], "pg": "../chubu/"}, "shiga": {"ja": "志賀高原（焼額山）", "pt": "Shiga Kogen (Yakebitai)", "ll": [36.7534, 138.5173], "pg": "../chubu/"}, "meiho": {"ja": "めいほう", "pt": "Meiho", "ll": [35.9419, 137.0428], "pg": "../chubu/"}, "takasu": {"ja": "高鷲スノーパーク", "pt": "Takasu Snow Park", "ll": [35.9983, 136.8776], "pg": "../chubu/"}, "dyna": {"ja": "ダイナランド", "pt": "Dynaland", "ll": [35.9907, 136.8678], "pg": "../chubu/"}, "whitepia": {"ja": "ホワイトピア", "pt": "Whitepia Takasu", "ll": [35.9559, 136.9349], "pg": "../chubu/"}, "washigatake": {"ja": "鷲ヶ岳", "pt": "Washigatake", "ll": [35.9432, 136.9197], "pg": "../chubu/"}, "kotobiki": {"ja": "琴引", "pt": "Kotobiki", "ll": [35.0549, 132.7682], "pg": "../"}, "daisen": {"ja": "大山", "pt": "Daisen Mountain Resort", "ll": [35.397, 133.5341], "pg": "../"}, "masumizu": {"ja": "ますみず", "pt": "Masumizu", "ll": [35.3688, 133.5163], "pg": "../"}, "mizuho": {"ja": "瑞穂", "pt": "Mizuho", "ll": [34.8159, 132.3999], "pg": "../"}, "yawata": {"ja": "やわた", "pt": "Yawata", "ll": [34.6945, 132.1598], "pg": "../"}, "saioto": {"ja": "サイオト", "pt": "Saioto", "ll": [34.7859, 132.3173], "pg": "../"}, "osorakan": {"ja": "恐羅漢", "pt": "Osorakan", "ll": [34.5953, 132.1457], "pg": "../"}, "megahira": {"ja": "女鹿平", "pt": "Megahira", "ll": [34.4983, 132.1438], "pg": "../"}, "wakasa": {"ja": "わかさ氷ノ山", "pt": "Wakasa Hyōnosen", "ll": [35.3527, 134.4887], "pg": "../"}, "osa": {"ja": "大佐", "pt": "Osa", "ll": [34.7478, 132.22], "pg": "../yoho/"}, "hachikita": {"ja": "ハチ北", "pt": "Hachi Kita", "ll": [35.4076, 134.5539], "pg": "../"}, "hachi": {"ja": "ハチ高原", "pt": "Hachi Kōgen", "ll": [35.385, 134.5353], "pg": "../yoho/"}};
-const IZUMO=[35.3670,132.7547], HIRO=[34.3852,132.4551];
-const map=L.map("map",{zoomControl:true,attributionControl:true}).setView([35.0,133.2],8);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a> · 予報 <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>'}).addTo(map);
-const msg=document.getElementById("msg"), sl=document.getElementById("sl"), tl=document.getElementById("tl");
-// anéis de distância a partir de Izumo
-[[50,"#e64980"],[100,"#e8590c"],[200,"#66a80f"]].forEach(([km,c])=>{ L.circle(IZUMO,{radius:km*1000,color:c,weight:2,dashArray:"8 6",fill:false,interactive:false}).addTo(map);
-  const p=L.latLng(IZUMO[0]+km/111,IZUMO[1]); L.marker(p,{icon:L.divIcon({className:"rlab",html:km+"km",iconSize:[40,12]}),interactive:false}).addTo(map); });
-// ===== grade de precipitação (Open-Meteo, por hora) =====
-const pane=map.createPane("wx"); pane.style.zIndex=350; pane.style.pointerEvents="none";
-let wxLayer=L.layerGroup().addTo(map), GRID=null, HOURS=[], H0=0;
-function col(p,f){ // p mm/h, f fração de neve
-  const a=p<0.5?0.35:p<1?0.5:p<3?0.65:0.8;
-  const pick=(lo,mid,hi)=>p<1?lo:p<3?mid:hi;
-  if(f>=0.7) return [pick("#fcc2d7","#f06595","#c2255c"),a];
-  if(f>0.3) return [pick("#dee2e6","#adb5bd","#868e96"),a];
-  return [pick("#a5d8ff","#4dabf7","#1c7ed6"),a];
-}
-function draw(){ wxLayer.clearLayers(); if(!GRID) return; const h=+sl.value;
-  GRID.pts.forEach(g=>{ const p=g.p[h], s=g.s[h]; if(p==null||p<0.1) return; const we=(s||0)/0.7*1; const f=Math.max(0,Math.min(1,p>0?we/p:0)); const [c,a]=col(p,f);
-    L.rectangle([[g.la-GRID.st/2,g.lo-GRID.st/2],[g.la+GRID.st/2,g.lo+GRID.st/2]],{pane:"wx",stroke:false,fillColor:c,fillOpacity:a,interactive:false}).addTo(wxLayer); });
-  const t=HOURS[h]; tl.textContent=t?`${+t.slice(5,7)}/${+t.slice(8,10)} ${t.slice(11,13)}時${h===0?"（いま）":`（+${h}時間）`}`:"—"; }
-let busy=false, lastKey="";
-async function load(){ if(busy) return; const b=map.getBounds(), z=map.getZoom();
-  // passo da grade conforme o zoom, no máximo ~170 pontos
-  let st=z>=10?0.04:z>=9?0.07:z>=8?0.1:z>=7?0.2:0.4;
-  const s=b.getSouth(), n=b.getNorth(), w=b.getWest(), e=b.getEast();
-  while(((n-s)/st+1)*((e-w)/st+1)>480) st*=1.2;
-  const la0=Math.floor(s/st)*st, lo0=Math.floor(w/st)*st, key=[st.toFixed(3),la0.toFixed(2),lo0.toFixed(2),n.toFixed(1),e.toFixed(1)].join();
-  if(key===lastKey) return; lastKey=key;
-  const la=[], lo=[]; for(let y=la0;y<=n+st;y+=st) for(let x=lo0;x<=e+st;x+=st){ la.push(+y.toFixed(3)); lo.push(+x.toFixed(3)); }
-  busy=true; msg.style.display=""; msg.textContent="予報を読み込み中…";
-  try{ const CH=160, parts=[]; for(let k=0;k<la.length;k+=CH) parts.push([la.slice(k,k+CH),lo.slice(k,k+CH)]);
-    const rs=await Promise.all(parts.map(([a,o])=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a.join(",")}&longitude=${o.join(",")}&hourly=precipitation,snowfall&forecast_hours=13&timezone=Asia%2FTokyo`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(x=>Array.isArray(x)?x:[x])));
-    const j=rs.flat();
-    HOURS=j[0].hourly.time; GRID={st, pts:j.map((x,k)=>({la:la[k],lo:lo[k],p:x.hourly.precipitation,s:x.hourly.snowfall}))};
-    msg.style.display="none"; draw();
-  }catch(e){ msg.textContent="予報を読み込めませんでした"; lastKey=""; }
+const ST={"nozawa": {"ja": "野沢温泉", "pt": "Nozawa Onsen", "ll": [36.9208, 138.4526], "pg": "../chubu/", "b": 565, "t": 1650}, "romance": {"ja": "ロマンスの神様", "pt": "Romance no Kamisama", "ll": [36.8199, 138.4032], "pg": "../chubu/", "b": 469, "t": 1271}, "togari": {"ja": "戸狩温泉", "pt": "Togari Onsen", "ll": [36.9322, 138.3879], "pg": "../chubu/", "b": 400, "t": 1050}, "madarao": {"ja": "斑尾", "pt": "Madarao", "ll": [36.8525, 138.2909], "pg": "../chubu/", "b": 916, "t": 1346}, "tangram": {"ja": "タングラム", "pt": "Tangram", "ll": [36.8539, 138.2627], "pg": "../chubu/", "b": 800, "t": 1320}, "goryu": {"ja": "47五竜", "pt": "Goryu・47", "ll": [36.6632, 137.8366], "pg": "../chubu/", "b": 750, "t": 1676}, "iwatake": {"ja": "岩岳", "pt": "Iwatake", "ll": [36.7157, 137.8573], "pg": "../chubu/", "b": 750, "t": 1289}, "cortina": {"ja": "コルチナ", "pt": "Cortina", "ll": [36.777, 137.8885], "pg": "../chubu/", "b": 872, "t": 1402}, "happo": {"ja": "八方", "pt": "Happo-one", "ll": [36.7022, 137.8333], "pg": "../chubu/", "b": 760, "t": 1831}, "tsugaike": {"ja": "栂池", "pt": "Tsugaike", "ll": [36.7492, 137.8663], "pg": "../chubu/", "b": 800, "t": 1704}, "arai": {"ja": "ロッテアライ", "pt": "Lotte Arai", "ll": [36.9897, 138.1812], "pg": "../chubu/", "b": 329, "t": 1280}, "charmant": {"ja": "シャルマン火打", "pt": "Charmant Hiuchi", "ll": [37.0033, 138.0707], "pg": "../chubu/", "b": 501, "t": 1009}, "akakura": {"ja": "赤倉温泉", "pt": "Akakura Onsen", "ll": [36.8909, 138.1764], "pg": "../chubu/", "b": 750, "t": 1250}, "shiga": {"ja": "志賀高原（焼額山）", "pt": "Shiga Kogen (Yakebitai)", "ll": [36.7534, 138.5173], "pg": "../chubu/", "b": 1555, "t": 2000}, "meiho": {"ja": "めいほう", "pt": "Meiho", "ll": [35.9419, 137.0428], "pg": "../chubu/", "b": 900, "t": 1600}, "takasu": {"ja": "高鷲スノーパーク", "pt": "Takasu Snow Park", "ll": [35.9983, 136.8776], "pg": "../chubu/", "b": 950, "t": 1550}, "dyna": {"ja": "ダイナランド", "pt": "Dynaland", "ll": [35.9907, 136.8678], "pg": "../chubu/", "b": 983, "t": 1430}, "whitepia": {"ja": "ホワイトピア", "pt": "Whitepia Takasu", "ll": [35.9559, 136.9349], "pg": "../chubu/", "b": 1050, "t": 1405}, "washigatake": {"ja": "鷲ヶ岳", "pt": "Washigatake", "ll": [35.9432, 136.9197], "pg": "../chubu/", "b": 910, "t": 1350}, "kotobiki": {"ja": "琴引", "pt": "Kotobiki", "ll": [35.0549, 132.7682], "pg": null, "b": 540, "t": 720}, "daisen": {"ja": "大山", "pt": "Daisen Mountain Resort", "ll": [35.397, 133.5341], "pg": "../yoho/", "b": 655, "t": 1120}, "masumizu": {"ja": "ますみず", "pt": "Masumizu", "ll": [35.3688, 133.5163], "pg": null, "b": 740, "t": 950}, "mizuho": {"ja": "瑞穂", "pt": "Mizuho", "ll": [34.8159, 132.3999], "pg": "../yoho/", "b": 491, "t": 1212}, "yawata": {"ja": "やわた", "pt": "Yawata", "ll": [34.6945, 132.1598], "pg": null, "b": 770, "t": 960}, "saioto": {"ja": "サイオト", "pt": "Saioto", "ll": [34.7859, 132.3173], "pg": null, "b": 736, "t": 1150}, "osorakan": {"ja": "恐羅漢", "pt": "Osorakan", "ll": [34.5953, 132.1457], "pg": "../yoho/", "b": 845, "t": 1346}, "megahira": {"ja": "女鹿平", "pt": "Megahira", "ll": [34.4983, 132.1438], "pg": "../yoho/", "b": 592, "t": 1066}, "wakasa": {"ja": "わかさ氷ノ山", "pt": "Wakasa Hyōnosen", "ll": [35.3527, 134.4887], "pg": "../yoho/", "b": 770, "t": 1200}, "osa": {"ja": "大佐", "pt": "Osa", "ll": [34.7478, 132.22], "pg": "../yoho/", "b": 720, "t": 1030}, "hachikita": {"ja": "ハチ北", "pt": "Hachi Kita", "ll": [35.4076, 134.5539], "pg": "../yoho/", "b": 560, "t": 1221}, "hachi": {"ja": "ハチ高原", "pt": "Hachi Kōgen", "ll": [35.385, 134.5353], "pg": "../yoho/", "b": 550, "t": 1221}};
+const IZUMO=[35.3670,132.7547];
+const GO={izumo:[[35.25,132.9],9],hiro:[[34.65,132.25],9],hyogo:[[35.35,134.45],9],ensei:[[36.6,137.9],8]};
+const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5}).setView([35.0,133.4],8);
+const pLab=map.createPane("lab"); pLab.style.zIndex=450; pLab.style.pointerEvents="none";
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",{maxZoom:18,subdomains:"abcd",attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:18,subdomains:"abcd",pane:"lab",opacity:.75}).addTo(map);
+const $=id=>document.getElementById(id), sl=$("sl");
+// anéis a partir de Izumo
+[50,100,200].forEach(km=>{ L.circle(IZUMO,{radius:km*1000,color:"rgba(255,255,255,.28)",weight:1.2,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
+  L.marker([IZUMO[0]+km/111,IZUMO[1]],{icon:L.divIcon({className:"ring",html:km+"km",iconSize:[40,10]}),interactive:false}).addTo(map); });
+
+// ===== cores =====
+const lerp=(a,b,t)=>a+(b-a)*t, mix=(c1,c2,t)=>c1.map((v,i)=>Math.round(lerp(v,c2[i],t)));
+const SNOWC=[[200,235,255],[255,255,255]], RAINC=[[60,150,255],[20,70,200]], SLEETC=[[190,150,255],[150,90,240]];
+function pxNow(p,f){ if(p<0.1) return null; const k=Math.min(1,Math.log10(p*10)/Math.log10(60)); // 0.1→0, 6mm→1
+  const base= f>=0.7?SNOWC: f>0.3?SLEETC:RAINC; return [...mix(base[0],base[1],k), Math.round(lerp(f>=0.7?120:110,230,k))]; }
+function pxAcc(cm){ if(cm<0.5) return null; const st=[[0.5,[120,200,255,90]],[5,[90,220,255,170]],[15,[150,120,255,200]],[30,[255,90,190,220]],[60,[255,255,255,235]]];
+  for(let i=st.length-1;i>=0;i--) if(cm>=st[i][0]){ const a=st[i], b=st[i+1]; if(!b) return a[1]; const t=(cm-a[0])/(b[0]-a[0]); return a[1].map((v,j)=>Math.round(lerp(v,b[1][j],t))); } return null; }
+function pxTmp(t){ if(t==null) return null; const st=[[-12,[150,90,255]],[-6,[90,140,255]],[-2,[90,220,255]],[0,[240,240,255]],[2,[255,210,90]],[8,[255,110,70]]];
+  if(t<=st[0][0]) return [...st[0][1],150]; for(let i=0;i<st.length-1;i++){ const a=st[i],b=st[i+1]; if(t<=b[0]){ const k=(t-a[0])/(b[0]-a[0]); return [...mix(a[1],b[1],k),150]; } } return [...st[st.length-1][1],150]; }
+const LEG={now:`<span><span class="bar" style="background:linear-gradient(90deg,#c8ebff,#fff)"></span>雪</span><span><span class="bar" style="background:linear-gradient(90deg,#be96ff,#965af0)"></span>みぞれ</span><span><span class="bar" style="background:linear-gradient(90deg,#3c96ff,#1446c8)"></span>雨</span><span>濃いほど強い</span>`,
+  acc:`<span><span class="bar" style="width:120px;background:linear-gradient(90deg,#78c8ff,#5adcff 25%,#9678ff 50%,#ff5abe 75%,#fff)"></span>1 · 5 · 15 · 30 · 60cm</span><span>いまから選んだ時刻までに積もる雪</span>`,
+  tmp:`<span><span class="bar" style="width:120px;background:linear-gradient(90deg,#965aff,#5a8cff,#5adcff,#f0f0ff,#ffd25a,#ff6e46)"></span>−12 · −6 · −2 · 0 · 2 · 8℃</span><span>0℃以下（白〜青）なら雪になりやすい</span>`};
+
+// ===== camada canvas suave =====
+let G=null, MODE="now", HOURS=[];
+const Wx=L.Layer.extend({
+  onAdd(m){ this._c=L.DomUtil.create("canvas","wxc leaflet-zoom-hide"); m.getPanes().overlayPane.appendChild(this._c); m.on("moveend resize",this._reset,this); m.on("zoomstart",()=>this._c.style.opacity=0); this._reset(); },
+  _reset(){ const m=this._map,s=m.getSize(); L.DomUtil.setPosition(this._c,m.containerPointToLayerPoint([0,0])); this._c.width=s.x; this._c.height=s.y; this._c.style.width=s.x+"px"; this._c.style.height=s.y+"px"; this._c.style.opacity=1; this.redraw(); },
+  redraw(){ const c=this._c, ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height); if(!G) return; const m=this._map, S=5, w=Math.ceil(c.width/S), h=Math.ceil(c.height/S);
+    const off=document.createElement("canvas"); off.width=w; off.height=h; const o=off.getContext("2d"), im=o.createImageData(w,h), hh=+sl.value;
+    const val=(gy,gx)=>{ const a=G.v[gy]&&G.v[gy][gx]; return a; };
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const ll=m.containerPointToLatLng([x*S+S/2,y*S+S/2]); const fy=(ll.lat-G.la0)/G.st, fx=(ll.lng-G.lo0)/G.st;
+      const y0=Math.floor(fy), x0=Math.floor(fx), ty=fy-y0, tx=fx-x0; if(y0<0||x0<0||y0+1>=G.ny||x0+1>=G.nx) continue;
+      const q=[val(y0,x0),val(y0,x0+1),val(y0+1,x0),val(y0+1,x0+1)]; if(q.some(v=>!v)) continue;
+      const bi=k=>{ const g=i=>{ const r=q[i][k]; return r==null?0:r; }; return lerp(lerp(g(0),g(1),tx),lerp(g(2),g(3),tx),ty); };
+      let col;
+      if(MODE==="now"){ const p=bi("p"+hh), s=bi("s"+hh); col=pxNow(p, p>0?Math.min(1,s/0.7/p):0); }
+      else if(MODE==="acc"){ col=pxAcc(bi("a"+hh)); }
+      else { col=pxTmp(bi("t"+hh)); }
+      if(!col) continue; const i=(y*w+x)*4; im.data[i]=col[0]; im.data[i+1]=col[1]; im.data[i+2]=col[2]; im.data[i+3]=col[3]; }
+    o.putImageData(im,0,0); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high"; ctx.drawImage(off,0,0,w*S,h*S); }
+});
+const wx=new Wx().addTo(map);
+
+// ===== dados em grade =====
+let busy=false,lastKey="";
+async function load(){ if(busy) return; const b=map.getBounds().pad(0.15), z=map.getZoom();
+  let st=z>=10?0.04:z>=9?0.07:z>=8?0.1:z>=7?0.18:0.35; const s=b.getSouth(),n=b.getNorth(),w=b.getWest(),e=b.getEast();
+  while(((n-s)/st+2)*((e-w)/st+2)>520) st*=1.15;
+  const la0=Math.floor(s/st)*st, lo0=Math.floor(w/st)*st, ny=Math.ceil((n-la0)/st)+2, nx=Math.ceil((e-lo0)/st)+2;
+  const key=[st.toFixed(3),la0.toFixed(2),lo0.toFixed(2),ny,nx].join(); if(key===lastKey) return; lastKey=key;
+  const la=[],lo=[]; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ la.push(+(la0+y*st).toFixed(3)); lo.push(+(lo0+x*st).toFixed(3)); }
+  busy=true; $("sub").textContent="予報を読み込み中…";
+  try{ const CH=170, parts=[]; for(let k=0;k<la.length;k+=CH) parts.push([la.slice(k,k+CH),lo.slice(k,k+CH)]);
+    const rs=await Promise.all(parts.map(([a,o])=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a.join(",")}&longitude=${o.join(",")}&hourly=precipitation,snowfall,temperature_2m&forecast_hours=25&timezone=Asia%2FTokyo`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(x=>Array.isArray(x)?x:[x])));
+    const all=rs.flat(); HOURS=all[0].hourly.time; const v=[];
+    for(let y=0;y<ny;y++){ v.push([]); for(let x=0;x<nx;x++){ const hr=all[y*nx+x].hourly, cell={}; let acc=0;
+      for(let h=0;h<=24;h++){ cell["p"+h]=hr.precipitation[h]; cell["s"+h]=hr.snowfall[h]; cell["t"+h]=hr.temperature_2m[h]; if(h>0) acc+=hr.snowfall[h]||0; cell["a"+h]=acc; } v[y].push(cell); } }
+    G={la0,lo0,st,ny,nx,v}; wx.redraw(); setT();
+  }catch(e){ $("sub").textContent="予報を読み込めませんでした（通信を確認）"; lastKey=""; }
   busy=false; }
-map.on("moveend",()=>{ clearTimeout(load.t); load.t=setTimeout(load,350); });
-sl.oninput=draw;
-let timer=null; document.getElementById("play").onclick=function(){ if(timer){ clearInterval(timer); timer=null; this.textContent="▶"; return; } this.textContent="⏸"; timer=setInterval(()=>{ sl.value=(+sl.value+1)%13; draw(); },900); };
-// ===== radar (RainViewer, observado) =====
-let radar=null;
-document.getElementById("radar").onclick=async function(){ if(radar){ map.removeLayer(radar); radar=null; this.classList.remove("on"); return; }
+map.on("moveend",()=>{ clearTimeout(load.t); load.t=setTimeout(load,300); });
+
+// ===== linha do tempo =====
+function setT(){ const h=+sl.value, t=HOURS[h]; if(!t) return; const hr=+t.slice(11,13), night=hr>=17||hr<7;
+  $("tl").innerHTML=`${+t.slice(5,7)}/${+t.slice(8,10)} ${hr}時 ${night?"🌙":"☀️"}<small>${h===0?"いま":"+"+h+"時間"}</small>`;
+  $("sub").textContent=MODE==="now"?"1時間に降る雪・みぞれ・雨（予報）":MODE==="acc"?`いま→${hr}時までに積もる雪（予報）`:"気温（地上2m・予報）";
+  if(!$("dn").children.length){ $("dn").innerHTML=HOURS.map(x=>{ const k=+x.slice(11,13); return `<span style="background:${k>=17||k<7?"#1c2b4a":"#41587d"}"></span>`; }).join("");
+    $("tk").innerHTML=[0,6,12,18,24].map(i=>`<span>${HOURS[i]?+HOURS[i].slice(11,13)+"時":""}</span>`).join(""); } }
+sl.oninput=()=>{ wx.redraw(); setT(); };
+let timer=null; $("play").onclick=function(){ if(timer){ clearInterval(timer); timer=null; this.textContent="▶"; return; } this.textContent="⏸"; timer=setInterval(()=>{ sl.value=(+sl.value+1)%25; wx.redraw(); setT(); },700); };
+$("mode").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; MODE=b.dataset.m; [...$("mode").children].forEach(x=>x.classList.toggle("on",x===b)); $("lg").innerHTML=LEG[MODE]; if(MODE==="acc"&&+sl.value===0){ sl.value=12; } wx.redraw(); setT(); };
+$("lg").innerHTML=LEG.now;
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const g=GO[b.dataset.go]; map.flyTo(g[0],g[1],{duration:.8}); });
+// ===== localização =====
+let meM=null; $("me").onclick=()=>{ if(!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p=>{ const ll=[p.coords.latitude,p.coords.longitude]; if(meM) meM.setLatLng(ll); else meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[14,14]})}).addTo(map); map.flyTo(ll,9); },()=>toast("現在地を取得できませんでした")); };
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
+// ===== radar observado =====
+let radar=null; $("radar").onclick=async function(){ if(radar){ map.removeLayer(radar); radar=null; this.classList.remove("on"); this.textContent="📡 実況レーダー"; return; }
   try{ const j=await fetch("https://api.rainviewer.com/public/weather-maps.json").then(r=>r.json()); const f=j.radar.past[j.radar.past.length-1];
-    radar=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:400,attribution:'<a href="https://www.rainviewer.com/" target="_blank">RainViewer</a>'}).addTo(map);
-    this.classList.add("on"); const d=new Date(f.time*1000); this.textContent=`📡 レーダー実況 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`; }catch(e){ alert("レーダーを読み込めませんでした"); } };
-document.getElementById("izumo").onclick=()=>map.setView(IZUMO,9);
-document.getElementById("hiro").onclick=()=>map.setView(HIRO,9);
-document.getElementById("ensei").onclick=()=>map.setView([36.6,137.9],8);
+    radar=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/4/1_1.png`,{opacity:.75,maxNativeZoom:7,maxZoom:18,zIndex:420,attribution:'<a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);
+    const d=new Date(f.time*1000); this.classList.add("on"); this.textContent=`📡 実況 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}（タップで消す）`; }catch(e){ toast("レーダーを読み込めませんでした"); } };
+
 // ===== estações =====
-let SNOW=null;
-function stColor(sp){ const st=sp&&sp.season&&sp.season.st||""; if(/一部滑走可|全面滑走可|滑走可/.test(st)&&!/不可/.test(st)) return "#3bc9db"; if(/オープン前|滑走不可|営業終了|クローズ/.test(st)) return "#e03131"; return "#868e96"; }
-function drawStations(){ Object.entries(ST).forEach(([id,s])=>{ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const cm=sp&&sp.cm; const c=stColor(sp);
-  const big=cm>=200?"#1b1b8f":cm>=100?"#1c6fd1":null;
-  const m=L.circleMarker(s.ll,{radius:9,color:"#fff",weight:2,fillColor:big||c,fillOpacity:1}).addTo(map);
-  const st=sp&&sp.season&&sp.season.st||"不明"; const op=sp&&sp.season&&sp.season.open;
-  m.bindPopup(`<b>${s.ja}</b><br>${st}${/オープン前/.test(st)&&op?`（${+op.slice(5,7)}/${+op.slice(8,10)}オープン）`:""}<br>積雪：${cm!=null?cm+" cm":"—"}${sp&&sp.date?`（${+sp.date.slice(5,7)}/${+sp.date.slice(8,10)}）`:""}<br><a href="${new URL(s.pg,"https://massakio-png.github.io/snow_izumo/mapa/").href}" target="_blank" rel="noopener">予報ページを開く →</a>`);
-  L.marker(s.ll,{icon:L.divIcon({className:"stl",html:s.ja+(cm!=null?` ${cm}cm`:""),iconSize:[0,0],iconAnchor:[-12,6]}),interactive:false}).addTo(map); }); }
-fetch("https://massakio-png.github.io/snow_izumo/snow.json?t="+Date.now()).then(r=>r.json()).catch(()=>fetch("../snow.json").then(r=>r.json())).then(j=>{ SNOW=j; }).catch(()=>{}).finally(drawStations);
+let SNOW=null; const MK={};
+function stState(sp){ const st=sp&&sp.season&&sp.season.st||""; if(/滑走可/.test(st)&&!/不可/.test(st)) return ["#40c057","滑走可"]; if(/オープン前/.test(st)) return ["#fab005","オープン前"]; if(/滑走不可|営業終了|クローズ/.test(st)) return ["#fa5252","滑走不可"]; return ["#868e96","不明"]; }
+function morningWin(){ const n=new Date(Date.now()+9*3600e3); let d=n.toISOString().slice(0,10); if(n.getUTCHours()>=9){ d=new Date(n.getTime()+864e5).toISOString().slice(0,10); }
+  const p=new Date(new Date(d+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10); return [p+"T17:00", d+"T09:00", d]; }
+async function stationFc(){ const ids=Object.keys(ST), [a,b,d]=morningWin();
+  try{ const j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ids.map(i=>ST[i].ll[0]).join(",")}&longitude=${ids.map(i=>ST[i].ll[1]).join(",")}&elevation=${ids.map(i=>Math.round((ST[i].b+ST[i].t)/2)).join(",")}&hourly=snowfall&past_days=1&forecast_days=3&timezone=Asia%2FTokyo`).then(r=>r.json());
+    const arr=Array.isArray(j)?j:[j];
+    ids.forEach((id,k)=>{ const h=arr[k].hourly; let s=0; h.time.forEach((t,i)=>{ if(t>=a&&t<=b) s+=h.snowfall[i]||0; }); ST[id].mn=s; });
+    const top=ids.filter(i=>ST[i].mn>=0.5).sort((x,y)=>ST[y].mn-ST[x].mn).slice(0,6);
+    $("rk").innerHTML=top.length?top.map((id,i)=>`<li data-id="${id}"><span class="n">${i+1}</span><span class="nm">${ST[id].ja}</span><span class="v">${ST[id].mn>=10?Math.round(ST[id].mn):ST[id].mn.toFixed(1)}cm</span></li>`).join(""):`<li class="note">明朝はどこもほぼ新雪なし</li>`;
+    $("rank").querySelector("summary i").textContent=`${+d.slice(5,7)}/${+d.slice(8,10)}の朝`;
+    $("rk").querySelectorAll("li[data-id]").forEach(li=>li.onclick=()=>{ const s=ST[li.dataset.id]; map.flyTo(s.ll,10,{duration:.8}); setTimeout(()=>MK[li.dataset.id]&&MK[li.dataset.id].openPopup(),900); });
+  }catch(e){ $("rk").innerHTML=`<li class="note">予報を読み込めませんでした</li>`; }
+  drawStations(); }
+function drawStations(){ Object.entries(ST).forEach(([id,s])=>{ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const cm=sp&&sp.cm; const [c,lbl]=stState(sp); const mn=s.mn||0;
+  const nw=mn>=15?`<span class="hot">🔥+${Math.round(mn)}</span>`:mn>=3?`<span class="pw">❄+${Math.round(mn)}</span>`:"";
+  const html=`<div class="chip"><span class="d" style="background:${c}"></span><span class="lb">${s.ja}${cm!=null?` <em>${cm}cm</em>`:""} ${nw}</span></div>`;
+  if(MK[id]) map.removeLayer(MK[id]);
+  const m=L.marker(s.ll,{icon:L.divIcon({className:"",html,iconSize:[0,0]}),zIndexOffset:Math.round(mn*10)}).addTo(map); MK[id]=m;
+  const op=sp&&sp.season&&sp.season.open;
+  m.bindPopup(`<b>${s.ja}</b><br><span style="color:${c}">●</span> ${lbl}${lbl==="オープン前"&&op?`（${+op.slice(5,7)}/${+op.slice(8,10)}〜）`:""}<br>積雪 ${cm!=null?cm+" cm":"—"}${sp&&sp.date?`（${+sp.date.slice(5,7)}/${+sp.date.slice(8,10)}）`:""}<br>明朝の新雪（予報）${mn>=0.5?`<b style="color:#7ad7ff">${mn>=10?Math.round(mn):mn.toFixed(1)} cm</b>`:"ほぼ0"}${s.pg?`<br><a href="${new URL(s.pg,"https://massakio-png.github.io/snow_izumo/mapa/").href}" target="_blank" rel="noopener">くわしい予報 →</a>`:""}`); });
+  const zz=()=>document.querySelectorAll(".chip").forEach(e=>e.classList.toggle("sm",map.getZoom()<7)); zz(); map.off("zoomend",zz); map.on("zoomend",zz); }
+fetch("https://massakio-png.github.io/snow_izumo/snow.json?t="+Date.now()).then(r=>r.json()).then(j=>{ SNOW=j; }).catch(()=>{}).finally(stationFc);
+$("back").onclick=e=>{ if(history.length>1&&document.referrer){ e.preventDefault(); history.back(); } };
+if(innerWidth>=700) $("rank").open=true;
 load();
 </script>
 </body></html>
