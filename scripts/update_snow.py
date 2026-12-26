@@ -13,7 +13,7 @@ UA = {"User-Agent": "Mozilla/5.0 (snow_izumo bot; +https://github.com/massakio-p
 WN = {  # id da página -> id do Weathernews
     "kotobiki": "36804", "daisen": "36904", "masumizu": "36907",
     "mizuho": "36801", "osorakan": "36706", "megahira": "36720", "wakasa": "36805",
-    "hachikita": "36301", "yawata": "36712",
+    "hachikita": "36301", "hachi": "36310", "yawata": "36712",
     "osa": "36703",  # Geihoku Kōgen Osa (só na página 16日間予報 / yoho)
     # Hakuba (só na página hakuba/)
     "happo": "34810", "tsugaike": "34808", "goryu": "34811", "h47": "34859",
@@ -128,7 +128,7 @@ def main():
                 spots.setdefault(key, {})["season"] = old[key]["season"]
     # Daisen: abertura prevista para 28/12/2026 se nevar (TSK さんいん中央テレビ, 24/12). Vale enquanto ainda "オープン前".
     # Datas de abertura anunciadas nos sites oficiais (valem só enquanto a estação ainda está "オープン前")
-    for key, ymd in [("daisen", "2026-12-28"), ("hachikita", "2026-12-28"), ("mizuho", "2026-12-27"),
+    for key, ymd in [("daisen", "2026-12-28"), ("hachikita", "2026-12-28"), ("hachi", "2026-12-28"), ("mizuho", "2026-12-27"),
                      ("masumizu", "2026-12-27"), ("wakasa", "2026-12-27"), ("osorakan", "2026-12-27")]:
         se_ = spots.get(key, {}).get("season")
         if se_ and se_.get("st") == "オープン前" and today <= ymd:
@@ -239,6 +239,7 @@ def main():
     for key, url, fn in [("osorakan", "https://osorakan.co.jp/winter/course", PX.osorakan),
                          ("wakasa", "https://hyounosen-ski.jp/slope-condition", PX.wakasa),
                          ("hachikita", "https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/", PX.hachikita),
+                         ("hachi", "https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/", PX.hachi),
                          ("masumizu", "https://www.masumizu.net/ski/api/today.php", PX.masumizu)]:
         try:
             p = fn(get(url))

@@ -94,13 +94,18 @@ HKN = {"パノラマゲレンデ": "Panorama", "中央ゲレンデ": "Chūō", "
        "北壁": "Hokuheki", "アルペンコース": "Alpen", "チャレンジコース": "Challenge", "チャレンジ迂回コース": "Challenge (desvio)",
        "アルペン林間コース": "Alpen Rinkan", "山麓林間コース": "Sanroku Rinkan", "ネイチャーゾーン": "Nature Zone",
        "ミニスノーパーク": "Mini Snow Park", "クッションキッカー　トンデミー": "Kicker Tondemii", "タイムチャレンジ": "Time Challenge",
-       "パノラマこぶコース": "Panorama (bumps)", "上級者向けトレーニングこぶコース": "Bumps (avançado)", "ハチ北キッズパーク": "Kids Park"}
+       "パノラマこぶコース": "Panorama (bumps)", "上級者向けトレーニングこぶコース": "Bumps (avançado)", "ハチ北キッズパーク": "Kids Park",
+       "ハチキッズパーク": "Kids Park", "ハチスノーランド": "Snow Land", "林間コース": "Rinkan", "ジャイアントコース": "Giant"}
 
 
-def hachikita(raw):
+def hachi(raw):
+    return hachikita(raw, 1)
+
+
+def hachikita(raw, idx=2):
     j = json.loads(raw)
     c = j["Conditions"]
-    c = c["2"] if isinstance(c, dict) and "2" in c else (c[2] if isinstance(c, list) else None)
+    c = c[str(idx)] if isinstance(c, dict) and str(idx) in c else (c[idx] if isinstance(c, list) else None)
     if not c:
         return None
     c = c["Condition"]
