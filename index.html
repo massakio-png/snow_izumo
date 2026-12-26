@@ -617,16 +617,28 @@ const ISJA=(()=>{ try{ return localStorage.getItem("snowLang")==="ja"; }catch(e)
 const PJ=(p,j)=>ISJA?j:p;
 const fmtM=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",ISJA?".":",");
 function dLab(ds){ const dt=new Date(ds+"T12:00:00+09:00"), w=dt.getDay(); return ISJA?`${+ds.slice(5,7)}/${+ds.slice(8)}(${"日月火水木金土"[w]})`:`${WD[w]} ${ds.slice(8)}/${ds.slice(5,7)}`; }
+
+// tipo de neve: temperatura + quantidade que cai à noite (manhã) e de dia (tarde)
+function snowQ(sv,dv,tmin,tmax,rain,ja){ const T=(p,j)=>ja?j:p; let q,qc;
+  if(sv<0.5){ q=tmin<=-2?T("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):T("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; }
+  else { const tq=tmin<=-7?T("pó leve e seco","軽いパウダー（さらさら）"):tmin<=-3?T("neve leve","軽めの雪"):tmin<=0?T("neve um pouco pesada","やや重い雪"):T("neve molhada e pesada","湿った重い雪")+(rain>=1?T(" com chuva","・雨まじり"):"");
+    qc=tmin<=-3?"p":tmin<=0?"m":"w";
+    if(sv<3) q=T("Camada fina","うっすら新雪")+T(" · ","・")+tq+T(" (embaixo, pista dura)","（下は固いバーン）");
+    else if(sv<10) q=T("Neve nova","新雪")+T(" · ","・")+tq;
+    else if(sv<25) q=T("Boa camada de neve nova","たっぷり新雪")+T(" · ","・")+tq;
+    else { q=T("Neve funda","深雪")+T(" · ","・")+tq+T(" (prancha: peso no pé de trás)","（ボードは後ろ足重心で）"); if(qc==="p") qc="p"; } }
+  let pm;
+  if(dv!=null&&dv>=3) pm=T(`Continua nevando de dia (~${Math.round(dv)} cm): a pista se renova à tarde`,`日中も雪（約${Math.round(dv)}cm）：午後も新雪が積もり、バーンが入れ替わる`);
+  else if(dv!=null&&dv>=0.5) pm=T("Um pouco de neve de dia: a tarde fica parecida com a manhã","日中も少し雪：午後も朝に近い雪");
+  else if(tmax!=null&&tmax>=3) pm=T("Sem neve de dia e mais quente: à tarde a neve fica pesada e molhada","日中は雪なし・気温が上がる：午後は重く湿った雪に");
+  else if(tmax!=null&&tmax>=0) pm=T("Sem neve de dia: à tarde a neve fica um pouco mais pesada e marcada","日中は雪なし：午後は少し重く、荒れてくる");
+  else pm=T("Sem neve de dia e frio: a neve se mantém, mas vai ficando marcada","日中は雪なし・低温：雪質は保たれるが、だんだん荒れてくる");
+  return {q,qc,pm}; }
 function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=9) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
   const sv=d.sn_night[i]||0, dv=d.sn_day?d.sn_day[i]:null, tmin=d.temperature_2m_min[i], rain=(d.rain_c&&d.rain_c[i])||0;
-  let q,qc;
-  if(sv<0.5){ q=tmin<=-2?PJ("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):PJ("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; }
-  else if(tmin<=-7){ q=PJ("Pó leve e seco (powder)","軽いパウダー（さらさら）"); qc="p"; }
-  else if(tmin<=-3){ q=PJ("Neve nova leve","軽めの新雪"); qc="p"; }
-  else if(tmin<=0){ q=PJ("Neve nova um pouco pesada","やや重い新雪"); qc="m"; }
-  else { q=PJ("Neve molhada e pesada","湿った重い雪")+(rain>=1?PJ(" · com chuva","・雨まじり"):""); qc="w"; }
+  const {q,qc,pm}=snowQ(sv,dv,tmin,d.temperature_2m_max[i],rain,ISJA);
   let rd;
   if(sv>=0.5) rd=PJ("❄️ Estrada com neve e gelo: pneu de neve (studless) obrigatório; leve correntes por segurança","❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心");
   else if(tmin<=0) rd=PJ("🧊 Cuidado com gelo na pista de manhã e à noite: pneu de neve obrigatório","🧊 朝晩は路面凍結に注意：スタッドレス必須");
@@ -634,6 +646,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   return `<div class="morn"><div class="mt">${PJ(`🌅 Manhã de ${dLab(d.time[i])} (na abertura)`,`🌅 ${dLab(d.time[i])} の朝（オープン時）の目安`)}</div>
     <div class="mgr"><div><small>${PJ("🌙 Neve nova da noite (16h da véspera–9h)","🌙 夜のあいだの新雪（前日16時〜9時）")}</small><b>${sv>=0.5?fmtM(sv)+" cm":PJ("quase 0","ほぼ0")}</b></div><div><small>${PJ("Tipo de neve","雪質")}</small><b class="q${qc}">${q}</b></div></div>
     ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
+    <div class="ln">${PJ("🕑 Neve à tarde: ","🕑 午後の雪：")}${pm}</div>
     <div class="ln">${rd}</div>
     <div class="ln mut">${PJ("Estimativa pela temperatura e neve previstas na altitude do meio da pista. Confira a situação real das estradas no site da estação e nas informações de trânsito.","予報（ゲレンデ中腹の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。")}</div></div>`; }
 // ===== Comparar previsões (modelos), igual à página 遠征 =====

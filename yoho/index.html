@@ -698,16 +698,28 @@ function tripBox(id){ const T=TRIP[id]; if(!T) return ""; const t=T[ORIG], o=ORI
     <div class="seg orseg">${Object.entries(ORIGS).map(([k,v])=>`<button type="button" data-or="${k}" class="${k===ORIG?"on":""}">${v.n}から</button>`).join("")}</div>
     <div class="trg"><div><small>距離</small><b>${t[1]} km</b></div><div><small>運転時間</small><b>${Math.floor(t[0]/60)}時間${t[0]%60}分</b></div><div><small>高速代（ETC・普通車）</small><b>${fee?yenJ(fee):"無料"}</b><em>${fee?`${o.ic}→${t[2]}IC`:`山陰道（無料区間）→${t[2]}IC`}</em></div><div><small>8時オープンに着くには</small><b>${hhmm(dep)} 出発</b><em>${dep>8*60?"前日の夜":"当日"}・休憩と雪道の余裕込み</em></div></div>
     <div class="ln mut">${o.from}からの目安。時間はGoogleマップ、料金はドラぷら（ETC）で調べました。${ORIG==="hiroshima"?"広島高速の料金は含みません。":""}深夜割引や渋滞・雪で変わります。出発時刻は運転時間に2時間ごと15分の休憩と30分の余裕を足して計算。（2026/12/24 調べ）</div></div>`; }
+
+// tipo de neve: temperatura + quantidade que cai à noite (manhã) e de dia (tarde)
+function snowQ(sv,dv,tmin,tmax,rain,ja){ const T=(p,j)=>ja?j:p; let q,qc;
+  if(sv<0.5){ q=tmin<=-2?T("Sem neve nova · pista dura, pode ter gelo","新雪なし・固い圧雪やアイスバーンになりやすい"):T("Sem neve nova · pista mais macia","新雪なし・やわらかめのバーン"); qc="n"; }
+  else { const tq=tmin<=-7?T("pó leve e seco","軽いパウダー（さらさら）"):tmin<=-3?T("neve leve","軽めの雪"):tmin<=0?T("neve um pouco pesada","やや重い雪"):T("neve molhada e pesada","湿った重い雪")+(rain>=1?T(" com chuva","・雨まじり"):"");
+    qc=tmin<=-3?"p":tmin<=0?"m":"w";
+    if(sv<3) q=T("Camada fina","うっすら新雪")+T(" · ","・")+tq+T(" (embaixo, pista dura)","（下は固いバーン）");
+    else if(sv<10) q=T("Neve nova","新雪")+T(" · ","・")+tq;
+    else if(sv<25) q=T("Boa camada de neve nova","たっぷり新雪")+T(" · ","・")+tq;
+    else { q=T("Neve funda","深雪")+T(" · ","・")+tq+T(" (prancha: peso no pé de trás)","（ボードは後ろ足重心で）"); if(qc==="p") qc="p"; } }
+  let pm;
+  if(dv!=null&&dv>=3) pm=T(`Continua nevando de dia (~${Math.round(dv)} cm): a pista se renova à tarde`,`日中も雪（約${Math.round(dv)}cm）：午後も新雪が積もり、バーンが入れ替わる`);
+  else if(dv!=null&&dv>=0.5) pm=T("Um pouco de neve de dia: a tarde fica parecida com a manhã","日中も少し雪：午後も朝に近い雪");
+  else if(tmax!=null&&tmax>=3) pm=T("Sem neve de dia e mais quente: à tarde a neve fica pesada e molhada","日中は雪なし・気温が上がる：午後は重く湿った雪に");
+  else if(tmax!=null&&tmax>=0) pm=T("Sem neve de dia: à tarde a neve fica um pouco mais pesada e marcada","日中は雪なし：午後は少し重く、荒れてくる");
+  else pm=T("Sem neve de dia e frio: a neve se mantém, mas vai ficando marcada","日中は雪なし・低温：雪質は保たれるが、だんだん荒れてくる");
+  return {q,qc,pm}; }
 function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=OPEN_H) i++; if(i>=d.time.length) return "";
   const sv=(d.sn_night&&d.sn_night[i])||0, tmin=d.temperature_2m_min[i], tmax=d.temperature_2m_max[i], rain=(d.rain_sum?d.rain_sum[i]:0)||0;
-  let q, qc;
-  if(sv<0.5) { q=tmin<=-2?"新雪なし・固い圧雪やアイスバーンになりやすい":"新雪なし・やわらかめのバーン"; qc="n"; }
-  else if(tmin<=-7) { q="軽いパウダー（さらさら）"; qc="p"; }
-  else if(tmin<=-3) { q="軽めの新雪"; qc="p"; }
-  else if(tmin<=0) { q="やや重い新雪"; qc="m"; }
-  else { q="湿った重い雪"+(rain>=1?"・雨まじり":""); qc="w"; }
+  const dvq=d.sn_day?d.sn_day[i]:null; const {q,qc,pm}=snowQ(sv,dvq,tmin,tmax,rain,true);
   let r;
   if(sv>=0.5) r="❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
@@ -715,6 +727,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   return `<div class="cbox morn"><div class="ct2">🌅 ${dl(d.time[i])} の朝（オープン時）の目安</div>
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
+    <div class="ln">🕑 午後の雪：${pm}</div>
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
