@@ -219,6 +219,7 @@
   .rh .tot.pre .l2{font-size:.9em;font-weight:500}
   .rh .tot.pre{font-size:.58rem;letter-spacing:-.02em}
   .cbox.acc{margin-top:8px}
+  .rh .tot.pre+.tot{display:block;width:max-content;margin-top:3px}
 </style>
 </head>
 <body class="noexp">
@@ -521,7 +522,7 @@ function render(){
       const pz= sv>=0.5?`<div class="pz on">${fmt(sv)}<small>cm</small></div>${wr?`<div class="wr" title="風の影響：風が当たる場所 約${fmt(sv-wr.l)}cm／吹きだまり 約${fmt(sv+wr.g)}cm">−${Math.round(wr.l)}/+${Math.round(wr.g)}</div>`:""}`: pr>=1?`<div class="pz rain">💧 ${fmt(pr)}<small>mm</small></div>`: (kd==="nevefraca"||sv>0)?`<div class="pz">&lt; ${fmt(0.5)}<small>cm</small></div>`:`<div class="pz">–</div>`;
       const cl=["fcd",topDay[i]===s.id?"top":"",i>=10?"far":""].join(" ");
       return `<td${i===10?' class="far1"':""} data-i="${i}"><div class="${cl}" title="${nm(s)} · ${dl(ds)} · ${ICL[kd]}"><div class="ic">${IC[kd]}</div>${pz}<div class="tp"><span class="lo">${Math.round(mn)}°</span> <span class="hi">${Math.round(mx)}°</span></div>${wdl(d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null,d.wind_direction_10m_dominant?d.wind_direction_10m_dominant[i]:null)}</div></td>`;}).join("");
-    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ if(preOpen(s.id)) return openChip(s.id); const x=depth(s.id); return x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:`<span class="tot">—</span>`;})()}</th>${cells}</tr>`;}).join("");
+    return `<tr><th class="rh" scope="row" data-st="${s.id}"><span class="nm">${nm(s)}</span>${(()=>{ const oc=preOpen(s.id)?openChip(s.id):""; const x=depth(s.id); return oc+(x?`<span class="tot${x.v>0?" on":""}${x.m?"":" est"}">${x.m?"":"≈ "}${x.v} cm</span>${x.m&&ptShort(s.id)?`<span class="tpt">${ptShort(s.id)}</span>`:""}`:(oc?"":`<span class="tot">—</span>`));})()}</th>${cells}</tr>`;}).join("");
   const sl=wrap.scrollLeft;
   wrap.innerHTML= rows.length? `<table>${head}<tbody>${body}</tbody></table>` : `<div class="msg">${L("Escolha pelo menos uma estação no painel.","パネルでスキー場を1つ以上選んでください。")}</div>`;
   wrap.scrollLeft=sl;
