@@ -776,7 +776,7 @@ function snowQ(sv,dv,tmin,tmax,rain,ja){ const T=(p,j)=>ja?j:p; let q,qc;
     if(sv<3) q=T("Camada fina","うっすら新雪")+T(" · ","・")+tq+T(" (embaixo, pista dura)","（下は固いバーン）");
     else if(sv<10) q=T("Neve nova","新雪")+T(" · ","・")+tq;
     else if(sv<25) q=T("Boa camada de neve nova","たっぷり新雪")+T(" · ","・")+tq;
-    else { q=T("Neve funda","深雪")+T(" · ","・")+tq+T(" (prancha: peso no pé de trás)","（ボードは後ろ足重心で）"); if(qc==="p") qc="p"; } }
+    else { q=T("Neve funda","深雪")+T(" · ","・")+tq; if(qc==="p") qc="p"; } }
   let pm;
   if(dv!=null&&dv>=3) pm=T(`Continua nevando de dia (~${Math.round(dv)} cm): a pista se renova à tarde`,`日中も雪（約${Math.round(dv)}cm）：午後も新雪が積もり、バーンが入れ替わる`);
   else if(dv!=null&&dv>=0.5) pm=T("Um pouco de neve de dia: a tarde fica parecida com a manhã","日中も少し雪：午後も朝に近い雪");
