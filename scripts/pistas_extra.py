@@ -1,0 +1,147 @@
+"""Pistas e lifts abertos (sites oficiais) de Osorakan, Wakasa, Hachi Kita e Masumizu.
+
+Cada função recebe o texto/JSON já baixado e devolve o dicionário "pistas" no mesmo
+formato usado na página: {d, h, src, open, closed, lifts, note}. Devolve None se não achou nada.
+Daisen e Mizuho não publicam a situação das pistas em formato legível sem navegador.
+"""
+import re, json, datetime
+
+JST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+def _now():
+    return datetime.datetime.now(JST)
+
+
+def _txt(html):
+    html = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html)
+    t = re.sub(r"<[^>]+>", " ", html)
+    t = t.replace("&nbsp;", " ").replace("&#8451;", "℃").replace("&frasl;", "/")
+    return re.sub(r"\s+", " ", t)
+
+
+# ---------- Osorakan (osorakan.co.jp/winter/course) ----------
+OSO = {"ブナ坂第1": "Bunazaka 1", "ブナ坂第2": "Bunazaka 2", "林間": "Rinkan", "ヒエ畑第1": "Hiebata 1",
+       "ポールパーク": "Pole Park", "ヒエ畑第2": "Hiebata 2", "二軒小屋": "Nikengoya", "古屋敷": "Furuyashiki",
+       "立山尾根": "Tateyama One", "立山谷": "Tateyama Tani", "堀割": "Horiwari", "立山平": "Tateyama Taira",
+       "牛小屋": "Ushigoya", "スノーパーク": "Snow Park", "エコロジー": "Ecology", "砥石郷": "Toishigō", "夏焼": "Natsuyake"}
+
+
+def _oso_open(st):
+    """True = funcionando, 'p' = parcial, False = parado."""
+    if re.search(r"運休|準備中|待ち|中止|停止|クローズ|予定", st):
+        return False
+    if re.search(r"一部", st):
+        return "p"
+    return bool(re.search(r"運行中|運行|営業中|滑走可|OPEN|オープン", st))
+
+
+def osorakan(html):
+    segs = re.split(r'<h6 class="lift-name">', html)[1:]
+    if not segs:
+        return None
+    lifts, course, notes = {}, {}, set()
+    for sg in segs:
+        lift = re.sub(r"<[^>]+>.*", "", sg.split("</h6>")[0]).strip()
+        m = re.search(r'operation-status">\s*<p[^>]*>\s*<span>(.*?)</span>\s*</p>\s*</td>\s*<td>(.*?)</td>', sg, re.S)
+        if not m:
+            continue
+        st = (m.group(1) + " " + m.group(2)).strip()
+        ok = _oso_open(m.group(1)) if not re.search(r"運休|準備中|待ち|中止|停止", m.group(1)) else False
+        mm = re.search(r"(\d+)/(\d+)\(.\)\s*(\d+)時より運行開始予定", m.group(2))
+        if mm:
+            notes.add(f"Lifts começam a funcionar em {mm.group(2)}/{mm.group(1)}, às {mm.group(3)}h")
+        lifts[lift] = ok or lifts.get(lift, False)
+        for n in re.findall(r'<p class="course-name">\s*□\s*(.*?)\s*</p>', sg):
+            n = re.sub(r"(コース|ゲレンデ)$", "", n.strip())
+            course[n] = ok or course.get(n, False)
+    if not lifts:
+        return None
+    n = _now()
+    return {"d": n.strftime("%Y-%m-%d"), "h": None, "src": "site oficial",
+            "open": [OSO.get(k, k) + (" (parcial)" if v == "p" else "") for k, v in course.items() if v],
+            "closed": [OSO.get(k, k) for k, v in course.items() if not v],
+            "lifts": [sum(1 for v in lifts.values() if v), len(lifts)],
+            "note": sorted(notes)[0] if notes else None}
+
+
+# ---------- Wakasa Hyōnosen (hyounosen-ski.jp/slope-condition) ----------
+WAK = {"ロマンス": "Romance", "パノラマ": "Panorama", "チャレンジ": "Challenge", "いぬわし": "Inuwashi", "若桜観光": "Wakasa Kankō"}
+
+
+def wakasa(html):
+    t = _txt(html)
+    ls = re.findall(r"第?[0-9１-９]*\s*(ロマンス|パノラマ|チャレンジ|いぬわし|若桜観光)リフト\s*([○◯△✕×])", t)
+    if not ls:
+        return None
+    tm = re.search(r"(\d{1,2})\.(\d{1,2})\s*(AM|PM)\s*(\d{1,2}):(\d{2})\s*更新", t)
+    n = _now()
+    d, h = n.strftime("%Y-%m-%d"), None
+    if tm:
+        hh = int(tm.group(4)) % 12 + (12 if tm.group(3) == "PM" else 0)
+        d, h = f"{n.year}-{int(tm.group(1)):02d}-{int(tm.group(2)):02d}", f"{hh}:{tm.group(5)}"
+    on = lambda m: m in "○◯△"
+    return {"d": d, "h": h, "src": "site oficial", "liftsOnly": True,
+            "open": [WAK[n_] + (" (parcial)" if m == "△" else "") for n_, m in ls if on(m)],
+            "closed": [WAK[n_] for n_, m in ls if not on(m)],
+            "lifts": [sum(1 for _, m in ls if on(m)), len(ls)],
+            "note": None}
+
+
+# ---------- Hachi Kita (hachi-hachikita.co.jp/sys/ajaxconnections/index/) ----------
+HKN = {"パノラマゲレンデ": "Panorama", "中央ゲレンデ": "Chūō", "ファミリーゲレンデ": "Family", "野間ゲレンデ": "Noma",
+       "スカイロード（上部）": "Sky Road (alto)", "スカイロード（下部）": "Sky Road (baixo)", "樹氷コース": "Juhyō",
+       "北壁": "Hokuheki", "アルペンコース": "Alpen", "チャレンジコース": "Challenge", "チャレンジ迂回コース": "Challenge (desvio)",
+       "アルペン林間コース": "Alpen Rinkan", "山麓林間コース": "Sanroku Rinkan", "ネイチャーゾーン": "Nature Zone",
+       "ミニスノーパーク": "Mini Snow Park", "クッションキッカー　トンデミー": "Kicker Tondemii", "タイムチャレンジ": "Time Challenge",
+       "パノラマこぶコース": "Panorama (bumps)", "上級者向けトレーニングこぶコース": "Bumps (avançado)", "ハチ北キッズパーク": "Kids Park"}
+
+
+def hachikita(raw):
+    j = json.loads(raw)
+    c = j["Conditions"]
+    c = c["2"] if isinstance(c, dict) and "2" in c else (c[2] if isinstance(c, list) else None)
+    if not c:
+        return None
+    c = c["Condition"]
+    day = c.get("today")
+    if not day or day < _now().strftime("%Y-%m-%d"):
+        return None  # relatório antigo (fora da temporada)
+    cs, ls = [], []
+    for i in range(1, 31):
+        n, v = c.get(f"couse_name{i}"), str(c.get(f"couse_condition{i}", "0"))
+        if not n or v == "0":
+            continue
+        (ls if "リフト" in n else cs).append((n, v))
+    if not cs and not ls:
+        return None
+    return {"d": day, "h": None, "src": "site oficial",
+            "open": [HKN.get(n, n) + (" (parcial)" if v == "2" else "") for n, v in cs if v in ("2", "3")],
+            "closed": [HKN.get(n, n) for n, v in cs if v == "1"],
+            "lifts": [sum(1 for _, v in ls if v in ("2", "3")), len(ls)] if ls else None}
+
+
+# ---------- Masumizu (masumizu.net/ski/api/today.php) ----------
+MSZ = {"lift": "Lift 2", "beginner": "Main", "kids": "Área de neve (kids)", "rinkan": "Rinkan", "item": "Itens (park)"}
+
+
+def masumizu(raw):
+    j = json.loads(raw)
+    t = j.get("today") or {}
+    up = t.get("updated")
+    if not up or up[:10] != _now().strftime("%Y-%m-%d"):
+        return None  # só vale o relatório de hoje
+    a = t.get("areas") or {}
+    items = [(k, a.get(k)) for k in ("beginner", "rinkan", "kids", "item")]
+    raw = t.get("note") or ""
+    parts = []
+    m1 = re.search(r"キッズ\S*\s*(\d{1,2}:\d{2})", raw)
+    m2 = re.search(r"第?2?リフト\s*(\d{1,2}:\d{2})", raw)
+    if m1: parts.append(f"área infantil a partir das {m1.group(1)}")
+    if m2: parts.append(f"lift a partir das {m2.group(1)}")
+    note = ("Hoje: " + " · ".join(parts)) if parts else None
+    return {"d": up[:10], "h": up[11:16], "src": "site oficial",
+            "open": [MSZ[k] + (" (parcial)" if v == "d" else "") for k, v in items if v in ("o", "d")],
+            "closed": [MSZ[k] for k, v in items if v == "x"],
+            "lifts": [1 if a.get("lift") in ("o", "d") else 0, 1],
+            "note": note, "openSt": t.get("open")}

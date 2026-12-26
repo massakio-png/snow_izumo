@@ -110,7 +110,37 @@
     "close": null,
     "closeTxt": "2027年3月下旬"
    },
-   "hist": {}
+   "hist": {},
+   "pistas": {
+    "d": "2026-12-27",
+    "h": null,
+    "src": "site oficial",
+    "open": [],
+    "closed": [
+     "Bunazaka 1",
+     "Bunazaka 2",
+     "Rinkan",
+     "Hiebata 1",
+     "Pole Park",
+     "Hiebata 2",
+     "Nikengoya",
+     "Furuyashiki",
+     "Tateyama One",
+     "Tateyama Tani",
+     "Horiwari",
+     "Tateyama Taira",
+     "Ushigoya",
+     "Snow Park",
+     "Ecology",
+     "Toishigō",
+     "Natsuyake"
+    ],
+    "lifts": [
+     0,
+     6
+    ],
+    "note": "Lifts começam a funcionar em 27/12, às 10h"
+   }
   },
   "megahira": {
    "cm": 65,
@@ -129,12 +159,10 @@
     "h": "5:43",
     "src": "site oficial",
     "open": [
-     "センターコース（トップ＆ボトム）",
+     "Center (alto e baixo)",
      "Family"
     ],
-    "closed": [
-     "そりゲレンデはまだありません。 本日の営業時間 8：00～17：00 滑走可能コース センターコース（トップ＆ボトム） ファミリーゲレンデ コース幅は8～10ｍ 圧雪あり ※そりゲレンデ"
-    ],
+    "closed": [],
     "noTot": true,
     "note": "Demais pistas fechadas · largura de 8 a 10 m"
    },
@@ -164,6 +192,25 @@
     "2026-12-23": 0,
     "2026-12-24": 0,
     "2026-12-25": 0
+   },
+   "pistas": {
+    "d": "2026-12-26",
+    "h": "6:35",
+    "src": "site oficial",
+    "liftsOnly": true,
+    "open": [],
+    "closed": [
+     "Romance",
+     "Panorama",
+     "Challenge",
+     "Inuwashi",
+     "Wakasa Kankō"
+    ],
+    "lifts": [
+     0,
+     5
+    ],
+    "note": null
    }
   },
   "hachikita": {

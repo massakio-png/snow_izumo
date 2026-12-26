@@ -196,7 +196,7 @@ def main():
         print("Pistas kotobiki:", spots.get("kotobiki", {}).get("pistas"))
     except Exception as e:
         print("Pistas kotobiki falhou:", e)
-    MN = {"センターコースボトムゲレンデ":"Center (parte baixa)","センターコーストップゲレンデ":"Center (parte alta)","センターコーストップ":"Center (parte alta)",
+    MN = {"センターコース（トップ＆ボトム）":"Center (alto e baixo)","センターコース(トップ&ボトム)":"Center (alto e baixo)","センターコースボトムゲレンデ":"Center (parte baixa)","センターコーストップゲレンデ":"Center (parte alta)","センターコーストップ":"Center (parte alta)",
           "ファミリーゲレンデ":"Family","そりゲレンデ":"Pista de trenó","700林間コース":"700 Rinkan","チャレンジリフト":"Challenge","ファミリーリフト":"Family"}
     try:
         t = txt(get("https://www.megahira.co.jp/ski/"))
@@ -210,7 +210,7 @@ def main():
             if mc:
                 for x in re.split(r"[、,，]", mc.group(1)):
                     x = x.strip()
-                    if not x: continue
+                    if not x or len(x) > 20 or "。" in x: continue  # ignora frases (não são nomes de pista)
                     if x.startswith("他"): other = True
                     else: cl.append(MN.get(x, x))
             note = []
@@ -230,6 +230,20 @@ def main():
         print("Pistas yawata:", spots.get("yawata", {}).get("pistas"), spots.get("yawata", {}).get("cm"))
     except Exception as e:
         print("Pistas yawata falhou:", e)
+
+    # Pistas/lifts de Osorakan, Wakasa, Hachi Kita e Masumizu (sites oficiais)
+    import pistas_extra as PX
+    for key, url, fn in [("osorakan", "https://osorakan.co.jp/winter/course", PX.osorakan),
+                         ("wakasa", "https://hyounosen-ski.jp/slope-condition", PX.wakasa),
+                         ("hachikita", "https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/", PX.hachikita),
+                         ("masumizu", "https://www.masumizu.net/ski/api/today.php", PX.masumizu)]:
+        try:
+            p = fn(get(url))
+            if p:
+                spots.setdefault(key, {})["pistas"] = p
+            print("Pistas", key + ":", p)
+        except Exception as e:
+            print("Pistas", key, "falhou:", e)
 
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():
