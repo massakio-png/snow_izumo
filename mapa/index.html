@@ -29,7 +29,7 @@
   .rlab{font-size:.66rem;font-weight:700;color:#7a5a00;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 </style></head>
 <body>
-<header><a href="../" aria-label="voltar">←</a><h1>雨雪マップ＆スキー場</h1><span style="width:1.3rem"></span></header>
+<header><a href="https://massakio-png.github.io/snow_izumo/" aria-label="voltar">←</a><h1>雨雪マップ＆スキー場</h1><span style="width:1.3rem"></span></header>
 <div id="map"></div>
 <div class="msg" id="msg">読み込み中…</div>
 <div class="legend">
@@ -110,7 +110,7 @@ function drawStations(){ Object.entries(ST).forEach(([id,s])=>{ const sp=SNOW&&S
   const big=cm>=200?"#1b1b8f":cm>=100?"#1c6fd1":null;
   const m=L.circleMarker(s.ll,{radius:9,color:"#fff",weight:2,fillColor:big||c,fillOpacity:1}).addTo(map);
   const st=sp&&sp.season&&sp.season.st||"不明"; const op=sp&&sp.season&&sp.season.open;
-  m.bindPopup(`<b>${s.ja}</b><br>${st}${/オープン前/.test(st)&&op?`（${+op.slice(5,7)}/${+op.slice(8,10)}オープン）`:""}<br>積雪：${cm!=null?cm+" cm":"—"}${sp&&sp.date?`（${+sp.date.slice(5,7)}/${+sp.date.slice(8,10)}）`:""}<br><a href="${s.pg}">予報ページを開く →</a>`);
+  m.bindPopup(`<b>${s.ja}</b><br>${st}${/オープン前/.test(st)&&op?`（${+op.slice(5,7)}/${+op.slice(8,10)}オープン）`:""}<br>積雪：${cm!=null?cm+" cm":"—"}${sp&&sp.date?`（${+sp.date.slice(5,7)}/${+sp.date.slice(8,10)}）`:""}<br><a href="${new URL(s.pg,"https://massakio-png.github.io/snow_izumo/mapa/").href}" target="_blank" rel="noopener">予報ページを開く →</a>`);
   L.marker(s.ll,{icon:L.divIcon({className:"stl",html:s.ja+(cm!=null?` ${cm}cm`:""),iconSize:[0,0],iconAnchor:[-12,6]}),interactive:false}).addTo(map); }); }
 fetch("https://massakio-png.github.io/snow_izumo/snow.json?t="+Date.now()).then(r=>r.json()).catch(()=>fetch("../snow.json").then(r=>r.json())).then(j=>{ SNOW=j; }).catch(()=>{}).finally(drawStations);
 load();
