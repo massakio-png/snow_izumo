@@ -259,6 +259,7 @@
   .rh .tot.pre .l1,.rh .tot.pre .l2{display:block;white-space:nowrap}
   .rh .tot.pre .l2{font-size:.9em;font-weight:500}
   .rh .tot.pre{font-size:.58rem;letter-spacing:-.02em}
+  .cbox.acc{margin-top:8px}
 </style>
 </head>
 <body class="noexp">
@@ -854,6 +855,7 @@ function showCard(id){
       <div class="cbox"><small>駐車場</small><b>🅿️ ${pk?esc(pk.fee):"—"}</b><em>${pk?esc(pk.cnt):""}</em></div>
       <div class="cbox"><small>営業時間</small><b>🕗 ${hr?esc(hr.main):"—"}</b><em>${hr&&hr.night?esc(hr.night):""}</em></div>
     </div>
+      ${inf?`<div class="cbox acc"><div class="ct2">📍 アクセス・問い合わせ</div><div class="ln">${esc(inf.addr)}</div><div class="lnk"><a href="${map}" target="_blank" rel="noopener">Googleマップ</a>${inf.tel?`<a href="tel:${esc(inf.tel.split(/[（(/]/)[0].replace(/[^\d-]/g,""))}">📞 ${esc(inf.tel)}</a>`:""}${inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイト</a>`:""}<a href="https://weathernews.jp/ski/spot/${inf.wn}/" target="_blank" rel="noopener">ウェザーニュース</a></div></div>`:""}
     ${morningBox(id)}
     ${tripBox(id)}
     ${modelBox(id)}
@@ -869,7 +871,6 @@ function showCard(id){
       ${inf?`<div class="cbox"><div class="ct2">🕗 営業時間</div>${inf.hours.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}<div class="ln mut">営業期間：${esc(inf.period||"—")}</div></div>`:""}
       ${inf&&inf.park.length?`<div class="cbox"><div class="ct2">🅿️ 駐車場</div>${inf.park.map(x=>`<div class="ln">${esc(x)}</div>`).join("")}</div>`:""}
       ${facs.length?`<div class="cbox"><div class="ct2">🏠 施設</div><div class="chips">${facs.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`:""}
-      ${inf?`<div class="cbox"><div class="ct2">📍 アクセス・問い合わせ</div><div class="ln">${esc(inf.addr)}</div><div class="lnk"><a href="${map}" target="_blank" rel="noopener">Googleマップ</a>${inf.tel?`<a href="tel:${esc(inf.tel.split(/[（(/]/)[0].replace(/[^\d-]/g,""))}">📞 ${esc(inf.tel)}</a>`:""}${inf.hp?`<a href="${esc(inf.hp)}" target="_blank" rel="noopener">公式サイト</a>`:""}<a href="https://weathernews.jp/ski/spot/${inf.wn}/" target="_blank" rel="noopener">ウェザーニュース</a></div></div>`:""}
       <div class="src">施設・料金：ウェザーニュース掲載の情報（${INFO?esc(INFO.updated):"—"} 取得）。料金や営業時間は変わることがあるので、公式サイトで確認してください。</div>
     </details>
   </div>`;
