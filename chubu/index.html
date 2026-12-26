@@ -433,7 +433,7 @@ function openDateLbl(id){ const se=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[
 function offSite(id){ try{ const inf=INFO&&INFO.spots&&INFO.spots[id]; return inf&&inf.hp||""; }catch(e){ return ""; } }
 function openChip(id){ const u=offSite(id), se=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].season||{};
   const d1=se.open?`${+se.open.slice(5,7)}/${+se.open.slice(8,10)}(${"日月火水木金土"[new Date(se.open+"T12:00:00+09:00").getDay()]})`:((se.openTxt||"").replace(/^\d{4}年/,"").replace(/（.*?）/g,"")||"未定");
-  const l=`<span class="l1">📅${d1}</span><span class="l2">${se.open?"オープン":se.openTxt?"オープン予定":"オープン日"}${u?"↗":""}</span>`;
+  const l=`<span class="l1">🎊${d1}</span><span class="l2">${se.open?"オープン":se.openTxt?"オープン予定":"オープン日"}${u?"↗":""}</span>`;
   return u?`<a class="tot pre olink" href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${l}</a>`:`<span class="tot pre">${l}</span>`; }
 function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
 // ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12/2026) =====
@@ -847,7 +847,7 @@ function showCard(id){
   const prices=inf?inf.price.map(x=>/^◆/.test(x)?`<dt>${esc(x.replace(/^◆/,""))}</dt>`:/^大人|^小人/.test(x)?`<dd>${esc(x).replace(/(\d+)円/g,(m,n)=>yenJ(n))}</dd>`:`<dd class="nt">${esc(x)}</dd>`).join(""):"";
   const el=document.getElementById("cardov");
   el.innerHTML=`<div class="cd" role="dialog" aria-modal="true" aria-label="${esc(nm(s))}">
-    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}${preOpen(id)?`<span class="stt off">📅 ${openDateLbl(id)}</span>${offSite(id)?` · <a href="${offSite(id)}" target="_blank" rel="noopener">公式サイト ↗</a>`:""}`:`<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>`}${inf&&inf.period&&!preOpen(id)?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
+    <div class="cdh"><div><h2>${esc(nm(s))}</h2><div class="cds">${s.area?esc(s.area)+" · ":""}${preOpen(id)?`<span class="stt off">🎊 ${openDateLbl(id)}</span>${offSite(id)?` · <a href="${offSite(id)}" target="_blank" rel="noopener">公式サイト ↗</a>`:""}`:`<span class="stt${st&&!/滑走可/.test(st)||/不可/.test(st)?" off":" on"}">${esc(st||"—")}</span>`}${inf&&inf.period&&!preOpen(id)?` · ${esc(inf.period)}`:""}</div></div><button type="button" class="cdx" aria-label="閉じる">✕</button></div>
     <div class="cgrid">
       <div class="cbox"><small>積雪</small><b>${dp&&dp.m?`❄ ${dp.v} cm`:"—"}</b><em>${dp&&dp.m&&sp.date?`${+sp.date.slice(5,7)}/${+sp.date.slice(8)} 発表${ptShort(id)?"・"+ptShort(id):""}`:"発表なし"}</em></div>
       <div class="cbox"><small>リフト1日券（大人）</small><b>${p1?yenJ(p1.v):"—"}</b><em>${p1?esc(p1.t):""}</em></div>
