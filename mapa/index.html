@@ -8,6 +8,7 @@
   *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
   #map{position:fixed;inset:0;background:#0b1220}
   .leaflet-container{background:#0b1220}
+  .dk{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.6)}
   .top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000;display:flex;gap:8px;align-items:center}
   .ttl{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
   .ttl b{font-size:1rem;letter-spacing:.02em} .ttl small{display:block;color:var(--muted);font-size:.7rem;margin-top:1px}
@@ -20,7 +21,7 @@
   .rank:not([open]){width:auto}
   .rank summary{list-style:none;cursor:pointer;padding:8px 12px;font-weight:800;font-size:.85rem;display:flex;justify-content:space-between;align-items:center}
   .rank summary::-webkit-details-marker{display:none}
-  .rank summary i{font-style:normal;color:var(--muted);font-size:.75rem}
+  .rank summary i{font-style:normal;margin-left:8px;color:var(--muted);font-size:.75rem}
   .rank ol{margin:0;padding:0 8px 8px;list-style:none}
   .rank li{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:9px;cursor:pointer;font-size:.82rem}
   .rank li:hover{background:rgba(255,255,255,.06)}
@@ -94,9 +95,7 @@ const ST={"nozawa": {"ja": "野沢温泉", "pt": "Nozawa Onsen", "ll": [36.9208,
 const IZUMO=[35.3670,132.7547];
 const GO={izumo:[[35.25,132.9],9],hiro:[[34.65,132.25],9],hyogo:[[35.35,134.45],9],ensei:[[36.6,137.9],8]};
 const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5}).setView([35.0,133.4],8);
-const pLab=map.createPane("lab"); pLab.style.zIndex=450; pLab.style.pointerEvents="none";
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",{maxZoom:18,subdomains:"abcd",attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:18,subdomains:"abcd",pane:"lab",opacity:.75}).addTo(map);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:18,className:"dk",attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
 const $=id=>document.getElementById(id), sl=$("sl");
 // anéis a partir de Izumo
 [50,100,200].forEach(km=>{ L.circle(IZUMO,{radius:km*1000,color:"rgba(255,255,255,.28)",weight:1.2,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
@@ -178,7 +177,7 @@ let radar=null; $("radar").onclick=async function(){ if(radar){ map.removeLayer(
 // ===== estações =====
 let SNOW=null; const MK={};
 function stState(sp){ const st=sp&&sp.season&&sp.season.st||""; if(/滑走可/.test(st)&&!/不可/.test(st)) return ["#40c057","滑走可"]; if(/オープン前/.test(st)) return ["#fab005","オープン前"]; if(/滑走不可|営業終了|クローズ/.test(st)) return ["#fa5252","滑走不可"]; return ["#868e96","不明"]; }
-function morningWin(){ const n=new Date(Date.now()+9*3600e3); let d=n.toISOString().slice(0,10); if(n.getUTCHours()>=9){ d=new Date(n.getTime()+864e5).toISOString().slice(0,10); }
+function morningWin(){ const n=new Date(Date.now()+9*3600e3); let d=n.toISOString().slice(0,10); if(n.getUTCHours()>=7){ d=new Date(n.getTime()+864e5).toISOString().slice(0,10); }
   const p=new Date(new Date(d+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10); return [p+"T17:00", d+"T09:00", d]; }
 async function stationFc(){ const ids=Object.keys(ST), [a,b,d]=morningWin();
   try{ const j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ids.map(i=>ST[i].ll[0]).join(",")}&longitude=${ids.map(i=>ST[i].ll[1]).join(",")}&elevation=${ids.map(i=>Math.round((ST[i].b+ST[i].t)/2)).join(",")}&hourly=snowfall&past_days=1&forecast_days=3&timezone=Asia%2FTokyo`).then(r=>r.json());
