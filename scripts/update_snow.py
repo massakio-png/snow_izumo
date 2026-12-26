@@ -244,7 +244,16 @@ def main():
         try:
             p = fn(get(url))
             if p:
-                spots.setdefault(key, {})["pistas"] = p
+                sp_ = spots.setdefault(key, {})
+                cm_ = p.pop("cm", None)
+                if cm_ is not None and p.get("d") == today:   # neve medida no site oficial (hoje)
+                    sp_.update({"cm": cm_, "date": p["d"], "src": "site oficial"})
+                    sp_.setdefault("hist", {})[p["d"]] = cm_
+                se_ = sp_.get("season") or {}
+                if p.get("d") == today and p.get("lifts") and p["lifts"][0] > 0 and se_.get("st") in (None, "オープン前", "滑走不可"):
+                    se_["st"] = "全面滑走可" if p["lifts"][0] == p["lifts"][1] else "一部滑走可"
+                    sp_["season"] = se_
+                sp_["pistas"] = p
             print("Pistas", key + ":", p)
         except Exception as e:
             print("Pistas", key, "falhou:", e)
