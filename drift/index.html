@@ -287,9 +287,9 @@ async function loadPistes(){ let els=null;
 function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
   const avg=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; }, avgA=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=AB[k]; c++; } } return c?s/c:0; };
   const lab=f=>f>1.25?["吹き溜まり","#a5b4fc"]:f<0.75?["削られて固め","#f4a261"]:["平均的","#e2e8f0"];
-  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), ac=avgA(p.core), ae=avgA(p.edge), cm=x=>x.toFixed(x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
+  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), tb=CUR.base!=null, ac=avgA(p.core)+(tb?CUR.base:0), ae=avgA(p.edge)+(tb?CUR.base:0), cm=x=>Math.max(0,x).toFixed(x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
     return {p,fe,html:`<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}${p.diff&&!p.name.startsWith(p.diff)?`（${p.diff}）`:""}</b><em style="background:${ce}">脇：${le}</em>
-      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・約${cm(ac)}cm ／ 脇：約${cm(ae)}cm</span></li>`}; });
+      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・${tb?"積雪":"新雪"}約${cm(ac)}cm ／ 脇：約${cm(ae)}cm</span></li>`}; });
   rows.sort((a,b)=>b.fe-a.fe);
   $("plist").innerHTML=rows.map(r=>r.html).join("");
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.3)); p.line.setStyle({weight:7}); setTimeout(()=>p.line.setStyle({weight:3}),1500); }); }
