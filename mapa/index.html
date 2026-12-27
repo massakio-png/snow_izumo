@@ -33,10 +33,12 @@
   .rank .note{padding:0 14px 10px;color:var(--muted);font-size:.68rem}
   .bot{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
   .row{display:flex;align-items:center;gap:10px}
-  .pl{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#2b6cb0,#6f42c1);color:#fff;font-size:1rem;cursor:pointer;flex:none}
+  .pl{width:52px;height:52px;font-size:1.3rem;border-radius:50%;border:0;background:linear-gradient(135deg,#2b6cb0,#6f42c1);color:#fff;font-size:1rem;cursor:pointer;flex:none}
   .tm{flex:1}
-  .tm .t{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:1.05rem;padding:4px 12px;border-radius:999px;transition:background .4s,color .4s}
-  .tm .t small{font-weight:700;font-size:.72rem;opacity:.8}
+  .tm .t{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:1.55rem;line-height:1.15;padding:6px 16px;border-radius:999px;letter-spacing:.01em;transition:background .4s,color .4s}
+  .tm .t small{font-weight:800;font-size:.95rem;opacity:.9}
+  .tm .dt{display:block;font-size:1rem;font-weight:800;color:#fff;margin:0 0 4px 4px}
+  .tm .dt i{font-style:normal;color:var(--muted);font-size:.85rem;margin-left:6px}
   .t.day{background:linear-gradient(90deg,#f59f00,#ffd43b);color:#2b1d00}
   .t.dusk{background:linear-gradient(90deg,#e8590c,#f783ac);color:#fff}
   .t.night{background:linear-gradient(90deg,#3b5bdb,#1c1f4a);color:#fff;box-shadow:0 0 0 1px rgba(150,170,255,.35)}
@@ -47,10 +49,10 @@
   input[type=range]{position:absolute;left:0;right:0;top:0;width:100%;margin:0;height:26px;background:none;-webkit-appearance:none;appearance:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #6f42c1;box-shadow:0 0 0 4px rgba(111,66,193,.25)}
   input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6f42c1}
-  .ticks{position:relative;height:14px;color:var(--muted);font-size:.62rem;margin-top:2px}
+  .ticks{position:relative;height:20px;color:#c9d6e8;font-size:.82rem;font-weight:700;margin-top:3px}
   .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
   .ticks span.dl{color:#fff;font-weight:800}
-  .lg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.72rem;color:var(--muted);flex-wrap:wrap}
+  .lg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.85rem;color:#c9d6e8;flex-wrap:wrap}
   .lg .bar{height:8px;width:70px;border-radius:4px;display:inline-block;vertical-align:middle;margin-right:4px}
   .tools{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
   .tools::-webkit-scrollbar{display:none}
@@ -88,7 +90,7 @@
 <details class="rank" id="rank"><summary>🏆 明朝の新雪 <i>前日16時〜9時</i></summary><ol id="rk"><li class="note">計算中…</li></ol><div class="note">ゲレンデ中腹の標高での予報（Open-Meteo）。タップで移動。</div></details>
 <div class="bot">
   <div class="row"><button class="pl" id="play" aria-label="再生">▶</button>
-    <div class="tm"><div class="t" id="tl">—</div>
+    <div class="tm"><span class="dt" id="dt"></span><div class="t" id="tl">—</div>
       <div class="trk"><div class="bg" id="dn"></div><input type="range" id="sl" min="0" max="24" value="0" step="1"></div>
       <div class="ticks" id="tk"></div></div></div>
   <div class="lg" id="lg"></div>
@@ -169,6 +171,7 @@ function rel(t){ const d0=HOURS[0].slice(0,10), dd=Math.round((new Date(t.slice(
 function setT(){ const h=+sl.value, t=HOURS[h]; if(!t) return; const hr=+t.slice(11,13), night=hr>=17||hr<7;
   const ph=PH(hr); $("tl").className="t "+ph;
   $("tl").innerHTML=`${ph==="night"?"🌙":ph==="dusk"?(hr<12?"🌅":"🌇"):"☀️"} ${rel(t)} ${hr}時<small>${h===0?"いま":"+"+h+"時間"}</small>`;
+  $("dt").innerHTML=`${+t.slice(5,7)}月${+t.slice(8,10)}日（${"日月火水木金土"[new Date(t.slice(0,10)+"T12:00:00Z").getUTCDay()]}）<i>${h===0?"現在":"予報"}</i>`;
   $("sub").textContent=MODE==="now"?"1時間に降る雪・みぞれ・雨（予報）":MODE==="acc"?`いま→${hr}時までに積もる雪（予報）`:"気温（地上2m・予報）";
   if(!$("dn").children.length){ $("dn").innerHTML=HOURS.map(x=>`<span style="background:${PHC[PH(+x.slice(11,13))]}"></span>`).join("");
     $("tk").innerHTML=HOURS.map((x,i)=>{ const k=+x.slice(11,13); const pos=(i+.5)/HOURS.length*100;
