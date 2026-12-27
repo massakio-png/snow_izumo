@@ -54,6 +54,15 @@
   .ticks span.dl{color:#fff;font-weight:800}
   .lg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.85rem;color:#c9d6e8;flex-wrap:wrap}
   .lg{display:block!important}
+  .lg .sc{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:6px}
+  .lg .sc .c{text-align:center}
+  .lg .sc b{display:block;padding:6px 0;border-radius:6px;font-size:.8rem;font-weight:900;color:#1a2233;white-space:nowrap}
+  .lg .sc .w b{color:#fff}
+  .lg .sc .c:nth-child(1) b{border-radius:8px 3px 3px 8px}.lg .sc .c:nth-child(4) b{border-radius:3px 8px 8px 3px}
+  .lg .sc .c:nth-child(5) b{margin-left:5px}
+  .lg .sc small{display:block;font-size:.72rem;color:#c9d6e8;margin-top:2px;min-height:1em}
+  .lg .sh{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:2px}
+  .lg .sh em{font-style:normal}
   .lg .lr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px}
   .lg .lr b{color:#fff;font-size:.85rem;margin-right:2px}
   .lg .lr span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -134,7 +143,7 @@ function pxAcc(cm){ if(cm<0.5) return null; const st=[[0.5,[120,200,255,90]],[5,
   for(let i=st.length-1;i>=0;i--) if(cm>=st[i][0]){ const a=st[i], b=st[i+1]; if(!b) return a[1]; const t=(cm-a[0])/(b[0]-a[0]); return a[1].map((v,j)=>Math.round(lerp(v,b[1][j],t))); } return null; }
 function pxTmp(t){ if(t==null) return null; const st=[[-12,[150,90,255]],[-6,[90,140,255]],[-2,[90,220,255]],[0,[240,240,255]],[2,[255,210,90]],[8,[255,110,70]]];
   if(t<=st[0][0]) return [...st[0][1],150]; for(let i=0;i<st.length-1;i++){ const a=st[i],b=st[i+1]; if(t<=b[0]){ const k=(t-a[0])/(b[0]-a[0]); return [...mix(a[1],b[1],k),150]; } } return [...st[st.length-1][1],150]; }
-const LEG={now:`<div class="lr"><b>雪</b><span><i style="background:#8ef0ff"></i>ドライパウダー<em>−6℃↓</em></span><span><i style="background:#fff"></i>パウダー<em>−6〜−2℃</em></span><span><i style="background:#ffe8a0"></i>しっとり雪<em>−2〜0℃</em></span><span><i style="background:#ffaf69"></i>重いベタ雪<em>0℃↑</em></span></div><div class="lr"><span><i style="background:#a978f8"></i>みぞれ</span><span><i style="background:#2f6fe6"></i>雨</span><span class="nt">色が濃いほど強く降る</span></div>`,
+const LEG={now:`<div class="sc">${[["ドライ","#8ef0ff","−6℃↓"],["パウダー","#ffffff","−6〜−2"],["しっとり","#ffe8a0","−2〜0"],["ベタ雪","#ffaf69","0℃↑"],["みぞれ","#a978f8",""],["雨","#2f6fe6",""]].map(([n,c,t],i)=>`<div class="c${i>3?" w":""}"><b style="background:${c}">${n}</b><small>${t}</small></div>`).join("")}</div><div class="sh"><span>❄ 雪 <em>冷たい ←→ 暖かい</em></span><span>濃いほど強く降る</span></div>`,
   acc:`<span><span class="bar" style="width:120px;background:linear-gradient(90deg,#78c8ff,#5adcff 25%,#9678ff 50%,#ff5abe 75%,#fff)"></span>1 · 5 · 15 · 30 · 60cm</span><span>いまから選んだ時刻までに積もる雪</span>`,
   tmp:`<span><span class="bar" style="width:120px;background:linear-gradient(90deg,#965aff,#5a8cff,#5adcff,#f0f0ff,#ffd25a,#ff6e46)"></span>−12 · −6 · −2 · 0 · 2 · 8℃</span><span>0℃以下（白〜青）なら雪になりやすい</span>`};
 
