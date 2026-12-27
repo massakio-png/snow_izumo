@@ -154,7 +154,7 @@ const lerp=(a,b,t)=>a+(b-a)*t, mix=(c1,c2,t)=>c1.map((v,i)=>Math.round(lerp(v,c2
 const SNOWC=[[200,235,255],[255,255,255]], RAINC=[[60,150,255],[20,70,200]], SLEETC=[[190,150,255],[150,90,240]];
 // tipo de neve pela temperatura: frio = azul-gelo, quente = amarelo/laranja
 const SNT=[[-10,[110,225,255]],[-6,[150,240,255]],[-3.5,[255,255,255]],[-1.5,[255,255,255]],[0,[255,232,160]],[1.5,[255,175,105]]];
-function snowCol(t){ if(t==null) t=-3; if(t<=SNT[0][0]) return SNT[0][1]; for(let i=0;i<SNT.length-1;i++){ const a=SNT[i],b=SNT[i+1]; if(t<=b[0]) return mix(a[1],b[1],(t-a[0])/(b[0]-a[0])); } return SNT[SNT.length-1][1]; }
+function snowCol(t){ if(t==null) t=-3; return t<=-6?[110,232,255]:t<=-2?[255,255,255]:t<=0?[255,226,140]:[255,160,90]; } // 4 tipos, sem degradê
 function pxNow(p,f,t){ if(p<0.1) return null; const k=Math.min(1,Math.log10(p*10)/Math.log10(60)); // 0.1→0, 6mm→1
   if(f>=0.7) return [...snowCol(t), Math.round(lerp(130,235,k))];
   const base=f>0.3?SLEETC:RAINC; return [...mix(base[0],base[1],k), Math.round(lerp(110,230,k))]; }
@@ -172,7 +172,7 @@ const Wx=L.Layer.extend({
   onAdd(m){ this._c=L.DomUtil.create("canvas","wxc leaflet-zoom-hide"); m.getPanes().overlayPane.appendChild(this._c); m.on("moveend resize",this._reset,this); m.on("zoomstart",()=>this._c.style.opacity=0); this._reset(); },
   _reset(){ const m=this._map,s=m.getSize(); L.DomUtil.setPosition(this._c,m.containerPointToLayerPoint([0,0])); this._c.width=s.x; this._c.height=s.y; this._c.style.width=s.x+"px"; this._c.style.height=s.y+"px"; this._c.style.opacity=1; this.redraw(); },
   redraw(){ try{ this._draw(); }catch(e){ $("sub").textContent="描画エラー: "+e.message; } },
-  _draw(){ const c=this._c, ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height); if(!G) return; { const t=HOURS[+sl.value]; if(t){ ctx.fillStyle=TINT[PH(+t.slice(11,13))]; ctx.fillRect(0,0,c.width,c.height); } } const m=this._map, S=5, w=Math.ceil(c.width/S), h=Math.ceil(c.height/S);
+  _draw(){ const c=this._c, ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height); if(!G) return; { const t=HOURS[+sl.value]; if(t){ ctx.fillStyle=TINT[PH(+t.slice(11,13))]; ctx.fillRect(0,0,c.width,c.height); } } const m=this._map, S=3, w=Math.ceil(c.width/S), h=Math.ceil(c.height/S);
     const off=document.createElement("canvas"); off.width=w; off.height=h; const o=off.getContext("2d"), im=o.createImageData(w,h), hh=+sl.value;
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const ll=m.containerPointToLatLng([x*S+S/2,y*S+S/2]); let q=null,tx=0,ty=0;
       for(const R of G){ const fy=(ll.lat-R.la0)/R.st, fx=(ll.lng-R.lo0)/R.st, y0=Math.floor(fy), x0=Math.floor(fx);
@@ -184,7 +184,7 @@ const Wx=L.Layer.extend({
       else if(MODE==="acc"){ col=pxAcc(bi("a"+hh)); }
       else { col=pxTmp(bi("t"+hh)); }
       if(!col) continue; const i=(y*w+x)*4; im.data[i]=col[0]; im.data[i+1]=col[1]; im.data[i+2]=col[2]; im.data[i+3]=col[3]; }
-    o.putImageData(im,0,0); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high"; ctx.drawImage(off,0,0,w*S,h*S); }
+    o.putImageData(im,0,0); ctx.imageSmoothingEnabled=false; ctx.drawImage(off,0,0,w*S,h*S); }
 });
 const wx=new Wx().addTo(map);
 
