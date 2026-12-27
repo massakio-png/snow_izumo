@@ -55,6 +55,7 @@
 <div class="wind" id="wind" title="雪を運んだ風の向き"></div>
 <div class="cfg" id="cfg" hidden>
   <div class="ch"><b>⚙ 計算の調整</b><button id="cfgr">初期値に戻す</button></div>
+  <label><span>降雪量の追加補正 <em id="v_snowmul"></em></span><input type="range" id="p_snowmul" min="0.5" max="2" step="0.1"><small>スキー場発表の新雪で自動補正したうえで、さらに増やす・減らす</small></label>
   <label><span>効果の強さ <em id="v_gain"></em></span><input type="range" id="p_gain" min="0" max="3" step="0.1"><small>大きいほど、たまる所と削られる所の差が大きくなる</small></label>
   <label><span>雪が飛び始める風速の補正 <em id="v_dut"></em></span><input type="range" id="p_dut" min="-3" max="4" step="0.5"><small>マイナス＝弱い風でも雪が飛ぶ／プラス＝強い風でないと飛ばない</small></label>
   <label><span>風の強さの補正 <em id="v_wmul"></em></span><input type="range" id="p_wmul" min="0.5" max="2" step="0.1"><small>稜線で予報より風が強いと感じたら上げる</small></label>
@@ -70,6 +71,7 @@
     <div><small>雪を運ぶ風</small><b id="s2">—</b></div>
     <div><small>主な風向き</small><b id="s3">—</b></div>
   </div>
+  <div class="note" id="cal" style="margin:0 0 6px"></div>
   <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span><span style="display:inline-block;width:12px;height:10px;border-radius:3px;background:rgba(46,125,70,.6);margin-left:6px"></span><span>森林</span></div>
   <details class="pl" id="pl"><summary>🎿 コース別の雪 ▾</summary><ul id="plist"><li><span>計算中…</span></li></ul></details>
   <div class="note">地図をタップするとその場所の新雪の目安（cm）。風（気象庁MSM）が尾根で強まり谷で曲がる様子、雪の古さ（時間と気温で飛びにくくなる）、風上の地形と木のかげ、運ばれた雪の行き先（風下へ順に運ぶ）、森林と木の高さ、コース整備を考えた目安です。</div>
@@ -105,7 +107,7 @@ async function loadDEM(){
 }
 // ---------- parâmetros ----------
 const ND=16;
-const P0={gain:1.4,dut:0,wmul:1,terr:1,forest:1,groom:1,dmax:200}; let P={...P0};
+const P0={snowmul:1,gain:1.4,dut:0,wmul:1,terr:1,forest:1,groom:1,dmax:200}; let P={...P0};
 try{ Object.assign(P,JSON.parse(localStorage.getItem("drift_cfg")||"{}")); }catch(e){}
 // ---------- cobertura do solo e altura das árvores ----------
 let LC=null, CH=null, FM=null, HT=null;      // classes, altura da copa (m), "densidade" 0..1, altura usada como obstáculo
@@ -170,6 +172,19 @@ function refWind(H,i){ const v=(a,i)=>H[a]&&H[a][i]!=null?H[a][i]:null;
 function mobile(H,b){ const M=new Float32Array(b+1); let m=0;
   for(let i=0;i<=b;i++){ const t=H.temperature_2m[i]??-5, tau=t<=-5?36:t<=-2?18:t<=0?8:3; m=m*Math.exp(-1/tau)+(H.snowfall[i]||0); if(t>0.5) m*=0.3; M[i]=m; }
   return M; }
+// ---------- dados oficiais da estação (neve acumulada e neve nova) e calibração ----------
+let OFF=null, CAL={f:1,txt:""};
+async function loadOfficial(){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/snow.json?t="+Math.floor(Date.now()/6e5)).then(r=>r.json()); OFF=j.spots&&j.spots.wakasa||null; }catch(e){ OFF=null; } }
+// fator = neve nova oficial (24 h até o aviso) ÷ neve do modelo nas mesmas 24 h; mediana dos dias disponíveis
+function calibrate(H){ CAL={f:1,txt:"",obs:[]}; if(!OFF||!OFF.newh) return;
+  const fs=[];
+  for(const [d,v] of Object.entries(OFF.newh)){ const hh=(v.h||"7:00").split(":")[0].padStart(2,"0"), i=H.time.indexOf(`${d}T${hh}:00`); if(i<23||v.cm==null) continue;
+    let m=0; for(let k=i-23;k<=i;k++) m+=H.snowfall[k]||0;
+    CAL.obs.push({d,h:v.h,obs:v.cm,mod:m}); if(m>=2) fs.push(Math.min(3,Math.max(0.3,v.cm/m))); }
+  if(fs.length){ fs.sort((a,b)=>a-b); CAL.f=fs[Math.floor(fs.length/2)]; }
+  const o=CAL.obs[CAL.obs.length-1];
+  if(o) CAL.txt=`公式 ${+o.d.slice(5,7)}/${+o.d.slice(8)} ${o.h||""}：新雪${o.obs}cm（予報では${o.mod.toFixed(0)}cm）→ 予報の雪を×${CAL.f.toFixed(1)}で補正`; }
+function scaledSnow(H){ if(!H._raw) H._raw=H.snowfall.slice(); H.snowfall=H._raw.map(v=>v==null?v:v*CAL.f*P.snowmul); }
 // ---------- modelo ----------
 let DEM=null, SXF=null, TW=null, WX=null, OV=null, F=null, AB=null, LW=null, GR=null, PST=[], CUR={}, WIN="past";
 function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=SXF, MOB=mobile(H,b);
@@ -202,7 +217,9 @@ function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=
   // neve "em jogo": a que caiu no período + a que ainda estava solta no começo
   const ref=snow+(a>0?MOB[a-1]:0); AB=new Float32Array(N);
   for(let k=0;k<N;k++){ AB[k]=Math.max(0,ref*(1-icpt(k))+D[k]); F[k]=ref>0.05?Math.min(4,AB[k]/ref):1; if(uw) LW[k]/=uw; else LW[k]=1; }
-  CUR={snow,ref}; draw(); summary(snow,tot,wbin,ref); pisteList(); }
+  // neve antiga (base) segundo a estação: acumulado − neve nova do último aviso
+  let base=null; if(OFF&&OFF.cm!=null){ const nw=OFF.new&&OFF.new.d===OFF.date?OFF.new.cm:0; base=Math.max(0,OFF.cm-nw); }
+  CUR={snow,ref,base}; draw(); summary(snow,tot,wbin,ref); pisteList(); }
 // ---------- desenho ----------
 function colorOf(r){ if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
   const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
@@ -214,22 +231,23 @@ function draw(){ const {n}=DEM, cv=document.createElement("canvas"); cv.width=cv
   c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map); }
 const NAMES=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
 function summary(snow,tot,wbin,ref){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref);
+  $("cal").innerHTML=(OFF&&OFF.cm!=null?`📏 スキー場発表の積雪 <b>${OFF.cm}cm</b>（${+OFF.date.slice(5,7)}/${+OFF.date.slice(8)}）　`:"")+(CAL.txt?`<br>🎯 ${CAL.txt}`:"");
   $("s1").innerHTML=(snow>=0.5?`${snow.toFixed(snow<10?1:0)} cm`:"ほぼ0")+(ref-snow>=1?`<small style="display:inline;font-size:.65rem;color:#9fb1c7"> ＋前からの雪${Math.round(ref-snow)}cm</small>`:"");
   $("s2").textContent=tot===0?"ほぼなし":st<0.05?"ほぼなし":st<0.4?"弱い":st<1?"中くらい":"強い";
   const dir=wbin.indexOf(Math.max(...wbin)); $("s3").textContent=tot?NAMES[dir]+"の風":"—";
   $("wind").innerHTML=tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
 const cellOf=ll=>{ const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((ll.lng-w)/(e_-w)*n), y=Math.floor((n_-ll.lat)/(n_-s)*n); return (x<0||y<0||x>=n||y>=n)?-1:y*n+x; };
 const LCN={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"};
-map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=AB[k];
+map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=AB[k], tot=CUR.base!=null?CUR.base+cm:null;
   const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
-  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b>${tot!=null?`<br>積雪の目安 <b>${Math.round(tot)} cm</b>`:""}<br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 // ---------- calibração ----------
-const FMT={gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
+const FMT={snowmul:v=>"×"+(+v).toFixed(1),gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
 function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
 let tmr=null;
 function applyCfg(k){ try{ localStorage.setItem("drift_cfg",JSON.stringify(P)); }catch(e){}
-  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="forest"||k==="all") SXF=shelter(DEM); if(k==="terr"||k==="all") TW=terrainWind(DEM); run(WIN); },(k==="dmax"||k==="forest"||k==="terr")?300:60); }
+  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="snowmul"||k==="all") scaledSnow(WX); if(k==="dmax"||k==="forest"||k==="all") SXF=shelter(DEM); if(k==="terr"||k==="all") TW=terrainWind(DEM); run(WIN); },(k==="dmax"||k==="forest"||k==="terr")?300:60); }
 for(const k in P0) $("p_"+k).oninput=e=>{ P[k]=+e.target.value; $("v_"+k).textContent=FMT[k](P[k]); applyCfg(k); };
 $("cfgb").onclick=()=>{ $("cfg").hidden=!$("cfg").hidden; $("cfgb").style.color=$("cfg").hidden?"":"#7dd3fc"; };
 $("cfgr").onclick=()=>{ P={...P0}; syncCfg(); applyCfg("all"); };
@@ -273,7 +291,7 @@ function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コース
   $("plist").innerHTML=rows.map(r=>r.html).join("");
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.3)); p.line.setStyle({weight:7}); setTimeout(()=>p.line.setStyle({weight:3}),1500); }); }
 // ---------- início ----------
-(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
+(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
     await loadPistes(); SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); }
   catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; console.error(e); } })();
 </script>

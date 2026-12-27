@@ -253,7 +253,10 @@ def main():
             p = fn(get(url))
             if p:
                 sp_ = spots.setdefault(key, {})
-                cm_ = p.pop("cm", None)
+                cm_ = p.pop("cm", None); nw_ = p.pop("nw", None)
+                if nw_ is not None and p.get("d") == today:   # neve nova oficial (24 h até a hora do aviso)
+                    sp_["new"] = {"cm": nw_, "d": p["d"], "h": p.get("h")}
+                    sp_.setdefault("newh", {})[p["d"]] = {"cm": nw_, "h": p.get("h")}   # histórico (calibração do modelo drift)
                 if cm_ is not None and p.get("d") == today:   # neve medida no site oficial (hoje)
                     sp_.update({"cm": cm_, "date": p["d"], "src": "site oficial"})
                     sp_.setdefault("hist", {})[p["d"]] = cm_

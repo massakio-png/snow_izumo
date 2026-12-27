@@ -82,7 +82,9 @@ def wakasa(html):
         d, h = f"{n.year}-{int(tm.group(1)):02d}-{int(tm.group(2)):02d}", f"{hh}:{tm.group(5)}"
     on = lambda m: m in "○◯△"
     cm = re.search(r"積雪[^0-9]{0,12}(\d+)\s*cm", t)
+    nw = re.search(r"積雪（＋降雪）\s*\d+\s*cm\s*[⁄/／]\s*(\d+)\s*cm", t)   # "積雪（＋降雪） 50cm ⁄ 30cm"
     return {"d": d, "h": h, "src": "site oficial", "liftsOnly": True, "cm": int(cm.group(1)) if cm else None,
+            "nw": int(nw.group(1)) if nw else None,
             "open": [WAK[n_] + (" (parcial)" if m == "△" else "") for n_, m in ls if on(m)],
             "closed": [WAK[n_] for n_, m in ls if not on(m)],
             "lifts": [sum(1 for _, m in ls if on(m)), len(ls)],
