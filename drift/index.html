@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>吹き溜まり予測（テスト）｜わかさ氷ノ山</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{--panel:rgba(14,22,38,.93);--ink:#e9f1fb;--muted:#9fb1c7;--line:rgba(255,255,255,.12)}
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+  #map{position:fixed;inset:0}
+  .top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000;display:flex;gap:8px}
+  .ttl{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+  .ttl b{font-size:1rem} .ttl small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}
+  .ib{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:42px;height:42px;font-size:1.35rem;font-weight:900;display:grid;place-items:center;text-decoration:none}
+  .bot{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:.85rem}
+  .seg{display:flex;gap:4px;margin-bottom:8px}
+  .seg button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;padding:7px 4px;border-radius:10px;cursor:pointer}
+  .seg button.on{background:linear-gradient(135deg,#2b6cb0,#6f42c1);border-color:transparent}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+  .sum div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px}
+  .sum small{display:block;color:var(--muted);font-size:.68rem} .sum b{font-size:1.05rem}
+  .lg{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}
+  .lg .bar{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#c2410c,#f4a261 25%,rgba(255,255,255,.15) 50%,#7dd3fc 70%,#a855f7)}
+  .note{color:var(--muted);font-size:.7rem;margin-top:6px;line-height:1.45}
+  .wind{position:fixed;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
+  .wind svg{width:46px;height:46px}
+  .msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700}
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink)}
+  .leaflet-popup-content{margin:8px 12px;font-size:.82rem;line-height:1.5}
+  .leaflet-control-attribution{font-size:.58rem}
+</style></head>
+<body>
+<div id="map"></div>
+<div class="top">
+  <div class="ttl"><b>🌬️ 吹き溜まり予測（テスト）</b><small>わかさ氷ノ山・風と地形から新雪の行き先を推定</small></div>
+  <a class="ib" id="close" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="閉じる">✕</a>
+</div>
+<div class="wind" id="wind" title="雪を運んだ風の向き"></div>
+<div class="bot">
+  <div class="seg" id="win"><button data-w="past" class="on">直近24時間</button><button data-w="next">明日の朝9時まで</button></div>
+  <div class="sum">
+    <div><small>新雪（中腹）</small><b id="s1">—</b></div>
+    <div><small>雪を運ぶ風</small><b id="s2">—</b></div>
+    <div><small>主な風向き</small><b id="s3">—</b></div>
+  </div>
+  <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span></div>
+  <div class="note">地図をタップするとその場所の新雪の目安（cm）。風が雪を運ぶ強さ（気温で変わる）× 風上側の地形のかげ（遮蔽角）で計算。細い林や建物は考えていない目安です。</div>
+</div>
+<div class="msg" id="msg">地形と風を読み込み中…</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const C=[35.3527,134.4887], MID=985;        // centro e altitude média da pista
+const Z=14, NT=3;                            // tiles de relevo (GSI dem10b, ~8 m/px), 3x3
+const $=id=>document.getElementById(id);
+if(/massakio-png\.github\.io\/snow_izumo\/yoho/.test(document.referrer)) $("close").onclick=e=>{ e.preventDefault(); history.back(); };
+const map=L.map("map",{zoomControl:false}).setView(C,14);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a> · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:16,opacity:.45}).addTo(map);
+
+// ---------- relevo ----------
+const lon2x=(lo,z)=>(lo+180)/360*2**z, lat2y=(la,z)=>(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*2**z;
+const x2lon=(x,z)=>x/2**z*360-180, y2lat=(y,z)=>{ const n=Math.PI-2*Math.PI*y/2**z; return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))); };
+function tileImg(u){ return new Promise((ok,ng)=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=u; }); }
+async function loadDEM(){
+  const tx=Math.floor(lon2x(C[1],Z)), ty=Math.floor(lat2y(C[0],Z)), h=(NT-1)/2, N=256*NT;
+  const cv=document.createElement("canvas"); cv.width=cv.height=N; const ctx=cv.getContext("2d");
+  const ims=await Promise.all([...Array(NT*NT).keys()].map(k=>tileImg(`https://cyberjapandata.gsi.go.jp/xyz/dem_png/${Z}/${tx-h+k%NT}/${ty-h+Math.floor(k/NT)}.png`)));
+  ims.forEach((im,k)=>{ if(im) ctx.drawImage(im,(k%NT)*256,Math.floor(k/NT)*256); });
+  const px=ctx.getImageData(0,0,N,N).data, S=2, n=N/S, E=new Float32Array(n*n);
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){ let s=0,c=0;
+    for(let a=0;a<S;a++) for(let b=0;b<S;b++){ const i=((y*S+a)*N+(x*S+b))*4, v=px[i]*65536+px[i+1]*256+px[i+2];
+      if(v===8388608||px[i+3]===0) continue; s+=(v<8388608?v:v-16777216)*0.01; c++; }
+    E[y*n+x]=c?s/c:NaN; }
+  const x0=tx-h, y0=ty-h, bounds=[[y2lat(y0+NT,Z),x2lon(x0,Z)],[y2lat(y0,Z),x2lon(x0+NT,Z)]];
+  const cell=40075016.7*Math.cos(C[0]*Math.PI/180)/2**Z/256*S;   // metros por célula
+  return {E,n,cell,bounds};
+}
+// ---------- abrigo do terreno (Sx, Winstral 2002) para 16 direções ----------
+const ND=16, DMAX=200;
+function shelter(D){ const {E,n,cell}=D, K=Math.ceil(DMAX/cell), SX=[];
+  for(let b=0;b<ND;b++){ const th=b*2*Math.PI/ND;   // direção DE ONDE vem o vento (0 = norte)
+    const dx=Math.sin(th), dy=-Math.cos(th), A=new Float32Array(n*n);
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const z0=E[y*n+x]; if(isNaN(z0)){ A[y*n+x]=0; continue; } let m=-1e9;
+      for(let k=1;k<=K;k++){ const xx=Math.round(x+dx*k), yy=Math.round(y+dy*k); if(xx<0||yy<0||xx>=n||yy>=n) break; const z=E[yy*n+xx]; if(isNaN(z)) continue;
+        const s=Math.atan((z-z0)/(k*cell)); if(s>m) m=s; }
+      A[y*n+x]=m===-1e9?0:m*180/Math.PI; }
+    SX.push(A); }
+  return SX; }
+// ---------- vento e neve ----------
+async function loadWX(){ const u=`https://api.open-meteo.com/v1/forecast?latitude=${C[0]}&longitude=${C[1]}&elevation=${MID}&hourly=snowfall,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m&wind_speed_unit=ms&past_days=2&forecast_days=2&timezone=Asia%2FTokyo`;
+  return (await fetch(u).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })).hourly; }
+function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOString().slice(0,13)+":00"; const i=H.time.indexOf(cur);
+  if(w==="past") return [Math.max(0,i-23),i];
+  const d=new Date(now.getTime()+(now.getUTCHours()>=9?864e5:0)).toISOString().slice(0,10)+"T09:00"; return [i,H.time.indexOf(d)]; }
+// transporte: limiar depende da temperatura (neve fria e seca voa mais fácil)
+const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;
+function transport(H,a,b){ const w=new Float32Array(ND); let tot=0, snow=0, ws=0;
+  for(let i=Math.max(0,a-12);i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75);
+    // só há neve para soprar se nevou nas últimas 24 h
+    let av=0; for(let k=Math.max(0,i-24);k<=i;k++) av+=H.snowfall[k]||0; if(av<0.5) continue;
+    if(i<a) continue; const q=Math.max(0,u-UT(H.temperature_2m[i]))**3*Math.min(1,av/3);
+    const bin=Math.round(((H.wind_direction_80m[i]%360)/360)*ND)%ND; w[bin]+=q; tot+=q; }
+  for(let i=a;i<=b;i++) snow+=H.snowfall[i]||0;
+  return {w,tot,snow}; }
+// ---------- desenho ----------
+let DEM=null, SX=null, WX=null, OV=null, F=null, CUR={};
+function colorOf(r){ // r: fator (0 = varrido, 1 = média, >1 acumula)
+  if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
+  const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
+function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {n}=DEM;
+  const Qref=6*4**3, strength=Math.min(1.5,T.tot/Qref), wsum=T.w.reduce((s,v)=>s+v,0)||1;
+  F=new Float32Array(n*n);
+  for(let k=0;k<n*n;k++){ let di=0; for(let d=0;d<ND;d++) if(T.w[d]) di+=T.w[d]/wsum*SX[d][k];
+    F[k]=Math.max(0,1+1.4*strength*Math.tanh(di/12)); }
+  const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
+  for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const col=colorOf(F[k]); im.data.set(col,k*4); }
+  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.85,interactive:false}).addTo(map);
+  CUR={snow:T.snow,strength};
+  $("s1").textContent=T.snow>=0.5?`${T.snow.toFixed(T.snow<10?1:0)} cm`:"ほぼ0";
+  $("s2").textContent=T.snow<0.5&&T.tot===0?"—":strength<0.05?"ほぼなし":strength<0.4?"弱い":strength<1?"中くらい":"強い";
+  const dir=T.w.indexOf(Math.max(...T.w)), names=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
+  $("s3").textContent=T.tot?names[dir]+"の風":"—";
+  $("wind").innerHTML=T.tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
+map.on("click",e=>{ if(!F||!DEM) return; const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((e.latlng.lng-w)/(e_-w)*n), y=Math.floor((n_-e.latlng.lat)/(n_-s)*n);
+  if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k];
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); if(WX&&SX) run(b.dataset.w); });
+// pistas e lifts do OpenStreetMap
+async function pistes(){ try{ const b=DEM.bounds, bb=`${b[0][0]},${b[0][1]},${b[1][0]},${b[1][1]}`;
+  const j=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json());
+  const PC={novice:"#2f9e44",easy:"#2f9e44",intermediate:"#d6336c",advanced:"#111",expert:"#111",freeride:"#e8590c"};
+  j.elements.forEach(e=>{ if(!e.geometry) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
+    if(t.aerialway) L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(map);
+    else L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(map); }); }catch(e){} }
+(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); $("msg").textContent="地形のかげを計算中…"; await new Promise(r=>setTimeout(r,30));
+    SX=shelter(DEM); run("past"); $("msg").remove(); map.fitBounds(DEM.bounds,{padding:[0,0]}); map.setView(C,14); pistes(); }
+  catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; } })();
+</script>
+</body></html>
