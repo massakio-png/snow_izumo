@@ -13,7 +13,7 @@
   .ib{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:42px;height:42px;font-size:1.35rem;font-weight:900;display:grid;place-items:center;text-decoration:none}
   .bot{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:.85rem}
   .seg{display:flex;gap:4px;margin-bottom:8px}
-  .seg button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;padding:7px 4px;border-radius:10px;cursor:pointer}
+  .seg button{flex:1;white-space:nowrap;font-size:.8rem;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;padding:7px 4px;border-radius:10px;cursor:pointer}
   .seg button.on{background:linear-gradient(135deg,#2b6cb0,#6f42c1);border-color:transparent}
   .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
   .sum div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px}
@@ -36,7 +36,7 @@
 </div>
 <div class="wind" id="wind" title="雪を運んだ風の向き"></div>
 <div class="bot">
-  <div class="seg" id="win"><button data-w="past" class="on">直近24時間</button><button data-w="past48">直近48時間</button><button data-w="next">明日の朝9時まで</button></div>
+  <div class="seg" id="win"><button data-w="past" class="on">過去24時間</button><button data-w="past48">過去48時間</button><button data-w="past72">過去72時間</button><button data-w="next">明朝9時まで</button></div>
   <div class="sum">
     <div><small>新雪（中腹）</small><b id="s1">—</b></div>
     <div><small>雪を運ぶ風</small><b id="s2">—</b></div>
@@ -95,6 +95,7 @@ async function loadWX(){ try{ const j=await fetch("https://massakio-png.github.i
 function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOString().slice(0,13)+":00"; const i=H.time.indexOf(cur);
   if(w==="past") return [Math.max(0,i-23),i];
   if(w==="past48") return [Math.max(0,i-47),i];
+  if(w==="past72") return [Math.max(0,i-71),i];
   const d=new Date(now.getTime()+(now.getUTCHours()>=9?864e5:0)).toISOString().slice(0,10)+"T09:00"; return [i,H.time.indexOf(d)]; }
 // transporte: limiar depende da temperatura (neve fria e seca voa mais fácil)
 const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;
