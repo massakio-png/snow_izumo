@@ -102,7 +102,11 @@ const ST={"nozawa": {"ja": "野沢温泉", "pt": "Nozawa Onsen", "ll": [36.9208,
 const IZUMO=[35.3670,132.7547];
 const RQ=new URLSearchParams(location.search).get("r");
 const GO={izumo:[[35.25,132.9],9],hiro:[[34.65,132.25],9],hyogo:[[35.35,134.45],9],ensei:[[36.6,137.9],8]};
-const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5}).setView(RQ==="ensei"?[36.55,137.75]:[35.0,133.4],8);
+const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5,zoomSnap:0.25,maxBoundsViscosity:1}).setView(RQ==="ensei"?[36.55,137.75]:[35.0,133.4],8);
+// trava o mapa dentro da área com previsão (grid.json)
+const AREA=RQ==="ensei"?L.latLngBounds([35.32,136.32],[37.38,139.08]):L.latLngBounds([33.72,130.82],[36.08,135.18]);
+function lockArea(){ map.setMinZoom(0); const z=Math.ceil(map.getBoundsZoom(AREA,true)*4)/4; map.setMinZoom(z); map.setMaxBounds(AREA); if(map.getZoom()<z) map.setZoom(z); map.panInsideBounds(AREA,{animate:false}); }
+map.options.maxBoundsViscosity=1; map.options.zoomSnap=0.25; lockArea(); map.on("resize",lockArea);
 const pRad=map.createPane("rad"); pRad.style.zIndex=350; pRad.style.pointerEvents="none";
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
 const $=id=>document.getElementById(id), sl=$("sl");
