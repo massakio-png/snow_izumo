@@ -297,6 +297,9 @@ def main():
         if sp.get("cm") is not None and sp.get("date"):
             h[sp["date"]] = sp["cm"]
         sp["hist"] = {d: h[d] for d in sorted(h)[-7:]}
+        nh = dict(old.get(key, {}).get("newh", {})); nh.update(sp.get("newh", {}))   # neve nova oficial: não perder o histórico
+        if nh: sp["newh"] = {d: nh[d] for d in sorted(nh)[-10:]}
+        if not sp.get("new") and old.get(key, {}).get("new"): sp["new"] = old[key]["new"]
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}
