@@ -129,10 +129,21 @@ def main():
     # Daisen: abertura prevista para 28/12/2026 se nevar (TSK さんいん中央テレビ, 24/12). Vale enquanto ainda "オープン前".
     # Datas de abertura anunciadas nos sites oficiais (valem só enquanto a estação ainda está "オープン前")
     for key, ymd in [("daisen", "2026-12-28"), ("hachikita", "2026-12-28"), ("hachi", "2026-12-28"), ("mizuho", "2026-12-27"),
-                     ("masumizu", "2026-12-27"), ("wakasa", "2026-12-27"), ("osorakan", "2026-12-27")]:
+                     ("masumizu", "2026-12-27"), ("wakasa", "2026-12-27"), ("osorakan", "2026-12-27"),
+                     ("takasu", "2026-12-29")]:
         se_ = spots.get(key, {}).get("season")
         if se_ and se_.get("st") == "オープン前" and today <= ymd:
             se_.update({"open": ymd, "openTxt": f"{ymd[:4]}年{int(ymd[5:7])}月{int(ymd[8:])}日"})
+    # Aberturas confirmadas nos sites oficiais (o Weathernews às vezes demora a atualizar)
+    for key, ymd in [("mizuho", "2026-12-27"), ("osorakan", "2026-12-27"), ("romance", "2026-12-27"),
+                     ("togari", "2026-12-27"), ("meiho", "2026-12-27")]:
+        se_ = spots.setdefault(key, {}).setdefault("season", {})
+        if today >= ymd and se_.get("st") in (None, "オープン前", "滑走不可"):
+            se_.update({"st": "一部滑走可", "open": ymd, "openTxt": f"{ymd[:4]}年{int(ymd[5:7])}月{int(ymd[8:])}日"})
+    # Mizuho não publica a situação das pistas no site; aviso oficial de 27/12
+    if today == "2026-12-27":
+        spots.setdefault("mizuho", {})["pistas"] = {"d": today, "h": None, "src": "site oficial",
+            "open": ["Beach", "Naster"], "closed": ["Skyline"], "note": "Skyline abre depois da checagem de segurança · início pode atrasar"}
 
     try:
         html = get("https://www.saioto.co.jp/")
