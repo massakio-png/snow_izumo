@@ -1093,7 +1093,7 @@ document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", 
   document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
   try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
 document.getElementById("grid").addEventListener("click",e=>{ const top=e.target.closest(".card>.top"); if(!top||e.target.closest("a")) return; const card=top.parentElement; const id=card.dataset.id; card.classList.toggle("open"); if(card.classList.contains("open")) OPENC.add(id); else OPENC.delete(id); });
-document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
+document.getElementById("sort").onchange=e=>{state.sort=e.target.value; OPENC.clear(); render();};
 document.getElementById("tmax").onchange=e=>{state.tmax=+e.target.value||0; render();};
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
   i.checked?state.f.add(i.dataset.f):state.f.delete(i.dataset.f); render();});
