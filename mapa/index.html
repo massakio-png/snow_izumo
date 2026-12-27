@@ -146,6 +146,9 @@ function padArea(z){ const qs=x=>document.querySelector(x), top=(qs(".top")?qs("
 function lockArea(){ map.setMinZoom(0); let z=map.getBoundsZoom(AREA,true); for(let k=0;k<3;k++) z=map.getBoundsZoom(padArea(z),true); z=Math.ceil(z*4)/4;
   const B=padArea(z); map.setMinZoom(z); map.setMaxBounds(B); if(map.getZoom()<z) map.setZoom(z); map.panInsideBounds(B,{animate:false}); }
 map.options.maxBoundsViscosity=1; map.options.zoomSnap=0.25; lockArea(); map.on("resize",lockArea); map.on("zoomend",()=>map.setMaxBounds(padArea(map.getZoom())));
+// Hiroshima: Osorakan no centro da parte visível do mapa (entre o título e o painel de baixo)
+if(RQ!=="ensei"){ const qs=x=>document.querySelector(x), top=qs(".top").getBoundingClientRect().bottom, bot=qs(".bot").getBoundingClientRect().top;
+  const p=map.latLngToContainerPoint([34.5953,132.1457]); map.panBy([p.x-innerWidth/2, p.y-(top+bot)/2],{animate:false}); }
 const pRad=map.createPane("rad"); pRad.style.zIndex=350; pRad.style.pointerEvents="none";
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
 const $=id=>document.getElementById(id), sl=$("sl");
