@@ -655,7 +655,7 @@ function departBlock(r,ds,sv,tmin){ const dt=new Date(ds+"T12:00:00+09:00"), w=d
   return `<div class="ln dep">${pw?PJ("🚗 Para pegar o powder: ","🚗 パウダーを狙うなら："):PJ("🚗 Para chegar na abertura: ","🚗 オープンに間に合うには：")}<b>${PJ(`saia de ${from} às ${hh(dep)}`,`${from}を${hh(dep)}に出発`)}</b>${PJ(` · chega ~30 min antes de abrir (${p[0]})`,`（${p[0]}オープンの約30分前に到着）`)}${snowy?PJ(" · já conta +20% no tempo de viagem pela neve/gelo na estrada","・雪道・凍結で運転時間を2割多めに見込んでいます"):""}</div>`; }
 function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
-  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=9) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
+  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=15) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
   const sv=d.sn_night[i]||0, dv=d.sn_day?d.sn_day[i]:null, tmin=d.temperature_2m_min[i], rain=(d.rain_c&&d.rain_c[i])||0;
   const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return Math.max(t*0.7, histNew(r.id,d.time[i])*0.7); })(); const {q,qc,pm}=snowQ(sv,dv,tmin,d.temperature_2m_max[i],rain,ISJA,prv);
   let rd;
