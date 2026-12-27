@@ -277,6 +277,13 @@ def main():
             spots["osorakan"].setdefault("hist", {})[r_[1]] = r_[0]
     except Exception as e:
         print("Neve Osorakan falhou:", e)
+    try:
+        hs = PX.hachi_snow(get("https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/"))
+        for key_, cm_ in hs.items():
+            spots.setdefault(key_, {}).update({"cm": cm_, "date": today, "src": "site oficial"})
+        print("Neve ハチ/ハチ北:", hs)
+    except Exception as e:
+        print("Neve ハチ falhou:", e)
 
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():

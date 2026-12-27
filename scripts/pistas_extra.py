@@ -160,3 +160,17 @@ def osorakan_snow(html):
     if not m:
         return None
     return int(m.group(4)), f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+
+
+def hachi_snow(raw):
+    """Neve acumulada oficial de ハチ (course 1) e ハチ北 (course 2), só se for de hoje."""
+    j = json.loads(raw); out = {}
+    today = _now().strftime("%Y.%m.%d")
+    for a in j.get("Account") or []:
+        try:
+            if a.get("date") == today and a.get("snow_cover") not in (None, ""):
+                out[{"1": "hachi", "2": "hachikita"}.get(str(a.get("course")))] = int(float(a["snow_cover"]))
+        except Exception:
+            pass
+    out.pop(None, None)
+    return out
