@@ -57,6 +57,7 @@
   <a class="ib" id="close" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="閉じる">✕</a>
 </div>
 <div class="wind" id="wind" title="雪を運んだ風の向き"></div>
+<button class="ib" id="photo" style="position:fixed;right:19px;top:calc(136px + env(safe-area-inset-top));z-index:1000;font-size:1.1rem;cursor:pointer" title="航空写真">📷</button>
 <div class="cfg" id="cfg" hidden>
   <div class="ch"><b>⚙ 計算の調整</b><button id="cfgr">初期値に戻す</button></div>
   <label><span>降雪量の追加補正 <em id="v_snowmul"></em></span><input type="range" id="p_snowmul" min="0.5" max="2" step="0.1"><small>スキー場発表の新雪で自動補正したうえで、さらに増やす・減らす</small></label>
@@ -88,8 +89,9 @@ const Z=14, NT=3;                            // relevo GSI (dem_png ~8 m/px), 3x
 const $=id=>document.getElementById(id);
 if(/massakio-png\.github\.io\/snow_izumo\/yoho/.test(document.referrer)) $("close").onclick=e=>{ e.preventDefault(); history.back(); };
 const map=L.map("map",{zoomControl:false}).setView(C,14);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a>（気象庁MSM） · 土地被覆 ESA WorldCover · 樹高 WRI/Meta · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:16,opacity:.45}).addTo(map);
+const STD=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a>（気象庁MSM） · 土地被覆 ESA WorldCover · 樹高 WRI/Meta · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
+const HS=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:16,opacity:.45}).addTo(map);
+const PHOTO=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",{maxZoom:18,attribution:'航空写真 地理院タイル'});
 
 // ---------- relevo ----------
 const lon2x=(lo,z)=>(lo+180)/360*2**z, lat2y=(la,z)=>(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*2**z;
@@ -249,6 +251,7 @@ map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) retur
   const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
   L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b>${tot!=null?`<br>積雪の目安 <b>${Math.round(tot)} cm</b>`:""}<br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
+$("photo").onclick=()=>{ const on=map.hasLayer(PHOTO); if(on){ map.removeLayer(PHOTO); STD.addTo(map); HS.addTo(map); } else { map.removeLayer(STD); map.removeLayer(HS); PHOTO.addTo(map); PHOTO.bringToBack(); } $("photo").style.color=on?"":"#7dd3fc"; if(OV) OV.setOpacity(on?.72:.55); };
 // ---------- calibração ----------
 const FMT={snowmul:v=>"×"+(+v).toFixed(1),gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
 function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
@@ -281,28 +284,37 @@ async function loadPistes(){ let els=null;
       els=(await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json())).elements; } }catch(e){ els=[]; }
   const G=L.featureGroup().addTo(map), n=DEM.n, [[s,w],[nn,ee]]=DEM.bounds; GR=new Uint8Array(n*n);
   const near=p=>Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lon-C[1])<0.025, toXY=p=>[(p.lon-w)/(ee-w)*n,(nn-p.lat)/(nn-s)*n];
-  const openL=(OFF&&OFF.pistas&&OFF.pistas.d===OFF.date)?OFF.pistas.open||[]:null;
+  const openL=(OFF&&OFF.pistas&&OFF.pistas.open)?OFF.pistas.open:null, opD=OFF&&OFF.pistas&&OFF.pistas.d?`${+OFF.pistas.d.slice(5,7)}/${+OFF.pistas.d.slice(8)}`:"";
   // 1) lifts
   const lifts=[];
   els.forEach(e=>{ const t=e.tags||{}; if(!t.aerialway||!e.geometry||!e.geometry.some(near)) return; const g=e.geometry.map(p=>[p.lat,p.lon]);
     const lf=LIFTS.find(l=>dm(l.p,g[0])<45||dm(l.p,g[g.length-1])<45); const lo=lf&&openL?openL.includes(lf.st):null;
     const pl=L.polyline(g,{color:"#111",weight:2.5,dashArray:"6 4"}).addTo(G);
     if(lf){ lifts.push({...lf,g}); const mid=g[Math.floor(g.length/2)];
-      L.marker(mid,{icon:L.divIcon({className:"",html:`<div class="lft${lo===false?" off":""}">🚡 ${lf.ja}${lo==null?"":lo?" ・運転中":" ・停止"}</div>`,iconSize:[0,0]}),interactive:false}).addTo(G); } });
+      L.marker(mid,{icon:L.divIcon({className:"",html:`<div class="lft${lo===false?" off":""}">${lf.ja}${lo==null?"":(lo?" ・運転":" ・停止")+(opD?`（${opD}）`:"")}</div>`,iconSize:[0,0]}),interactive:false}).addTo(G); } });
   // 2) pistas -> curso oficial (lift mais próximo; o trecho longo do topo é dividido em 1004 m: acima Challenge, abaixo Panorama)
-  const CS={}; for(const c in COURSES) CS[c]={core:new Set(),edge:new Set(),lines:[]};
+  const CS={}; for(const c in COURSES) CS[c]={core:new Set(),edge:new Set(),seed:new Set(),lines:[]};
   els.forEach(e=>{ const t=e.tags||{}; if(t.aerialway||!e.geometry||!e.geometry.some(near)) return; const g=e.geometry.map(p=>[p.lat,p.lon]);
     const mid=g[Math.floor(g.length/2)]; let best=null, bd=1e9;
     for(const l of lifts){ for(let i=0;i<l.g.length-1;i++){ const d=segDist(mid,l.g[i],l.g[i+1]); if(d<bd){ bd=d; best=l.c; } } }
     if(!best||bd>350) return;
     const zOf=p=>{ const [x,y]=toXY({lat:p[0],lon:p[1]}); return DEM.E[Math.floor(y)*n+Math.floor(x)]; };
     const zs=g.map(zOf).filter(z=>!isNaN(z)), split=Math.max(...zs)>1015&&Math.min(...zs)<995;
-    for(let i=0;i<g.length-1;i++){ const [x1,y1]=toXY({lat:g[i][0],lon:g[i][1]}), [x2,y2]=toXY({lat:g[i+1][0],lon:g[i+1][1]}), Ls=Math.hypot(x2-x1,y2-y1), st=Math.max(1,Math.ceil(Ls*2)), nx=-(y2-y1)/(Ls||1), ny=(x2-x1)/(Ls||1);
+    for(let i=0;i<g.length-1;i++){ const [x1,y1]=toXY({lat:g[i][0],lon:g[i][1]}), [x2,y2]=toXY({lat:g[i+1][0],lon:g[i+1][1]}), st=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)*2));
       const cz=(zOf(g[i])+zOf(g[i+1]))/2, c=split?(cz>=1004?"challenge":"panorama"):best;
       CS[c].lines.push([g[i],g[i+1]]);
-      for(let j=0;j<=st;j++){ const x=x1+(x2-x1)*j/st, y=y1+(y2-y1)*j/st;
-        for(let o=-3.5;o<=3.5;o+=0.5){ const xx=Math.round(x+nx*o), yy=Math.round(y+ny*o); if(xx<0||yy<0||xx>=n||yy>=n) continue; const k=yy*n+xx;
-          if(Math.abs(o)<=1.5){ CS[c].core.add(k); CS[c].edge.delete(k); GR[k]=2; } else if(!CS[c].core.has(k)){ CS[c].edge.add(k); if(GR[k]!==2) GR[k]=1; } } } } });
+      for(let j=0;j<=st;j++){ const xx=Math.round(x1+(x2-x1)*j/st), yy=Math.round(y1+(y2-y1)*j/st); if(xx<0||yy<0||xx>=n||yy>=n) continue; CS[c].seed.add(yy*n+xx); } } });
+  // 3) faixa real da pista: a partir do eixo, cresce pelas células SEM árvores (altura da copa < 3 m, do mapa feito com imagens de satélite)
+  //    até ~120 m do eixo; a primeira fileira de árvores em volta vira "borda da pista"
+  const OPEN=k=>!isNaN(DEM.E[k])&&(HT?HT[k]<3:true)&&!(LC&&(LC[k]===80||LC[k]===50)), owner=new Int8Array(n*n).fill(-1), dist=new Uint8Array(n*n).fill(255), ids=Object.keys(COURSES), q=[];
+  ids.forEach((c,ci)=>CS[c].seed.forEach(k=>{ if(dist[k]>0){ dist[k]=0; owner[k]=ci; q.push(k); } }));
+  for(let h=0;h<q.length;h++){ const k=q[h], x=k%n, y=(k-x)/n, d=dist[k]; if(d>=8) continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=n||yy>=n) continue; const j=yy*n+xx;
+      if(dist[j]<=d+1||!OPEN(j)) continue; dist[j]=d+1; owner[j]=owner[k]; q.push(j); } }
+  for(let k=0;k<n*n;k++){ if(owner[k]<0) continue; const c=ids[owner[k]], x=k%n, y=(k-x)/n; let tree=false;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=n||yy>=n) continue; const j=yy*n+xx;
+      if(!OPEN(j)&&owner[j]<0){ tree=true; CS[c].edge.add(j); if(!GR[j]) GR[j]=1; } }       // fileira de árvores na beira
+    if(tree){ CS[c].edge.add(k); GR[k]=1; } else { CS[c].core.add(k); GR[k]=2; } }
   PST=[];
   for(const c in COURSES){ const o=CS[c]; if(!o.lines.length) continue; const cc=COURSES[c];
     const line=L.polyline(o.lines,{color:cc.col,weight:4,opacity:.95}).bindTooltip(`${cc.ja}（${cc.lv}）`).addTo(G);
