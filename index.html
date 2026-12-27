@@ -202,6 +202,8 @@
   .status.chk{background:var(--warnbg);color:var(--warn)}
   a{color:var(--accent)}
   .links{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .links.qlinks{grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 4px}
+  .qlinks .maplink{padding:7px 2px!important;font-size:.74rem;flex-direction:column;gap:1px;line-height:1.2;white-space:normal!important}
   .maplink{display:flex !important;align-items:center;justify-content:center;white-space:nowrap;display:block;text-align:center;padding:9px;border-radius:10px;background:var(--chip);text-decoration:none;font-weight:600;font-size:.9rem}
   .empty{padding:30px;text-align:center;color:var(--muted)}
 
@@ -929,6 +931,12 @@ function render(){
         <div class="name"><h2>${r.name}</h2><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||(HINT[r.id].day===state.day&&!(state.day==="wd"&&weDia(r))))?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/"+c.promo.to.slice(5,7)+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/${c.promo.from.slice(5,7)}: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
       </div>
+      <div class="links qlinks">
+        <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
+        <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Estrada ao vivo</a>
+        <a class="maplink" href="${r.site}" target="_blank" rel="noopener">ℹ️ Site oficial</a>
+        <a class="maplink" href="${r.ig}" target="_blank" rel="noopener">📸 Instagram</a>
+      </div>
       <div class="stats">
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         ${tollBox(r)}
@@ -980,12 +988,6 @@ function render(){
       ${r.rent?rentBlock(r):""}
       ${r.eat?eatBlock(r):""}
       ${r.hosp?hospBlock(r):""}
-      <div class="links">
-        <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
-        <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Estrada ao vivo</a>
-        <a class="maplink" href="${r.site}" target="_blank" rel="noopener">ℹ️ Site oficial</a>
-        <a class="maplink" href="${r.ig}" target="_blank" rel="noopener">📸 Instagram</a>
-      </div>
       <div class="status ${r.status}">${r.status==="ok"?"✔":"⚠"} ${r.statusTxt} · <a href="${r.url}" target="_blank" rel="noopener">fonte</a></div>
       </details>
     </article>`).join("") : `<div class="empty">Nenhuma estação atende a esses filtros.</div>`;
