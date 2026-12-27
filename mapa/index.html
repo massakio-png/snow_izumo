@@ -8,7 +8,18 @@
   *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
   #map{position:fixed;inset:0;background:#0b1220}
   .leaflet-container{background:#0b1220}
-  .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.6)}
+  .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.6);transition:filter .5s}
+  body[data-ph=day] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(1.55) contrast(.85) saturate(.55)}
+  body[data-ph=dusk] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(1.1) contrast(1) saturate(.6) sepia(.25)}
+  body[data-ph=night] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.6) contrast(1.2) saturate(.6)}
+  #map,.leaflet-container{transition:background .5s}
+  body[data-ph=day] #map,body[data-ph=day] .leaflet-container{background:#4a6c96}
+  body[data-ph=dusk] #map,body[data-ph=dusk] .leaflet-container{background:#4a3a52}
+  .phb{position:fixed;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:1000;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:900;font-size:1rem;transition:background .5s,color .5s}
+  .phb i{font-style:normal;font-size:1.5rem;line-height:1}
+  .phb.day{background:linear-gradient(90deg,#ffd43b,#fab005);color:#3b2a00;box-shadow:0 0 18px rgba(255,212,59,.7)}
+  .phb.dusk{background:linear-gradient(90deg,#ff922b,#f06595);color:#fff}
+  .phb.night{background:linear-gradient(90deg,#1c1f4a,#3b5bdb);color:#e7ecff;box-shadow:0 0 0 1px rgba(150,170,255,.4)}
   .err{position:fixed;left:8px;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:1200;background:#c92a2a;color:#fff;font-size:.75rem;padding:8px 10px;border-radius:10px;white-space:pre-wrap}
   .top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000;display:flex;gap:8px;align-items:center}
   .ttl{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
@@ -101,6 +112,7 @@
   <div class="ttl"><b>❄ 雪レーダー × スキー場</b><small id="sub">予報を読み込み中…</small></div>
   <button class="ib" id="me" aria-label="現在地">◎</button>
 </div>
+<div class="phb" id="phb"></div>
 <details class="rank" id="rank"><summary>🏆 明朝の新雪 <i>前日16時〜9時</i></summary><ol id="rk"><li class="note">計算中…</li></ol><div class="note">ゲレンデ中腹の標高での予報（Open-Meteo）。タップで移動。</div></details>
 <div class="bot">
   <div class="row"><button class="pl" id="play" aria-label="再生">▶</button>
@@ -191,12 +203,13 @@ async function load(){
   stationFc(); }
 // ===== linha do tempo =====
 const PH=hr=>hr>=7&&hr<=15?"day":(hr===5||hr===6||hr===16||hr===17)?"dusk":"night";
-const PHC={day:"#f5c542",dusk:"#f08c4a",night:"#24306b"}, TINT={day:"rgba(255,228,160,.10)",dusk:"rgba(255,120,60,.13)",night:"rgba(12,22,80,.42)"};
+const PHC={day:"#f5c542",dusk:"#f08c4a",night:"#24306b"}, TINT={day:"rgba(150,200,255,.18)",dusk:"rgba(255,130,60,.20)",night:"rgba(5,10,55,.42)"};
 function rel(t){ const d0=HOURS[0].slice(0,10), dd=Math.round((new Date(t.slice(0,10))-new Date(d0))/864e5), hr=+t.slice(11,13);
   if(dd===0) return hr<11?"今朝":hr<17?"今日":"今夜";
   if(dd===1) return hr<5?"深夜":hr<11?"明日の朝":hr<17?"明日の昼":"明日の夜";
   return "あさって"; }
 function setT(){ const h=+sl.value, t=HOURS[h]; if(!t) return; const hr=+t.slice(11,13), night=hr>=17||hr<7;
+  { const p=PH(hr); if(document.body.dataset.ph!==p){ document.body.dataset.ph=p; } $("phb").className="phb "+p; $("phb").innerHTML=p==="day"?"<i>☀️</i>昼":p==="dusk"?(hr<12?"<i>🌅</i>朝":"<i>🌇</i>夕方"):"<i>🌙</i>夜"; }
   const ph=PH(hr); $("tl").className="t "+ph;
   $("tl").innerHTML=`${ph==="night"?"🌙":ph==="dusk"?(hr<12?"🌅":"🌇"):"☀️"} ${rel(t)} ${hr}時`;
   $("dt").innerHTML=`${+t.slice(5,7)}月${+t.slice(8,10)}日（${"日月火水木金土"[new Date(t.slice(0,10)+"T12:00:00Z").getUTCDay()]}）<i>${h===0?"現在":h+"時間後の予報"}</i>`;
