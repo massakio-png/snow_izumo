@@ -694,7 +694,8 @@ function condAlerts(d,i,J){ try{
     out.push(sn>=3?J(`🧊 Gelo por baixo da neve nova: na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃); a neve nova cobre uma base dura`,`🧊 新雪の下はアイスバーン：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。新雪の下が固い`)
       :J(`🧊 Alerta de gelo (aisu-bān): na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃) → pista dura e escorregadia de manhã`,`🧊 アイスバーン注意：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。朝はカチカチで滑りやすい`)); }
   if(tmax!=null&&tmax>=3&&!(spring&&tmin!=null&&tmin<=-1)) out.push(J(`💧 Neve derretida à tarde (shaba-yuki): máx. ${R(tmax)} ℃ → depois do meio-dia a neve fica pesada e aguada; aproveite a manhã`,`💧 午後はシャバ雪：最高${R(tmax)}℃。昼すぎから重く水っぽい雪に。午前中がおすすめ`));
-  if((gust!=null&&gust>=14)||(wind!=null&&wind>=8)) out.push(J(`🌬️ Vento forte (rajadas de até ${R(gust??wind)} m/s): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（最大瞬間${R(gust??wind)}m/s）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
+  // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
+  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
   if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
   return out.map(x=>`<div class="ln al">${x}</div>`).join("");
 }catch(e){ return ""; } }
