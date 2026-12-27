@@ -620,6 +620,10 @@ const PJ=(p,j)=>ISJA?j:p;
 const fmtM=v=>(v<10?(Math.round(v*10)/10):Math.round(v)).toString().replace(".",ISJA?".":",");
 function dLab(ds){ const dt=new Date(ds+"T12:00:00+09:00"), w=dt.getDay(); return ISJA?`${+ds.slice(5,7)}/${+ds.slice(8)}(${"日月火水木金土"[w]})`:`${WD[w]} ${ds.slice(8)}/${ds.slice(5,7)}`; }
 
+// neve nova medida na estação nos últimos dias (aumento no histórico oficial)
+function histNew(id,ds){ try{ const h=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].hist; if(!h) return 0; const t0=Date.parse(ds);
+  const v=Object.entries(h).map(([k,x])=>[(t0-Date.parse(k))/864e5,x]).filter(([a,x])=>a>=0&&a<=3&&x!=null).sort((a,b)=>b[0]-a[0]); if(v.length<2) return 0;
+  const last=v[v.length-1][1], mn=Math.min(...v.slice(0,-1).map(x=>x[1])); return Math.max(0,last-mn); }catch(e){ return 0; } }
 // tipo de neve: temperatura + quantidade que cai à noite (manhã) e de dia (tarde)
 function snowQ(sv,dv,tmin,tmax,rain,ja,prev){ const T=(p,j)=>ja?j:p; let q,qc; prev=prev||0; const pr=Math.round(prev);
   if(sv<0.5){
@@ -653,7 +657,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=9) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
   const sv=d.sn_night[i]||0, dv=d.sn_day?d.sn_day[i]:null, tmin=d.temperature_2m_min[i], rain=(d.rain_c&&d.rain_c[i])||0;
-  const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return t*0.7; })(); const {q,qc,pm}=snowQ(sv,dv,tmin,d.temperature_2m_max[i],rain,ISJA,prv);
+  const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return Math.max(t*0.7, histNew(r.id,d.time[i])*0.7); })(); const {q,qc,pm}=snowQ(sv,dv,tmin,d.temperature_2m_max[i],rain,ISJA,prv);
   let rd;
   if(sv>=0.5) rd=PJ("❄️ Estrada com neve e gelo: pneu de neve (studless) obrigatório; leve correntes por segurança","❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心");
   else if(tmin<=0) rd=PJ("🧊 Cuidado com gelo na pista de manhã e à noite: pneu de neve obrigatório","🧊 朝晩は路面凍結に注意：スタッドレス必須");
