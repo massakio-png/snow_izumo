@@ -113,7 +113,7 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
     F[k]=Math.max(0,1+1.4*strength*Math.tanh(di/12)); }
   const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
   for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const col=colorOf(F[k]); im.data.set(col,k*4); }
-  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.85,interactive:false}).addTo(map);
+  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map);
   CUR={snow:T.snow,strength};
   $("s1").textContent=T.snow>=0.5?`${T.snow.toFixed(T.snow<10?1:0)} cm`:"ほぼ0";
   $("s2").textContent=T.snow<0.5&&T.tot===0?"—":strength<0.05?"ほぼなし":strength<0.4?"弱い":strength<1?"中くらい":"強い";
@@ -127,12 +127,14 @@ document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.que
 // pistas e lifts do OpenStreetMap
 async function pistes(){ try{ const b=DEM.bounds, bb=`${b[0][0]},${b[0][1]},${b[1][0]},${b[1][1]}`;
   const j=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json());
+  const G=L.featureGroup().addTo(map);
   const PC={novice:"#2f9e44",easy:"#2f9e44",intermediate:"#d6336c",advanced:"#111",expert:"#111",freeride:"#e8590c"};
   j.elements.forEach(e=>{ if(!e.geometry) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
-    if(t.aerialway) L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(map);
-    else L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(map); }); }catch(e){} }
+    if(t.aerialway) L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(G);
+    else L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(G); });
+  if(G.getLayers().length) map.fitBounds(G.getBounds().pad(0.6),{paddingTopLeft:[0,70],paddingBottomRight:[0,190]}); }catch(e){} }
 (async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); $("msg").textContent="地形のかげを計算中…"; await new Promise(r=>setTimeout(r,30));
-    SX=shelter(DEM); run("past"); $("msg").remove(); map.fitBounds(DEM.bounds,{padding:[0,0]}); map.setView(C,14); pistes(); }
+    SX=shelter(DEM); run("past"); $("msg").remove(); map.setView(C,15); pistes(); }
   catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; } })();
 </script>
 </body></html>
