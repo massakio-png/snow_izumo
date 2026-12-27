@@ -23,6 +23,15 @@
   .note{color:var(--muted);font-size:.7rem;margin-top:6px;line-height:1.45}
   .wind{position:fixed;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
   .wind svg{width:46px;height:46px}
+  .cfg{position:fixed;left:8px;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:1001;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:55vh;overflow:auto}
+  .cfg[hidden]{display:none}
+  .cfg .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .cfg .ch button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:.75rem;padding:5px 10px;border-radius:9px}
+  .cfg label{display:block;margin-top:10px;font-size:.82rem}
+  .cfg label span{display:flex;justify-content:space-between;font-weight:700}
+  .cfg label em{font-style:normal;color:#7dd3fc}
+  .cfg input{width:100%;margin:4px 0 0}
+  .cfg small{display:block;color:var(--muted);font-size:.68rem}
   .msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink)}
   .leaflet-popup-content{margin:8px 12px;font-size:.82rem;line-height:1.5}
@@ -32,9 +41,17 @@
 <div id="map"></div>
 <div class="top">
   <div class="ttl"><b>🌬️ 吹き溜まり予測（テスト）</b><small>わかさ氷ノ山・風と地形から新雪の行き先を推定</small></div>
+  <button class="ib" id="cfgb" aria-label="調整" style="font-size:1.15rem;cursor:pointer">⚙</button>
   <a class="ib" id="close" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="閉じる">✕</a>
 </div>
 <div class="wind" id="wind" title="雪を運んだ風の向き"></div>
+<div class="cfg" id="cfg" hidden>
+  <div class="ch"><b>⚙ 計算の調整</b><button id="cfgr">初期値に戻す</button></div>
+  <label><span>効果の強さ <em id="v_gain"></em></span><input type="range" id="p_gain" min="0" max="3" step="0.1"><small>大きいほど、たまる所と削られる所の差が大きくなる</small></label>
+  <label><span>雪が飛び始める風速の補正 <em id="v_dut"></em></span><input type="range" id="p_dut" min="-3" max="4" step="0.5"><small>マイナス＝弱い風でも雪が飛ぶ／プラス＝強い風でないと飛ばない</small></label>
+  <label><span>風の強さの補正 <em id="v_wmul"></em></span><input type="range" id="p_wmul" min="0.5" max="2" step="0.1"><small>稜線で予報より風が強いと感じたら上げる</small></label>
+  <label><span>風上を見る距離 <em id="v_dmax"></em></span><input type="range" id="p_dmax" min="50" max="500" step="25"><small>短い＝小さな起伏が効く／長い＝大きな尾根のかげが効く</small></label>
+</div>
 <div class="bot">
   <div class="seg" id="win"><button data-w="past" class="on">過去24時間</button><button data-w="past48">過去48時間</button><button data-w="past72">過去72時間</button><button data-w="next">明朝9時まで</button></div>
   <div class="sum">
@@ -75,8 +92,10 @@ async function loadDEM(){
   return {E,n,cell,bounds};
 }
 // ---------- abrigo do terreno (Sx, Winstral 2002) para 16 direções ----------
-const ND=16, DMAX=200;
-function shelter(D){ const {E,n,cell}=D, K=Math.ceil(DMAX/cell), SX=[];
+const ND=16;
+const P0={gain:1.4,dut:0,wmul:1,dmax:200}; let P={...P0};
+try{ Object.assign(P,JSON.parse(localStorage.getItem("drift_cfg")||"{}")); }catch(e){}
+function shelter(D){ const {E,n,cell}=D, K=Math.ceil(P.dmax/cell), SX=[];
   for(let b=0;b<ND;b++){ const th=b*2*Math.PI/ND;   // direção DE ONDE vem o vento (0 = norte)
     const dx=Math.sin(th), dy=-Math.cos(th), A=new Float32Array(n*n);
     for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const z0=E[y*n+x]; if(isNaN(z0)){ A[y*n+x]=0; continue; } let m=-1e9;
@@ -100,15 +119,15 @@ function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOStr
 // transporte: limiar depende da temperatura (neve fria e seca voa mais fácil)
 const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;
 function transport(H,a,b){ const w=new Float32Array(ND); let tot=0, snow=0, ws=0;
-  for(let i=Math.max(0,a-12);i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75);
+  for(let i=Math.max(0,a-12);i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75)*P.wmul;
     // só há neve para soprar se nevou nas últimas 24 h
     let av=0; for(let k=Math.max(0,i-24);k<=i;k++) av+=H.snowfall[k]||0; if(av<0.5) continue;
-    if(i<a) continue; const q=Math.max(0,u-UT(H.temperature_2m[i]))**3*Math.min(1,av/3);
+    if(i<a) continue; const q=Math.max(0,u-Math.max(1,UT(H.temperature_2m[i])+P.dut))**3*Math.min(1,av/3);
     const bin=Math.round(((H.wind_direction_80m[i]%360)/360)*ND)%ND; w[bin]+=q; tot+=q; }
   for(let i=a;i<=b;i++) snow+=H.snowfall[i]||0;
   return {w,tot,snow}; }
 // ---------- desenho ----------
-let DEM=null, SX=null, WX=null, OV=null, F=null, CUR={};
+let DEM=null, SX=null, WX=null, OV=null, F=null, CUR={}, WIN="past";
 function colorOf(r){ // r: fator (0 = varrido, 1 = média, >1 acumula)
   if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
   const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
@@ -116,7 +135,7 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
   const Qref=6*4**3, strength=Math.min(1.5,T.tot/Qref), wsum=T.w.reduce((s,v)=>s+v,0)||1;
   F=new Float32Array(n*n);
   for(let k=0;k<n*n;k++){ let di=0; for(let d=0;d<ND;d++) if(T.w[d]) di+=T.w[d]/wsum*SX[d][k];
-    F[k]=Math.max(0,1+1.4*strength*Math.tanh(di/12)); }
+    F[k]=Math.max(0,1+P.gain*strength*Math.tanh(di/12)); }
   const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
   for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const col=colorOf(F[k]); im.data.set(col,k*4); }
   c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map);
@@ -129,7 +148,17 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
 map.on("click",e=>{ if(!F||!DEM) return; const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((e.latlng.lng-w)/(e_-w)*n), y=Math.floor((n_-e.latlng.lat)/(n_-s)*n);
   if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k];
   L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
-document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); if(WX&&SX) run(b.dataset.w); });
+document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SX) run(WIN); });
+// ---------- calibração ----------
+const FMT={gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),dmax:v=>v+" m"};
+function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
+let tmr=null;
+function applyCfg(k){ try{ localStorage.setItem("drift_cfg",JSON.stringify(P)); }catch(e){}
+  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="all") SX=shelter(DEM); run(WIN); },k==="dmax"?250:30); }
+for(const k in P0) $("p_"+k).oninput=e=>{ P[k]=+e.target.value; $("v_"+k).textContent=FMT[k](P[k]); applyCfg(k); };
+$("cfgb").onclick=()=>{ $("cfg").hidden=!$("cfg").hidden; $("cfgb").style.color=$("cfg").hidden?"":"#7dd3fc"; };
+$("cfgr").onclick=()=>{ P={...P0}; syncCfg(); applyCfg("all"); };
+syncCfg();
 // pistas e lifts do OpenStreetMap
 async function pistes(){ try{ let j;
   if(PIS) j={elements:PIS.map(p=>({tags:p.t,geometry:p.g.map(([lat,lon])=>({lat,lon}))}))};
