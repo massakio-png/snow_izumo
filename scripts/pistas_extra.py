@@ -2,7 +2,7 @@
 
 Cada função recebe o texto/JSON já baixado e devolve o dicionário "pistas" no mesmo
 formato usado na página: {d, h, src, open, closed, lifts, note}. Devolve None se não achou nada.
-Daisen e Mizuho não publicam a situação das pistas em formato legível sem navegador.
+Daisen não publica a situação das pistas em formato legível sem navegador.
 """
 import re, json, datetime
 
@@ -174,3 +174,48 @@ def hachi_snow(raw):
             pass
     out.pop(None, None)
     return out
+
+
+# ---------- Mizuho (mizuhohighland.com/weather?id=1739, painel "スキー場情報") ----------
+MZC = {"ビーチ": "Beach", "スカイライン": "Skyline", "ナスター": "Naster", "チェスナット": "Chestnut", "ラビット": "Rabbit"}
+
+
+def _cells(row):
+    return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c).replace("&nbsp;", " ").replace("&minus;", "-")).strip()
+            for c in re.findall(r"<t[dh][^>]*>([\s\S]*?)</t[dh]>", row)]
+
+
+def mizuho(html):
+    i = html.find('class="weather-include"')
+    if i < 0:
+        return None
+    blk = html[i:html.find('class="sp-weather-include', i) if 'sp-weather-include' in html[i:] else None]
+    rows = [_cells(r) for r in re.findall(r"<tr[^>]*>([\s\S]*?)</tr>", blk)]
+    cm = None
+    for c in rows:
+        if c and c[0] == "積雪":
+            vals = [int(x) for x in c if re.fullmatch(r"\d{1,3}", x)]
+            if vals:
+                cm = max(vals)
+    opn, cls, wait, lu, lt = [], [], [], 0, 0
+    for c in rows:
+        if len(c) != 4:
+            continue
+        if c[0] and c[0] not in ("リフト情報",) and ("リフト" in c[0] or "クワッド" in c[0] or "ゴンドラ" in c[0]):
+            lt += 1
+            if re.search(r"\d{1,2}:\d{2}", c[1]):
+                lu += 1
+        name, st = c[2], c[3]
+        if name and name != "コース状況" and st:
+            n = MZC.get(name, name)
+            if re.search(r"オープン|OPEN$|^OPEN|滑走可", st) and "安全確認" not in st:
+                opn.append(n)
+            elif "安全確認" in st:
+                cls.append(n); wait.append(n)
+            else:
+                cls.append(n)
+    if not opn and not cls:
+        return None
+    note = (" · ".join(wait) + ": abre depois da checagem de segurança") if wait else None
+    return {"d": _now().strftime("%Y-%m-%d"), "h": None, "src": "site oficial", "open": opn, "closed": cls,
+            "lifts": [lu, lt] if lt else None, "note": note, "cm": cm}

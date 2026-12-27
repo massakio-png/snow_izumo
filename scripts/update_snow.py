@@ -140,10 +140,6 @@ def main():
         se_ = spots.setdefault(key, {}).setdefault("season", {})
         if today >= ymd and se_.get("st") in (None, "オープン前", "滑走不可"):
             se_.update({"st": "一部滑走可", "open": ymd, "openTxt": f"{ymd[:4]}年{int(ymd[5:7])}月{int(ymd[8:])}日"})
-    # Mizuho não publica a situação das pistas no site; aviso oficial de 27/12
-    if today == "2026-12-27":
-        spots.setdefault("mizuho", {})["pistas"] = {"d": today, "h": None, "src": "site oficial",
-            "open": ["Beach", "Naster"], "closed": ["Skyline"], "note": "Skyline abre depois da checagem de segurança · início pode atrasar"}
 
     try:
         html = get("https://www.saioto.co.jp/")
@@ -251,7 +247,8 @@ def main():
                          ("wakasa", "https://hyounosen-ski.jp/slope-condition", PX.wakasa),
                          ("hachikita", "https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/", PX.hachikita),
                          ("hachi", "https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/", PX.hachi),
-                         ("masumizu", "https://www.masumizu.net/ski/api/today.php", PX.masumizu)]:
+                         ("masumizu", "https://www.masumizu.net/ski/api/today.php", PX.masumizu),
+                         ("mizuho", "https://www.mizuhohighland.com/weather?id=1739", PX.mizuho)]:
         try:
             p = fn(get(url))
             if p:
@@ -281,6 +278,7 @@ def main():
         hs = PX.hachi_snow(get("https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/"))
         for key_, cm_ in hs.items():
             spots.setdefault(key_, {}).update({"cm": cm_, "date": today, "src": "site oficial"})
+            spots[key_].setdefault("hist", {})[today] = cm_
         print("Neve ハチ/ハチ北:", hs)
     except Exception as e:
         print("Neve ハチ falhou:", e)
