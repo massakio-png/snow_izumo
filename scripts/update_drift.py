@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "drift.json"
 JST = datetime.timezone(datetime.timedelta(hours=9))
 SPOTS = {"wakasa": {"ll": [35.3527, 134.4887], "mid": 985, "r": 0.03}}   # r: meia-largura da caixa das pistas (graus)
-VARS = "snowfall,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m"
+VARS = "snowfall,precipitation,freezing_level_height,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m"
 
 
 def get(url, data=None):

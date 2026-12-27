@@ -44,6 +44,10 @@
   .lft.off{color:#868e96;border-color:#adb5bd}
   .pk{transform:translate(-4px,-50%);white-space:nowrap;color:#3b1f0b;background:rgba(255,248,235,.92);border:1px solid #7c4a1e;border-radius:6px;padding:1px 6px;font-size:.66rem;font-weight:800}
   .hut{transform:translate(-50%,-130%);white-space:nowrap;color:#fff;background:#c92a2a;border:1px solid #fff;border-radius:6px;padding:1px 6px;font-size:.66rem;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .hutp img{display:block;width:100%;border-radius:8px;margin:6px 0 2px;background:#ddd;min-height:120px}
+  .hutp small{display:block;color:#64748b;font-size:.68rem;line-height:1.35;margin-bottom:4px}
+  .hutp small a{color:#64748b}
+  .hutp div{font-size:.8rem}
   .crs{transform:translate(-50%,-50%);white-space:nowrap;color:#fff;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;line-height:1.15}
   .crs small{display:block;font-size:.6rem;font-weight:700;opacity:.9}
   .botmin{position:fixed;right:14px;z-index:1001;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer}
@@ -167,8 +171,17 @@ let PIS=null;
 async function loadWX(){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift.json?t="+Math.floor(Date.now()/6e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
     const sp=j.spots&&j.spots.wakasa; const cur=new Date(Date.now()+9*36e5).toISOString().slice(0,13)+":00";
     if(sp&&sp.hourly&&sp.hourly.time.indexOf(cur)>=48){ PIS=sp.pistes||null; return sp.hourly; } }catch(e){}
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${C[0]}&longitude=${C[1]}&elevation=${MID}&hourly=snowfall,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${C[0]}&longitude=${C[1]}&elevation=${MID}&hourly=snowfall,precipitation,freezing_level_height,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo`;
   return (await fetch(u).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })).hourly; }
+// ===== Cálculo da neve (igual às páginas de previsão de 16 dias; explicado em keisan/) =====
+// neve = precipitação (mm) × fator pela temperatura; ar quente em cima (nível de 0 °C alto) vira chuva; chuva/calor depois derrete
+function sr(t){ if(t==null) return 0.7; return t>2?0:t>1?0.5:t>=0?1.0:Math.min(1.6,1.0+0.15*(-t)); }
+function fzf(fz,el){ if(fz==null||el==null) return 1; const dz=fz-el; return dz<=500?1:dz>=1200?0:(1200-dz)/700; }
+function sfrac(t,fz,el){ return (t==null?1:t>2?0:t>1?0.5:1)*fzf(fz,el); }
+function melt(S,r,t){ if(r>0) S*=Math.max(0,1-0.15*r); if(t!=null&&t>0) S=Math.max(0,S-0.3*t); return S; }
+function convSnow(h,el){ if(!h||!h.precipitation) return false; const p=h.precipitation, t=h.temperature_2m||[], fz=h.freezing_level_height||[];
+  h.snowfall_om=h.snowfall; h.snowfall=p.map((v,k)=>v==null?(h.snowfall_om?h.snowfall_om[k]:null):v*sr(t[k])*fzf(fz[k],el));
+  h.rainc=p.map((v,k)=>v==null?0:v*(1-sfrac(t[k],fz[k],el))); return true; }
 function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOString().slice(0,13)+":00"; const i=H.time.indexOf(cur);
   if(w==="past") return [Math.max(0,i-23),i];
   if(w==="past48") return [Math.max(0,i-47),i];
@@ -183,7 +196,7 @@ function refWind(H,i){ const v=(a,i)=>H[a]&&H[a][i]!=null?H[a][i]:null;
   return {u,dir}; }
 // neve solta: cada hora soma a que caiu e "envelhece" (sinteriza) — mais rápido quanto mais quente; degelo trava tudo
 function mobile(H,b){ const M=new Float32Array(b+1); let m=0;
-  for(let i=0;i<=b;i++){ const t=H.temperature_2m[i]??-5, tau=t<=-5?36:t<=-2?18:t<=0?8:3; m=m*Math.exp(-1/tau)+(H.snowfall[i]||0); if(t>0.5) m*=0.3; M[i]=m; }
+  for(let i=0;i<=b;i++){ const t=H.temperature_2m[i]??-5, tau=t<=-5?36:t<=-2?18:t<=0?8:3; m=m*Math.exp(-1/tau)+(H.snowfall[i]||0); if(t>0.5||(H.rainc&&H.rainc[i]>0.3)) m*=0.3; M[i]=m; }
   return M; }
 // ---------- dados oficiais da estação (neve acumulada e neve nova) e calibração ----------
 let OFF=null, CAL={f:1,txt:""};
@@ -193,10 +206,10 @@ function calibrate(H){ CAL={f:1,txt:"",obs:[]}; if(!OFF||!OFF.newh) return;
   const fs=[];
   for(const [d,v] of Object.entries(OFF.newh)){ const hh=(v.h||"7:00").split(":")[0].padStart(2,"0"), i=H.time.indexOf(`${d}T${hh}:00`); if(i<23||v.cm==null) continue;
     let m=0; for(let k=i-23;k<=i;k++) m+=H.snowfall[k]||0;
-    CAL.obs.push({d,h:v.h,obs:v.cm,mod:m}); if(m>=2) fs.push(Math.min(3,Math.max(0.3,v.cm/m))); }
+    CAL.obs.push({d,h:v.h,obs:v.cm,mod:m}); if(m>=2&&v.cm>=3) fs.push(Math.min(1.6,Math.max(0.6,v.cm/m))); }
   if(fs.length){ fs.sort((a,b)=>a-b); CAL.f=fs[Math.floor(fs.length/2)]; }
   const o=CAL.obs[CAL.obs.length-1];
-  if(o) CAL.txt=`公式 ${+o.d.slice(5,7)}/${+o.d.slice(8)} ${o.h||""}：新雪${o.obs}cm（予報では${o.mod.toFixed(0)}cm）→ 予報の雪を×${CAL.f.toFixed(1)}で補正`; }
+  if(o) CAL.txt=`公式 ${+o.d.slice(5,7)}/${+o.d.slice(8)} ${o.h||""}：新雪${o.obs}cm（予報では${o.mod.toFixed(0)}cm）→ ${Math.abs(CAL.f-1)<0.05?"補正なし":"×"+CAL.f.toFixed(2)+"で微調整"}`; }
 function scaledSnow(H){ if(!H._raw) H._raw=H.snowfall.slice(); H.snowfall=H._raw.map(v=>v==null?v:v*CAL.f*P.snowmul); }
 // ---------- modelo ----------
 let DEM=null, SXF=null, TW=null, WX=null, OV=null, F=null, AB=null, LW=null, GR=null, PST=[], CUR={}, WIN="past";
@@ -206,7 +219,9 @@ function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=
   let snow=0, tot=0, uw=0; const wbin=new Float32Array(ND);
   const Kc=0.01*P.gain, UX=[...Array(ND).keys()].map(b=>Math.round(Math.sin(b*2*Math.PI/ND))), UY=[...Array(ND).keys()].map(b=>Math.round(-Math.cos(b*2*Math.PI/ND)));
   if(a>0) for(let k=0;k<N;k++) Lm[k]=MOB[a-1]*(1-icpt(k));   // neve ainda solta de antes do período                                // capacidade de transporte: cm de neve por célula por hora ∝ (u−u_t)³
-  for(let i=a;i<=b;i++){ const sf=H.snowfall[i]||0; snow+=sf;
+  for(let i=a;i<=b;i++){ const sf=H.snowfall[i]||0, rn=H.rainc?H.rainc[i]||0:0, tt=H.temperature_2m[i];
+    const s0=snow+sf; snow=melt(s0,rn,tt); const mf=s0>0?snow/s0:1;      // chuva/calor derretem (mesma conta das páginas de 16 dias)
+    if(mf<1) for(let k=0;k<N;k++){ D[k]*=mf; }
     const dec=i&&MOB[i-1]>1e-6?Math.max(0,Math.min(1,(MOB[i]-sf)/MOB[i-1])):0;     // a camada solta envelhece como a de referência
     for(let k=0;k<N;k++) Lm[k]=Lm[k]*dec+sf*(1-icpt(k));
     // compactação: a máquina passa ~5h no miolo da pista e apaga o que o vento fez
@@ -345,8 +360,16 @@ async function loadPistes(){ let els=null;
   const PK=[[TRAIL.a[0],"登山口（リフト終点の上）"],[[35.3395,134.5072],"三ノ丸 1464m"],[TRAIL.b[TRAIL.b.length-1],"氷ノ山 山頂 1510m"]];
   PK.forEach(([p,t])=>L.marker(p,{icon:L.divIcon({className:"",html:`<div class="pk">▲ ${t}</div>`,iconSize:[0,0]}),interactive:false}).addTo(tg));
   // abrigos (OpenStreetMap; conferidos com o mapa do Hyonosen da província de Tottori)
-  [[[35.33890,134.50734],"三ノ丸避難小屋"],[[35.35404,134.51392],"山頂避難小屋"],[[35.33788,134.50556],"休憩舎（あずまや）"]].forEach(([p,t])=>
-    L.marker(p,{icon:L.divIcon({className:"",html:`<div class="hut">🏠 ${t}</div>`,iconSize:[0,0]})}).bindPopup(`<b>${t}</b><br>${t.includes("避難")?"緊急時に使える無人の避難小屋":"休憩用の屋根"}`).addTo(tg));
+  const WM="https://upload.wikimedia.org/wikipedia/commons/thumb/";
+  const HUTS=[
+    [[35.33890,134.50734],"三ノ丸避難小屋","緊急時に使える無人の避難小屋。山頂まで約1時間の尾根の上。",
+      {src:WM+"b/ba/Hyonosen08.JPG/500px-Hyonosen08.JPG",cap:"山頂から南を見た景色（奥の丸い頂が三ノ丸）。小屋そのものの自由に使える写真はありません。",cr:"Mass Ave 975 / CC BY-SA 3.0",link:"https://commons.wikimedia.org/wiki/File:Hyonosen08.JPG"}],
+    [[35.35404,134.51392],"山頂避難小屋","氷ノ山山頂（1510m）にある無人の避難小屋。冬は入口が雪に埋まることも。",
+      {src:WM+"1/1c/%E6%B0%B7%E3%83%8E%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%AB%E3%81%82%E3%82%8B%E9%81%BF%E9%9B%A3%E5%B0%8F%E5%B1%8B_2023.jpg/500px-%E6%B0%B7%E3%83%8E%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%AB%E3%81%82%E3%82%8B%E9%81%BF%E9%9B%A3%E5%B0%8F%E5%B1%8B_2023.jpg",cap:"山頂の避難小屋（2023年）",cr:"ほっきー / CC0",link:"https://commons.wikimedia.org/wiki/File:%E6%B0%B7%E3%83%8E%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%AB%E3%81%82%E3%82%8B%E9%81%BF%E9%9B%A3%E5%B0%8F%E5%B1%8B_2023.jpg"}],
+    [[35.33788,134.50556],"休憩舎（あずまや）","三ノ丸の少し手前にある屋根だけの休憩所。泊まれません。",null]];
+  HUTS.forEach(([p,t,d,ph])=>
+    L.marker(p,{icon:L.divIcon({className:"",html:`<div class="hut">🏠 ${t}</div>`,iconSize:[0,0]})}).bindPopup(
+      `<div class="hutp"><b>${t}</b>${ph?`<img src="${ph.src}" alt="${t}" loading="lazy"><small>${ph.cap}<br>写真：<a href="${ph.link}" target="_blank" rel="noopener">${ph.cr}</a>（Wikimedia Commons）</small>`:""}<div>${d}</div></div>`,{maxWidth:280,minWidth:240}).addTo(tg));
   const tcells=g=>{ const core=new Set(), edge=new Set(); for(let i=0;i<g.length-1;i++){ const [x1,y1]=toXY({lat:g[i][0],lon:g[i][1]}), [x2,y2]=toXY({lat:g[i+1][0],lon:g[i+1][1]}), Ls=Math.hypot(x2-x1,y2-y1), st=Math.max(1,Math.ceil(Ls*2)), nx=-(y2-y1)/(Ls||1), ny=(x2-x1)/(Ls||1);
       for(let j=0;j<=st;j++){ const x=x1+(x2-x1)*j/st, y=y1+(y2-y1)*j/st; for(let o=-2;o<=2;o+=0.5){ const xx=Math.round(x+nx*o), yy=Math.round(y+ny*o); if(xx<0||yy<0||xx>=n||yy>=n) continue; const k=yy*n+xx; if(Math.abs(o)<=0.5) core.add(k); else if(!core.has(k)) edge.add(k); } } }
     return {core:[...core],edge:[...edge]}; };
@@ -368,7 +391,7 @@ function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コース
   $("plist").innerHTML=rows.join("");
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.4)); p.line.setStyle({weight:8}); setTimeout(()=>p.line.setStyle({weight:4}),1500); }); }
 // ---------- início ----------
-(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
+(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); convSnow(WX,MID); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
     await loadPistes(); SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); }
   catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; console.error(e); } })();
 </script>
