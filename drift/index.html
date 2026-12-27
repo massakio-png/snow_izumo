@@ -218,7 +218,10 @@ function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=
   const ref=snow+(a>0?MOB[a-1]:0); AB=new Float32Array(N);
   for(let k=0;k<N;k++){ AB[k]=Math.max(0,ref*(1-icpt(k))+D[k]); F[k]=ref>0.05?Math.min(4,AB[k]/ref):1; if(uw) LW[k]/=uw; else LW[k]=1; }
   // neve antiga (base) segundo a estação: acumulado − neve nova do último aviso
-  let base=null; if(OFF&&OFF.cm!=null){ const nw=OFF.new&&OFF.new.d===OFF.date?OFF.new.cm:0; base=Math.max(0,OFF.cm-nw); }
+  // acumulado no ponto = acumulado oficial + (o que o vento pôs/tirou ali em relação à média) + neve que caiu depois do aviso
+  let base=null; if(OFF&&OFF.cm!=null){ const hh=(OFF.new&&OFF.new.d===OFF.date&&OFF.new.h?OFF.new.h:"7:00").split(":")[0].padStart(2,"0");
+    const io=H.time.indexOf(`${OFF.date}T${hh}:00`); let after=0; if(io>=0) for(let i=Math.max(io+1,a);i<=b;i++) after+=H.snowfall[i]||0;
+    base=OFF.cm+after-ref; }
   CUR={snow,ref,base}; draw(); summary(snow,tot,wbin,ref); pisteList(); }
 // ---------- desenho ----------
 function colorOf(r){ if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
@@ -238,7 +241,7 @@ function summary(snow,tot,wbin,ref){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref
   $("wind").innerHTML=tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
 const cellOf=ll=>{ const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((ll.lng-w)/(e_-w)*n), y=Math.floor((n_-ll.lat)/(n_-s)*n); return (x<0||y<0||x>=n||y>=n)?-1:y*n+x; };
 const LCN={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"};
-map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=AB[k], tot=CUR.base!=null?CUR.base+cm:null;
+map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=AB[k], tot=CUR.base!=null?Math.max(0,CUR.base+cm):null;
   const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
   L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b>${tot!=null?`<br>積雪の目安 <b>${Math.round(tot)} cm</b>`:""}<br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
