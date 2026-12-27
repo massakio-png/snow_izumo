@@ -61,7 +61,7 @@
     <div><small>雪を運ぶ風</small><b id="s2">—</b></div>
     <div><small>主な風向き</small><b id="s3">—</b></div>
   </div>
-  <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span></div>
+  <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span><span style="display:inline-block;width:12px;height:10px;border-radius:3px;background:rgba(46,125,70,.6);margin-left:6px"></span><span>森林</span></div>
   <div class="note">地図をタップするとその場所の新雪の目安（cm）。風が雪を運ぶ強さ（気温で変わる）、尾根で強まり谷で曲がる風、風上側の地形と森のかげ（遮蔽角）、森林の影響（ESA WorldCover）で計算した目安です。</div>
 </div>
 <div class="msg" id="msg">地形と風を読み込み中…</div>
@@ -170,7 +170,8 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
     if(r>0&&fm>0){ dep*=1-fm*(FU[domB][k]/255); }  // dentro da mata a neve soprada não chega
     F[k]=Math.max(0,(1+P.gain*dep)*(1-0.15*fm)); }                                     // copa segura ~15 % da neve
   const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
-  for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const col=colorOf(F[k]); im.data.set(col,k*4); }
+  for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const fm=P.forest*FM[k], r=F[k]/(1-0.15*fm);   // cor = só o efeito do vento
+    const col=(fm>0.5&&Math.abs(r-1)<0.12)?[46,125,70,55]:colorOf(r); im.data.set(col,k*4); }
   c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map);
   CUR={snow:T.snow,strength};
   $("s1").textContent=T.snow>=0.5?`${T.snow.toFixed(T.snow<10?1:0)} cm`:"ほぼ0";
@@ -180,7 +181,7 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
   $("wind").innerHTML=T.tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
 map.on("click",e=>{ if(!F||!DEM) return; const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((e.latlng.lng-w)/(e_-w)*n), y=Math.floor((n_-e.latlng.lat)/(n_-s)*n);
   if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k], lcn={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"}[LC?LC[k]:0]||"—";
-  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>地表：${lcn}　風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>地表：${lcn}　風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":(LC&&LC[k]===10&&P.forest>0)?"森林：枝が雪を一部受け止める":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 // ---------- calibração ----------
 const FMT={terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),dmax:v=>v+" m"};
