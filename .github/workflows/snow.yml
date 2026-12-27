@@ -26,9 +26,10 @@ jobs:
       - run: python scripts/update_snow.py
       - run: python scripts/update_info.py || true
       - run: python scripts/update_grid.py || true
+      - run: python scripts/update_drift.py || true
       - name: Salvar se mudou
         run: |
           git config user.name "snow-bot"
           git config user.email "snow-bot@users.noreply.github.com"
-          git add snow.json info.json grid.json 2>/dev/null || git add snow.json
+          git add snow.json info.json grid.json drift.json 2>/dev/null || git add snow.json
           git diff --cached --quiet || (git commit -m "Neve acumulada: atualização automática" && (git push || (git pull --rebase && git push)))
