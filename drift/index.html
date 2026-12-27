@@ -40,6 +40,10 @@
   .pl li i{width:10px;height:10px;border-radius:50%;display:inline-block}
   .pl li b{font-weight:800} .pl li span{color:var(--muted);font-size:.72rem;grid-column:2/4}
   .pl li em{font-style:normal;font-weight:800;font-size:.78rem;padding:2px 8px;border-radius:999px;color:#10202f}
+  .lft{transform:translate(-50%,-50%);white-space:nowrap;background:rgba(255,255,255,.92);color:#111;border:1px solid #333;border-radius:6px;padding:1px 6px;font-size:.66rem;font-weight:700}
+  .lft.off{color:#868e96;border-color:#adb5bd}
+  .crs{transform:translate(-50%,-50%);white-space:nowrap;color:#fff;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;line-height:1.15}
+  .crs small{display:block;font-size:.6rem;font-weight:700;opacity:.9}
   .msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink)}
   .leaflet-popup-content{margin:8px 12px;font-size:.82rem;line-height:1.5}
@@ -255,44 +259,69 @@ for(const k in P0) $("p_"+k).oninput=e=>{ P[k]=+e.target.value; $("v_"+k).textCo
 $("cfgb").onclick=()=>{ $("cfg").hidden=!$("cfg").hidden; $("cfgb").style.color=$("cfg").hidden?"":"#7dd3fc"; };
 $("cfgr").onclick=()=>{ P={...P0}; syncCfg(); applyCfg("all"); };
 syncCfg();
-// ---------- pistas: desenho, faixa compactada e resumo ----------
-const PC={novice:"#2f9e44",easy:"#2f9e44",intermediate:"#d6336c",advanced:"#111",expert:"#111",freeride:"#e8590c"};
-const DIFF={novice:"初級",easy:"初級",intermediate:"中級",advanced:"上級",expert:"上級",freeride:"フリーライド"};
+// ---------- pistas e lifts oficiais (site da estação: hyounosen-ski.jp/course) ----------
+const COURSES={
+  alpine:{ja:"アルパインコース",lv:"初級・中級",col:"#9775fa",info:"全長500m・標高840〜950m・最大20°"},
+  inuwashi:{ja:"イヌワシコース",lv:"初級・中級",col:"#74b816",info:"全長800m・標高780〜950m・最大39°"},
+  romance:{ja:"ロマンスコース",lv:"初級",col:"#e64980",info:"全長500m・標高770〜860m・最大20°"},
+  panorama:{ja:"パノラマコース",lv:"中級",col:"#fab005",info:"全長1000m・標高860〜1003m・最大32°"},
+  challenge:{ja:"チャレンジコース",lv:"上級",col:"#1c7ed6",info:"全長500m・標高1005〜1200m・最大39°"}};
+// lifts do OSM reconhecidos por uma das pontas (coordenadas conferidas com o mapa oficial)
+const LIFTS=[
+  {ja:"第1ロマンスリフト",st:"Romance",c:"romance",p:[35.3525,134.4892]},
+  {ja:"第2パノラマリフト",st:"Panorama",c:"panorama",p:[35.3523,134.4884]},
+  {ja:"第3チャレンジリフト",st:"Challenge",c:"challenge",p:[35.3449,134.4908]},
+  {ja:"いぬわしリフト",st:"Inuwashi",c:"inuwashi",p:[35.3534,134.4910]},
+  {ja:"若桜観光リフト",st:"Wakasa Kankō",c:"alpine",p:[35.3528,134.4935]}];
+const dm=(a,b)=>Math.hypot((a[0]-b[0])*111e3,(a[1]-b[1])*91e3);
+function segDist(p,a,b){ const ax=(a[1]-p[1])*91e3, ay=(a[0]-p[0])*111e3, bx=(b[1]-p[1])*91e3, by=(b[0]-p[0])*111e3, dx=bx-ax, dy=by-ay, t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1))); return Math.hypot(ax+dx*t,ay+dy*t); }
 async function loadPistes(){ let els=null;
   try{ if(PIS) els=PIS.map(p=>({tags:p.t,geometry:p.g.map(([lat,lon])=>({lat,lon}))}));
     else { const b=DEM.bounds, bb=`${b[0][0]},${b[0][1]},${b[1][0]},${b[1][1]}`;
       els=(await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json())).elements; } }catch(e){ els=[]; }
-  const G=L.featureGroup().addTo(map), n=DEM.n; GR=new Uint8Array(n*n); PST=[];
-  const near=p=>Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lon-C[1])<0.025;
-  let ci=0;
-  els.forEach(e=>{ if(!e.geometry||!e.geometry.length) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
-    if(t.aerialway){ L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(G); return; }
-    const line=L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(G);
-    if(!e.geometry.some(near)) return;
-    // células do miolo (≈ ±24 m) e da borda (24–56 m)
-    const core=new Set(), edge=new Set(), [[s,w],[nn,ee]]=DEM.bounds;
-    const toXY=p=>[(p.lon-w)/(ee-w)*n,(nn-p.lat)/(nn-s)*n];
-    for(let i=0;i<e.geometry.length-1;i++){ const [x1,y1]=toXY(e.geometry[i]), [x2,y2]=toXY(e.geometry[i+1]), L_=Math.hypot(x2-x1,y2-y1), st=Math.max(1,Math.ceil(L_*2));
-      const nx=-(y2-y1)/(L_||1), ny=(x2-x1)/(L_||1);
+  const G=L.featureGroup().addTo(map), n=DEM.n, [[s,w],[nn,ee]]=DEM.bounds; GR=new Uint8Array(n*n);
+  const near=p=>Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lon-C[1])<0.025, toXY=p=>[(p.lon-w)/(ee-w)*n,(nn-p.lat)/(nn-s)*n];
+  const openL=(OFF&&OFF.pistas&&OFF.pistas.d===OFF.date)?OFF.pistas.open||[]:null;
+  // 1) lifts
+  const lifts=[];
+  els.forEach(e=>{ const t=e.tags||{}; if(!t.aerialway||!e.geometry||!e.geometry.some(near)) return; const g=e.geometry.map(p=>[p.lat,p.lon]);
+    const lf=LIFTS.find(l=>dm(l.p,g[0])<45||dm(l.p,g[g.length-1])<45); const lo=lf&&openL?openL.includes(lf.st):null;
+    const pl=L.polyline(g,{color:"#111",weight:2.5,dashArray:"6 4"}).addTo(G);
+    if(lf){ lifts.push({...lf,g}); const mid=g[Math.floor(g.length/2)];
+      L.marker(mid,{icon:L.divIcon({className:"",html:`<div class="lft${lo===false?" off":""}">🚡 ${lf.ja}${lo==null?"":lo?" ・運転中":" ・停止"}</div>`,iconSize:[0,0]}),interactive:false}).addTo(G); } });
+  // 2) pistas -> curso oficial (lift mais próximo; o trecho longo do topo é dividido em 1004 m: acima Challenge, abaixo Panorama)
+  const CS={}; for(const c in COURSES) CS[c]={core:new Set(),edge:new Set(),lines:[]};
+  els.forEach(e=>{ const t=e.tags||{}; if(t.aerialway||!e.geometry||!e.geometry.some(near)) return; const g=e.geometry.map(p=>[p.lat,p.lon]);
+    const mid=g[Math.floor(g.length/2)]; let best=null, bd=1e9;
+    for(const l of lifts){ for(let i=0;i<l.g.length-1;i++){ const d=segDist(mid,l.g[i],l.g[i+1]); if(d<bd){ bd=d; best=l.c; } } }
+    if(!best||bd>350) return;
+    const zOf=p=>{ const [x,y]=toXY({lat:p[0],lon:p[1]}); return DEM.E[Math.floor(y)*n+Math.floor(x)]; };
+    const zs=g.map(zOf).filter(z=>!isNaN(z)), split=Math.max(...zs)>1015&&Math.min(...zs)<995;
+    for(let i=0;i<g.length-1;i++){ const [x1,y1]=toXY({lat:g[i][0],lon:g[i][1]}), [x2,y2]=toXY({lat:g[i+1][0],lon:g[i+1][1]}), Ls=Math.hypot(x2-x1,y2-y1), st=Math.max(1,Math.ceil(Ls*2)), nx=-(y2-y1)/(Ls||1), ny=(x2-x1)/(Ls||1);
+      const cz=(zOf(g[i])+zOf(g[i+1]))/2, c=split?(cz>=1004?"challenge":"panorama"):best;
+      CS[c].lines.push([g[i],g[i+1]]);
       for(let j=0;j<=st;j++){ const x=x1+(x2-x1)*j/st, y=y1+(y2-y1)*j/st;
         for(let o=-3.5;o<=3.5;o+=0.5){ const xx=Math.round(x+nx*o), yy=Math.round(y+ny*o); if(xx<0||yy<0||xx>=n||yy>=n) continue; const k=yy*n+xx;
-          if(Math.abs(o)<=1.5){ core.add(k); edge.delete(k); GR[k]=2; } else if(!core.has(k)){ edge.add(k); if(GR[k]!==2) GR[k]=1; } } } }
-    if(core.size<15) return;
-    const zs=e.geometry.map(p=>{ const [x,y]=toXY(p), k=Math.floor(y)*n+Math.floor(x); return DEM.E[k]; }).filter(z=>!isNaN(z));
-    const zt=Math.round(Math.max(...zs)/10)*10, zb=Math.round(Math.min(...zs)/10)*10; if(zt-zb<30) return;   // trechos de ligação curtos
-    ci++; PST.push({name:t.name||t["piste:name"]||`${DIFF[t["piste:difficulty"]]||""}コース（標高${zt}→${zb}m）`, diff:DIFF[t["piste:difficulty"]]||"", col:PC[t["piste:difficulty"]]||"#1971c2", core:[...core], edge:[...edge], line}); });
-  const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }));
+          if(Math.abs(o)<=1.5){ CS[c].core.add(k); CS[c].edge.delete(k); GR[k]=2; } else if(!CS[c].core.has(k)){ CS[c].edge.add(k); if(GR[k]!==2) GR[k]=1; } } } } });
+  PST=[];
+  for(const c in COURSES){ const o=CS[c]; if(!o.lines.length) continue; const cc=COURSES[c];
+    const line=L.polyline(o.lines,{color:cc.col,weight:4,opacity:.95}).bindTooltip(`${cc.ja}（${cc.lv}）`).addTo(G);
+    // rótulo no meio do curso
+    const all=o.lines.flat(); all.sort((a,b)=>a[0]-b[0]); const mid=all[Math.floor(all.length/2)];
+    L.marker(mid,{icon:L.divIcon({className:"",html:`<div class="crs" style="background:${cc.col}">${cc.ja.replace("コース","")}<small>${cc.lv}</small></div>`,iconSize:[0,0]}),interactive:false}).addTo(G);
+    PST.push({id:c,name:cc.ja,diff:cc.lv,col:cc.col,info:cc.info,core:[...o.core],edge:[...o.edge],line}); }
+  const nb=L.latLngBounds([]); G.eachLayer(l=>{ if(l.getLatLngs) l.getLatLngs().flat(2).forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }); });
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
     map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); } }
 function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
   const avg=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; }, avgA=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=AB[k]; c++; } } return c?s/c:0; };
   const lab=f=>f>1.25?["吹き溜まり","#a5b4fc"]:f<0.75?["削られて固め","#f4a261"]:["平均的","#e2e8f0"];
-  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), tb=CUR.base!=null, ac=avgA(p.core)+(tb?CUR.base:0), ae=avgA(p.edge)+(tb?CUR.base:0), cm=x=>Math.max(0,x).toFixed(x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
-    return {p,fe,html:`<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}${p.diff&&!p.name.startsWith(p.diff)?`（${p.diff}）`:""}</b><em style="background:${ce}">脇：${le}</em>
-      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・${tb?"積雪":"新雪"}約${cm(ac)}cm ／ 脇：約${cm(ae)}cm</span></li>`}; });
-  rows.sort((a,b)=>b.fe-a.fe);
-  $("plist").innerHTML=rows.map(r=>r.html).join("");
-  $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.3)); p.line.setStyle({weight:7}); setTimeout(()=>p.line.setStyle({weight:3}),1500); }); }
+  const ORDER=["challenge","panorama","inuwashi","alpine","romance"];
+  const rows=ORDER.map(id=>PST.find(p=>p.id===id)).filter(Boolean).map(p=>{ const fc=avg(p.core), fe=avg(p.edge), tb=CUR.base!=null, ac=avgA(p.core)+(tb?CUR.base:0), ae=avgA(p.edge)+(tb?CUR.base:0), cm=x=>Math.max(0,x).toFixed(x<10?1:0); const [lc]=lab(fc), [le,ce]=lab(fe);
+    return `<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}（${p.diff}）</b><em style="background:${ce}">脇：${le}</em>
+      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・${tb?"積雪":"新雪"}約${cm(ac)}cm ／ 脇：約${cm(ae)}cm<br>${p.info}</span></li>`; });
+  $("plist").innerHTML=rows.join("");
+  $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.4)); p.line.setStyle({weight:8}); setTimeout(()=>p.line.setStyle({weight:4}),1500); }); }
 // ---------- início ----------
 (async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
     await loadPistes(); SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); }
