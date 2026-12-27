@@ -198,7 +198,10 @@ def mizuho(html):
             if vals:
                 cm = max(vals)
     opn, cls, wait, lu, lt = [], [], [], 0, 0
-    for c in rows:
+    k = next((n for n, c in enumerate(rows) if "リフト情報" in c), None)
+    if k is None:
+        return None
+    for c in rows[k + 1:]:
         if len(c) != 4:
             continue
         if c[0] and c[0] not in ("リフト情報",) and ("リフト" in c[0] or "クワッド" in c[0] or "ゴンドラ" in c[0]):
