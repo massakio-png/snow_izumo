@@ -140,6 +140,10 @@ async function pistes(){ try{ let j;
   j.elements.forEach(e=>{ if(!e.geometry) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
     if(t.aerialway) L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(G);
     else L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(G); });
+  // enquadra só as pistas desta estação (até ~2 km do centro), entre o título e o painel de baixo
+  const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lng-C[1])<0.025) nb.extend(p); }));
+  if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
+    map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); }
   }catch(e){} }
 (async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); $("msg").textContent="地形のかげを計算中…"; await new Promise(r=>setTimeout(r,30));
     SX=shelter(DEM); run("past"); $("msg").remove(); map.setView(C,15); { const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top; map.panBy([0,(innerHeight/2)-(t+b)/2],{animate:false}); } pistes(); }
