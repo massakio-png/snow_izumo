@@ -137,7 +137,7 @@ const IZUMO=[35.3670,132.7547];
 const RQ=new URLSearchParams(location.search).get("r");
 const PGK=RQ==="ensei"?"../chubu/":"../yoho/"; Object.keys(ST).forEach(k=>{ if(ST[k].pg!==PGK) delete ST[k]; });
 const GO={izumo:[[35.25,132.9],9],hiro:[[34.65,132.25],9],hyogo:[[35.35,134.45],9],ensei:[[36.6,137.9],8]};
-const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5,zoomSnap:0.25,maxBoundsViscosity:1}).setView(RQ==="ensei"?[36.55,137.75]:[35.0,133.4],8);
+const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5,zoomSnap:0.25,maxBoundsViscosity:1}).setView(RQ==="ensei"?[36.55,137.75]:[34.72,132.25],RQ==="ensei"?8:9);
 // trava o mapa dentro da área com previsão (grid.json)
 const AREA=RQ==="ensei"?L.latLngBounds([35.32,136.32],[37.38,139.08]):L.latLngBounds([33.72,130.82],[36.08,134.75]);
 function padArea(z){ const qs=x=>document.querySelector(x), top=(qs(".top")?qs(".top").getBoundingClientRect().bottom:0)+8, bot=qs(".bot")?innerHeight-qs(".bot").getBoundingClientRect().top+8:0;
