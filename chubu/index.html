@@ -812,14 +812,14 @@ function snowQ(sv,dv,tmin,tmax,rain,ja,prev){ const T=(p,j)=>ja?j:p; let q,qc; p
   return {q,qc,pm}; }
 function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
-  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=OPEN_H) i++; if(i>=d.time.length) return "";
+  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=15) i++; if(i>=d.time.length) return "";
   const sv=(d.sn_night&&d.sn_night[i])||0, tmin=d.temperature_2m_min[i], tmax=d.temperature_2m_max[i], rain=(d.rain_sum?d.rain_sum[i]:0)||0;
   const dvq=d.sn_day?d.sn_day[i]:null; const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return Math.max(t*0.7, histNew(id,d.time[i])*0.7); })(); const {q,qc,pm}=snowQ(sv,dvq,tmin,tmax,rain,true,prv);
   let r;
   if(sv>=0.5) r="❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
   else r="🛣️ 凍結の心配は少なめ（冬用タイヤで）";
-  return `<div class="cbox morn"><div class="ct2">🌅 ${dl(d.time[i])} の朝（オープン時）の目安</div>
+  return `<div class="cbox morn"><div class="ct2">🌅 ${d.time[i]===td?"今朝":"明日の朝"}の予報（${dl(d.time[i])}）</div>
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     <div class="ln">🕑 午後の雪：${pm}</div>
