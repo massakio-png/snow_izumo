@@ -27,6 +27,7 @@
   .top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1000;display:flex;gap:8px;align-items:center}
   .ttl{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
   .ttl b{font-size:1rem;letter-spacing:.02em} .ttl small{display:block;color:var(--muted);font-size:.7rem;margin-top:1px}
+  .ib.cls{font-size:1.35rem;font-weight:900}
   .ib{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:42px;height:42px;font-size:1.15rem;display:grid;place-items:center;text-decoration:none;cursor:pointer}
   .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
   .seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;padding:7px 8px;border-radius:9px;cursor:pointer;white-space:nowrap}
@@ -114,7 +115,7 @@
 <div class="top">
   <a class="ib" id="back" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="戻る">←</a>
   <div class="ttl"><b>❄ 雪レーダー × スキー場</b><small id="sub">予報を読み込み中…</small></div>
-  <button class="ib" id="me" aria-label="現在地">◎</button>
+  <a class="ib cls" id="close" href="https://massakio-png.github.io/snow_izumo/yoho/" aria-label="閉じる">✕</a>
 </div>
 <div class="phb" id="phb"></div>
 <details class="rank" id="rank"><summary>🏆 明朝の新雪 <i>前日16時〜9時</i></summary><ol id="rk"><li class="note">計算中…</li></ol><div class="note">ゲレンデ中腹の標高での予報（Open-Meteo）。タップで移動。</div></details>
@@ -229,7 +230,6 @@ try{ if(localStorage.getItem("mapLg")==="1") $("lg").hidden=false; }catch(e){}
 const syncLg=()=>{ $("lgb").textContent=$("lg").hidden?"🎨 色の見方":"🎨 色の見方を閉じる"; $("lgb").classList.toggle("on",!$("lg").hidden); };
 $("lgb").onclick=()=>{ $("lg").hidden=!$("lg").hidden; try{ localStorage.setItem("mapLg",$("lg").hidden?"0":"1"); }catch(e){} syncLg(); lockArea(); }; syncLg();
 // ===== localização =====
-let meM=null; $("me").onclick=()=>{ if(!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p=>{ const ll=[p.coords.latitude,p.coords.longitude]; if(meM) meM.setLatLng(ll); else meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[14,14]})}).addTo(map); map.flyTo(ll,9); },()=>toast("現在地を取得できませんでした")); };
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
 // ===== radar observado =====
 let radar=null; $("radar").onclick=async function(){ if(radar){ map.removeLayer(radar); radar=null; this.classList.remove("on"); this.textContent="📡 実況レーダー"; return; }
@@ -260,8 +260,8 @@ function drawStations(){ Object.entries(ST).forEach(([id,s])=>{ const sp=SNOW&&S
   m.bindPopup(`<b>${s.ja}</b><br><span style="color:${c}">●</span> ${lbl}${lbl==="オープン前"&&op?`（${+op.slice(5,7)}/${+op.slice(8,10)}〜）`:""}<br>積雪 ${cm!=null?cm+" cm":"—"}${sp&&sp.date?`（${+sp.date.slice(5,7)}/${+sp.date.slice(8,10)}）`:""}<br>明朝の新雪（予報）${mn>=0.5?`<b style="color:#7ad7ff">${mn>=10?Math.round(mn):mn.toFixed(1)} cm</b>`:"ほぼ0"}${s.pg?`<br><a href="${new URL(s.pg,"https://massakio-png.github.io/snow_izumo/mapa/").href}">くわしい予報 →</a>`:""}`); });
   const zz=()=>document.querySelectorAll(".chip").forEach(e=>e.classList.toggle("sm",map.getZoom()<7)); zz(); map.off("zoomend",zz); map.on("zoomend",zz); }
 fetch("https://massakio-png.github.io/snow_izumo/snow.json?t="+Date.now()).then(r=>r.json()).then(j=>{ SNOW=j; }).catch(()=>{}).finally(stationFc);
-if(RQ==="ensei") $("back").href="https://massakio-png.github.io/snow_izumo/chubu/";
-$("back").onclick=e=>{ if(history.length>1&&/massakio-png\.github\.io\/snow_izumo\/(yoho|chubu)/.test(document.referrer)){ e.preventDefault(); history.back(); } };
+["back","close"].forEach(k=>{ if(RQ==="ensei") $(k).href="https://massakio-png.github.io/snow_izumo/chubu/";
+  $(k).onclick=e=>{ if(history.length>1&&/massakio-png\.github\.io\/snow_izumo\/(yoho|chubu)/.test(document.referrer)){ e.preventDefault(); history.back(); } }; });
 if(innerWidth>=700) $("rank").open=true;
 load();
 </script>
