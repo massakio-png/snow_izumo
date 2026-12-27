@@ -32,6 +32,14 @@
   .cfg label em{font-style:normal;color:#7dd3fc}
   .cfg input{width:100%;margin:4px 0 0}
   .cfg small{display:block;color:var(--muted);font-size:.68rem}
+  .pl{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+  .pl summary{cursor:pointer;font-weight:800;font-size:.85rem;list-style:none}
+  .pl summary::-webkit-details-marker{display:none}
+  .pl ul{list-style:none;margin:6px 0 0;padding:0;max-height:26vh;overflow:auto}
+  .pl li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:.8rem}
+  .pl li i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .pl li b{font-weight:800} .pl li span{color:var(--muted);font-size:.72rem;grid-column:2/4}
+  .pl li em{font-style:normal;font-weight:800;font-size:.78rem;padding:2px 8px;border-radius:999px;color:#10202f}
   .msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink)}
   .leaflet-popup-content{margin:8px 12px;font-size:.82rem;line-height:1.5}
@@ -52,6 +60,7 @@
   <label><span>風の強さの補正 <em id="v_wmul"></em></span><input type="range" id="p_wmul" min="0.5" max="2" step="0.1"><small>稜線で予報より風が強いと感じたら上げる</small></label>
   <label><span>地形による風の変化 <em id="v_terr"></em></span><input type="range" id="p_terr" min="0" max="2" step="0.1"><small>尾根で風が強まり、谷で風向きが谷に沿って曲がる効果の強さ（0＝地形を考えない）</small></label>
   <label><span>森林の影響 <em id="v_forest"></em></span><input type="range" id="p_forest" min="0" max="1" step="0.1"><small>木が風を弱め、林の縁に雪をため、枝が雪を受け止める効果（0％＝森林なし）</small></label>
+  <label><span>コース整備（圧雪） <em id="v_groom"></em></span><input type="range" id="p_groom" min="0" max="1" step="1"><small>あり＝毎朝5時ごろコース中央を圧雪車が平らにすると考える</small></label>
   <label><span>風上を見る距離 <em id="v_dmax"></em></span><input type="range" id="p_dmax" min="50" max="500" step="25"><small>短い＝小さな起伏が効く／長い＝大きな尾根のかげが効く</small></label>
 </div>
 <div class="bot">
@@ -62,23 +71,24 @@
     <div><small>主な風向き</small><b id="s3">—</b></div>
   </div>
   <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span><span style="display:inline-block;width:12px;height:10px;border-radius:3px;background:rgba(46,125,70,.6);margin-left:6px"></span><span>森林</span></div>
-  <div class="note">地図をタップするとその場所の新雪の目安（cm）。風が雪を運ぶ強さ（気温で変わる）、尾根で強まり谷で曲がる風、風上側の地形と森のかげ（遮蔽角）、森林の影響（ESA WorldCover）で計算した目安です。</div>
+  <details class="pl" id="pl"><summary>🎿 コース別の雪 ▾</summary><ul id="plist"><li><span>計算中…</span></li></ul></details>
+  <div class="note">地図をタップするとその場所の新雪の目安（cm）。風（気象庁MSM）が尾根で強まり谷で曲がる様子、雪の古さ（時間と気温で飛びにくくなる）、風上の地形と木のかげ、運ばれた雪の行き先（風下へ順に運ぶ）、森林と木の高さ、コース整備を考えた目安です。</div>
 </div>
 <div class="msg" id="msg">地形と風を読み込み中…</div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const C=[35.3527,134.4887], MID=985;        // centro e altitude média da pista
-const Z=14, NT=3;                            // tiles de relevo (GSI dem10b, ~8 m/px), 3x3
+const Z=14, NT=3;                            // relevo GSI (dem_png ~8 m/px), 3x3 tiles, células de 2 px (~16 m)
 const $=id=>document.getElementById(id);
 if(/massakio-png\.github\.io\/snow_izumo\/yoho/.test(document.referrer)) $("close").onclick=e=>{ e.preventDefault(); history.back(); };
 const map=L.map("map",{zoomControl:false}).setView(C,14);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a> · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a>（気象庁MSM） · 土地被覆 ESA WorldCover · 樹高 WRI/Meta · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:16,opacity:.45}).addTo(map);
 
 // ---------- relevo ----------
 const lon2x=(lo,z)=>(lo+180)/360*2**z, lat2y=(la,z)=>(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*2**z;
 const x2lon=(x,z)=>x/2**z*360-180, y2lat=(y,z)=>{ const n=Math.PI-2*Math.PI*y/2**z; return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))); };
-function tileImg(u){ return new Promise((ok,ng)=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=u; }); }
+function tileImg(u){ return new Promise(ok=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=u; }); }
 async function loadDEM(){
   const tx=Math.floor(lon2x(C[1],Z)), ty=Math.floor(lat2y(C[0],Z)), h=(NT-1)/2, N=256*NT;
   const cv=document.createElement("canvas"); cv.width=cv.height=N; const ctx=cv.getContext("2d");
@@ -90,44 +100,54 @@ async function loadDEM(){
       if(v===8388608||px[i+3]===0) continue; s+=(v<8388608?v:v-16777216)*0.01; c++; }
     E[y*n+x]=c?s/c:NaN; }
   const x0=tx-h, y0=ty-h, bounds=[[y2lat(y0+NT,Z),x2lon(x0,Z)],[y2lat(y0,Z),x2lon(x0+NT,Z)]];
-  const cell=40075016.7*Math.cos(C[0]*Math.PI/180)/2**Z/256*S;   // metros por célula
+  const cell=40075016.7*Math.cos(C[0]*Math.PI/180)/2**Z/256*S;
   return {E,n,cell,bounds};
 }
-// ---------- terreno: abrigo (Sx, Winstral 2002) + vento local (Liston & Elder 2006, MicroMet) ----------
-const ND=16, CANOPY=15;                       // altura média das árvores (m)
-const P0={gain:1.4,dut:0,wmul:1,dmax:200,terr:1,forest:1}; let P={...P0};
+// ---------- parâmetros ----------
+const ND=16;
+const P0={gain:1.4,dut:0,wmul:1,terr:1,forest:1,groom:1,dmax:200}; let P={...P0};
 try{ Object.assign(P,JSON.parse(localStorage.getItem("drift_cfg")||"{}")); }catch(e){}
-let LC=null, FM=null;                         // cobertura do solo (ESA WorldCover) e fração de floresta 0..1
-async function loadLC(n){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift_lc.json?t="+Math.floor(Date.now()/864e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
-  const w=j.wakasa; if(!w||w.n!==n) return null; const bin=atob(w.lc), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }catch(e){ return null; } }
-function forestMask(n){ const m=new Float32Array(n*n); if(LC) for(let k=0;k<n*n;k++) m[k]=LC[k]===10?1:LC[k]===20?0.4:0; return m; }
-// Sx com as árvores contando como obstáculo (copa de 15 m); FU = quanto do caminho contra o vento (até ~64 m) é floresta
-function shelter(D){ const {E,n,cell}=D, K=Math.ceil(P.dmax/cell), SX=[], FU=[], fh=P.forest*CANOPY;
+// ---------- cobertura do solo e altura das árvores ----------
+let LC=null, CH=null, FM=null, HT=null;      // classes, altura da copa (m), "densidade" 0..1, altura usada como obstáculo
+const b64=s=>{ const t=atob(s), a=new Uint8Array(t.length); for(let i=0;i<t.length;i++) a[i]=t.charCodeAt(i); return a; };
+async function loadLC(n){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift_lc.json?t="+Math.floor(Date.now()/36e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
+  const w=j.wakasa; if(!w||w.n!==n) return; LC=b64(w.lc); if(w.ch) CH=b64(w.ch); }catch(e){} }
+function vegetation(n){ FM=new Float32Array(n*n); HT=new Float32Array(n*n);
+  for(let k=0;k<n*n;k++){ const c=LC?LC[k]:0; let h=CH?CH[k]:(c===10?15:c===20?3:0);
+    if(c!==10&&c!==20&&h<4) h=0;                       // campo/pista: sem árvores mesmo que o mapa de altura acuse ruído
+    HT[k]=h; FM[k]=Math.min(1,h/15); } }
+// ---------- abrigo do terreno + árvores (Sx, Winstral 2002) ----------
+function shelter(D){ const {E,n,cell}=D, K=Math.ceil(P.dmax/cell), SX=[], FU=[];
   for(let b=0;b<ND;b++){ const th=b*2*Math.PI/ND, dx=Math.sin(th), dy=-Math.cos(th), A=new Float32Array(n*n), U=new Uint8Array(n*n);
     for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const z0=E[y*n+x]; if(isNaN(z0)) continue; let m=-1e9, fu=0;
       for(let k=1;k<=K;k++){ const xx=Math.round(x+dx*k), yy=Math.round(y+dy*k); if(xx<0||yy<0||xx>=n||yy>=n) break; const j=yy*n+xx, z=E[j]; if(isNaN(z)) continue;
-        const s=Math.atan((z+FM[j]*fh-z0)/(k*cell)); if(s>m) m=s; if(k<=4) fu+=FM[j]; }
+        const s=Math.atan((z+HT[j]*P.forest-z0)/(k*cell)); if(s>m) m=s; if(k<=4) fu+=FM[j]; }
       A[y*n+x]=m===-1e9?0:m*180/Math.PI; U[y*n+x]=Math.round(fu/4*255); }
     SX.push(A); FU.push(U); }
   return {SX,FU}; }
-// declive, orientação e curvatura -> fator de vento e desvio de direção por direção de vento
+// ---------- vento local: cristas aceleram, vales desviam (Liston & Elder 2006, MicroMet) ----------
 function terrainWind(D){ const {E,n,cell}=D, N=n*n, beta=new Float32Array(N), asp=new Float32Array(N), curv=new Float32Array(N), g=(x,y)=>{ x=Math.max(0,Math.min(n-1,x)); y=Math.max(0,Math.min(n-1,y)); const v=E[y*n+x]; return isNaN(v)?0:v; };
   const eta=Math.max(2,Math.round(150/cell)); let bmax=1e-6, cmax=1e-6;
   for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const k=y*n+x, z0=g(x,y);
-    const dzx=(g(x+1,y)-g(x-1,y))/(2*cell), dzy=(g(x,y+1)-g(x,y-1))/(2*cell);   // y cresce para o sul
-    beta[k]=Math.atan(Math.hypot(dzx,dzy)); asp[k]=Math.atan2(-dzx,dzy);        // direção para onde a encosta "olha" (0 = norte)
+    const dzx=(g(x+1,y)-g(x-1,y))/(2*cell), dzy=(g(x,y+1)-g(x,y-1))/(2*cell);
+    beta[k]=Math.atan(Math.hypot(dzx,dzy)); asp[k]=Math.atan2(-dzx,dzy);
     const e=eta*cell, d=eta*cell*Math.SQRT2;
     curv[k]=((z0-(g(x-eta,y)+g(x+eta,y))/2)/(2*e)+(z0-(g(x,y-eta)+g(x,y+eta))/2)/(2*e)+(z0-(g(x-eta,y+eta)+g(x+eta,y-eta))/2)/(2*d)+(z0-(g(x-eta,y-eta)+g(x+eta,y+eta))/2)/(2*d))/4;
     if(beta[k]>bmax) bmax=beta[k]; if(Math.abs(curv[k])>cmax) cmax=Math.abs(curv[k]); }
   const W=[], B=[];
   for(let b=0;b<ND;b++){ const xi=b*2*Math.PI/ND, Wb=new Float32Array(N), Bb=new Uint8Array(N);
-    for(let k=0;k<N;k++){ const ws=beta[k]*Math.cos(xi-asp[k])/(2*bmax), wc=curv[k]/(2*cmax);   // -0.5..0.5
-      Wb[k]=Math.max(0.2,1+P.terr*(0.5*ws+0.5*wc));                                        // crista/encosta ao vento: acelera
-      const td=-0.5*P.terr*ws*Math.sin(2*(asp[k]-xi));                                     // vale: o vento vira e segue o vale
+    for(let k=0;k<N;k++){ const ws=beta[k]*Math.cos(xi-asp[k])/(2*bmax), wc=curv[k]/(2*cmax);
+      Wb[k]=Math.max(0.2,1+P.terr*(0.5*ws+0.5*wc));
+      const td=-0.5*P.terr*ws*Math.sin(2*(asp[k]-xi));
       Bb[k]=((Math.round((xi+td)/(2*Math.PI)*ND)%ND)+ND)%ND; }
     W.push(Wb); B.push(Bb); }
   return {W,B}; }
-// ---------- vento e neve ----------
+// ordem de cálculo: de barlavento para sotavento (para levar a neve na direção do vento)
+const ORD={};
+function order(b,n){ if(ORD[b]) return ORD[b]; const th=b*2*Math.PI/ND, dx=Math.sin(th), dy=-Math.cos(th), idx=new Int32Array(n*n), pr=new Float32Array(n*n);
+  for(let k=0;k<n*n;k++){ idx[k]=k; pr[k]=(k%n)*dx+Math.floor(k/n)*dy; }
+  idx.sort((a,c)=>pr[c]-pr[a]); return ORD[b]=idx; }   // maior projeção contra o vento primeiro
+// ---------- vento e neve (do robô; Open-Meteo só se faltar) ----------
 let PIS=null;
 async function loadWX(){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift.json?t="+Math.floor(Date.now()/6e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
     const sp=j.spots&&j.spots.wakasa; const cur=new Date(Date.now()+9*36e5).toISOString().slice(0,13)+":00";
@@ -139,77 +159,118 @@ function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOStr
   if(w==="past48") return [Math.max(0,i-47),i];
   if(w==="past72") return [Math.max(0,i-71),i];
   const d=new Date(now.getTime()+(now.getUTCHours()>=9?864e5:0)).toISOString().slice(0,10)+"T09:00"; return [i,H.time.indexOf(d)]; }
-// transporte: limiar depende da temperatura (neve fria e seca voa mais fácil)
-const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;
-function transport(H,a,b){ const w=new Float32Array(ND), hrs=[]; let tot=0, snow=0;
-  for(let i=a;i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75)*P.wmul;
-    // só há neve para soprar se nevou nas últimas 24 h
-    let av=0; for(let k=Math.max(0,i-24);k<=i;k++) av+=H.snowfall[k]||0; if(av<0.5) continue;
-    const ut=Math.max(1,UT(H.temperature_2m[i])+P.dut), avf=Math.min(1,av/3), q=Math.max(0,u-ut)**3*avf;
-    const bin=Math.round(((H.wind_direction_80m[i]%360)/360)*ND)%ND; w[bin]+=q; tot+=q; hrs.push({u,ut,avf,bin,q}); }
-  for(let i=a;i<=b;i++) snow+=H.snowfall[i]||0;
-  return {w,tot,snow,hrs}; }
-// ---------- desenho ----------
-let DEM=null, SXF=null, WX=null, OV=null, F=null, LW=null, CUR={}, WIN="past";
-function colorOf(r){ // r: fator (0 = varrido, 1 = média, >1 acumula)
-  if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
-  const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
-let TW=null;
-function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {n}=DEM, N=n*n, {SX,FU}=SXF;
-  const Qref=6*4**3, strength=Math.min(1.5,T.tot/Qref);
-  const DIs=new Float32Array(N), DIw=new Float32Array(N), QL=new Float32Array(N); LW=new Float32Array(N);
-  let uw=0; for(const h of T.hrs){ uw+=h.u; } const domB=T.w.indexOf(Math.max(...T.w));
-  for(const h of T.hrs){ const Wb=TW.W[h.bin], Bb=TW.B[h.bin];
-    for(let k=0;k<N;k++){ const wl=Wb[k]*(1-0.65*P.forest*FM[k]), ul=h.u*wl;          // vento local (floresta freia ~65 %)
-      QL[k]+=Math.max(0,ul-h.ut)**3*h.avf; LW[k]+=wl*h.u;
-      const bd=Bb[k]; DIs[k]+=h.q*SX[bd][k]; DIw[k]+=h.q; } }
+const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;      // vento que começa a levar a neve (m/s), neve fria voa mais fácil
+// vento de referência: MSM (850 hPa ≈ vento livre acima das cristas; 10 m perto do chão)
+function refWind(H,i){ const v=(a,i)=>H[a]&&H[a][i]!=null?H[a][i]:null;
+  const s10=v("msm_ws10",i)??v("wind_speed_10m",i)??0, s850=v("msm_ws850",i), d850=v("msm_wd850",i), d10=v("msm_wd10",i)??v("wind_direction_80m",i)??0;
+  const u=Math.max(s10, s850!=null?0.6*s850:(v("wind_speed_80m",i)||0)*.75)*P.wmul;
+  const dir=(s850!=null&&s850>=3&&d850!=null)?d850:d10;
+  return {u,dir}; }
+// neve solta: cada hora soma a que caiu e "envelhece" (sinteriza) — mais rápido quanto mais quente; degelo trava tudo
+function mobile(H,b){ const M=new Float32Array(b+1); let m=0;
+  for(let i=0;i<=b;i++){ const t=H.temperature_2m[i]??-5, tau=t<=-5?36:t<=-2?18:t<=0?8:3; m=m*Math.exp(-1/tau)+(H.snowfall[i]||0); if(t>0.5) m*=0.3; M[i]=m; }
+  return M; }
+// ---------- modelo ----------
+let DEM=null, SXF=null, TW=null, WX=null, OV=null, F=null, LW=null, GR=null, PST=[], CUR={}, WIN="past";
+function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=SXF, MOB=mobile(H,b);
+  const icpt=k=>0.12*FM[k]*P.forest;                   // galhos seguram parte da neve
+  const D=new Float32Array(N), Lm=new Float32Array(N), Q=new Float32Array(N); LW=new Float32Array(N);
+  let snow=0, tot=0, uw=0; const wbin=new Float32Array(ND);
+  const Kc=0.01*P.gain, UX=[...Array(ND).keys()].map(b=>Math.round(Math.sin(b*2*Math.PI/ND))), UY=[...Array(ND).keys()].map(b=>Math.round(-Math.cos(b*2*Math.PI/ND)));
+  if(a>0) for(let k=0;k<N;k++) Lm[k]=MOB[a-1]*(1-icpt(k));   // neve ainda solta de antes do período                                // capacidade de transporte: cm de neve por célula por hora ∝ (u−u_t)³
+  for(let i=a;i<=b;i++){ const sf=H.snowfall[i]||0; snow+=sf;
+    const dec=i&&MOB[i-1]>1e-6?Math.max(0,Math.min(1,(MOB[i]-sf)/MOB[i-1])):0;     // a camada solta envelhece como a de referência
+    for(let k=0;k<N;k++) Lm[k]=Lm[k]*dec+sf*(1-icpt(k));
+    // compactação: a máquina passa ~5h no miolo da pista e apaga o que o vento fez
+    if(P.groom&&GR&&H.time[i].slice(11,13)==="05") for(let k=0;k<N;k++) if(GR[k]===2){ D[k]=0; Lm[k]=0; }
+    const {u,dir}=refWind(H,i), t=H.temperature_2m[i]??-5, ut=Math.max(1,UT(t)+P.dut), avf=Math.min(1,MOB[i]/2);
+    if(avf<=0.01||u<=ut*0.5) continue;
+    const rb=Math.round(dir/360*ND)%ND, Wb=TW.W[rb], Bb=TW.B[rb], ord=order(rb,n);
+    const qreg=Math.max(0,u-ut)**3*avf; wbin[rb]+=qreg; tot+=qreg; uw+=u;
+    for(let o=0;o<N;o++){ const k=ord[o]; if(isNaN(DEM.E[k])){ Q[k]=0; continue; }
+      const fm=FM[k]*P.forest, ul=u*Wb[k]*(1-0.65*fm); LW[k]+=ul;
+      const bd=Bb[k], sx=SX[bd][k], sh=sx>0?Math.exp(-sx/8):1+Math.min(0.5,-sx/20);   // sombra do relevo/árvores reduz a capacidade
+      let cap=Kc*Math.max(0,ul-ut)**3*avf*sh;
+      if(fm>0) cap*=1-fm*(FU[bd][k]/255);                // dentro da mata quase não há transporte
+      const x=k%n, y=(k-x)/n, xu=x+UX[bd], yu=y+UY[bd];
+      const fin=(xu<0||yu<0||xu>=n||yu>=n)?cap:Q[yu*n+xu];              // borda: entra fluxo em equilíbrio
+      let out;
+      if(fin>cap){ const dep=(fin-cap)*0.6; D[k]+=dep; Lm[k]+=dep; out=fin-dep; }        // vento perde força: deposita
+      else { const er=Math.min(Lm[k],(cap-fin)*0.6); D[k]-=er; Lm[k]-=er; out=fin+er; }  // vento ganha força: arranca
+      Q[k]=out; } }
   F=new Float32Array(N);
-  for(let k=0;k<N;k++){ if(uw) LW[k]/=uw; else LW[k]=1;
-    const di=DIw[k]?DIs[k]/DIw[k]:0, r=Math.tanh(di/12), fm=P.forest*FM[k];
-    let dep=r>0? r*strength : r*Math.min(1.5,QL[k]/Qref);                            // acumula com o vento de fora; perde com o vento local
-    if(r>0&&fm>0){ dep*=1-fm*(FU[domB][k]/255); }  // dentro da mata a neve soprada não chega
-    F[k]=Math.max(0,(1+P.gain*dep)*(1-0.15*fm)); }                                     // copa segura ~15 % da neve
-  const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
-  for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const fm=P.forest*FM[k], r=F[k]/(1-0.15*fm);   // cor = só o efeito do vento
-    const col=(fm>0.5&&Math.abs(r-1)<0.12)?[46,125,70,55]:colorOf(r); im.data.set(col,k*4); }
-  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map);
-  CUR={snow:T.snow,strength};
-  $("s1").textContent=T.snow>=0.5?`${T.snow.toFixed(T.snow<10?1:0)} cm`:"ほぼ0";
-  $("s2").textContent=T.snow<0.5&&T.tot===0?"—":strength<0.05?"ほぼなし":strength<0.4?"弱い":strength<1?"中くらい":"強い";
-  const dir=T.w.indexOf(Math.max(...T.w)), names=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
-  $("s3").textContent=T.tot?names[dir]+"の風":"—";
-  $("wind").innerHTML=T.tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
-map.on("click",e=>{ if(!F||!DEM) return; const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((e.latlng.lng-w)/(e_-w)*n), y=Math.floor((n_-e.latlng.lat)/(n_-s)*n);
-  if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k], lcn={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"}[LC?LC[k]:0]||"—";
-  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>地表：${lcn}　風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":(LC&&LC[k]===10&&P.forest>0)?"森林：枝が雪を一部受け止める":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+  for(let k=0;k<N;k++){ const base=snow*(1-icpt(k)); F[k]=snow>0.05?Math.max(0,(base+D[k])/snow):1; if(uw) LW[k]/=uw; else LW[k]=1; }
+  draw(); summary(snow,tot,wbin); pisteList(snow); }
+// ---------- desenho ----------
+function colorOf(r){ if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
+  const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
+function draw(){ const {n}=DEM, cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
+  for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const fm=FM[k]*P.forest, r=F[k]/(1-0.12*fm);
+    let col=(fm>0.5&&Math.abs(r-1)<0.12)?[46,125,70,55]:colorOf(r);
+    if(P.groom&&GR&&GR[k]===2&&Math.abs(r-1)<0.15) col=[235,240,248,120];   // miolo da pista compactada
+    im.data.set(col,k*4); }
+  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map); }
+const NAMES=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
+function summary(snow,tot,wbin){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref);
+  CUR={snow};
+  $("s1").textContent=snow>=0.5?`${snow.toFixed(snow<10?1:0)} cm`:"ほぼ0";
+  $("s2").textContent=tot===0?"ほぼなし":st<0.05?"ほぼなし":st<0.4?"弱い":st<1?"中くらい":"強い";
+  const dir=wbin.indexOf(Math.max(...wbin)); $("s3").textContent=tot?NAMES[dir]+"の風":"—";
+  $("wind").innerHTML=tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
+const cellOf=ll=>{ const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((ll.lng-w)/(e_-w)*n), y=Math.floor((n_-ll.lat)/(n_-s)*n); return (x<0||y<0||x>=n||y>=n)?-1:y*n+x; };
+const LCN={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"};
+map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=CUR.snow*f;
+  const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${cm.toFixed(cm<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 // ---------- calibração ----------
-const FMT={terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),dmax:v=>v+" m"};
+const FMT={gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
 function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
 let tmr=null;
 function applyCfg(k){ try{ localStorage.setItem("drift_cfg",JSON.stringify(P)); }catch(e){}
-  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="forest"||k==="all") SXF=shelter(DEM); if(k==="terr"||k==="all") TW=terrainWind(DEM); run(WIN); },(k==="dmax"||k==="forest"||k==="terr")?300:30); }
+  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="forest"||k==="all") SXF=shelter(DEM); if(k==="terr"||k==="all") TW=terrainWind(DEM); run(WIN); },(k==="dmax"||k==="forest"||k==="terr")?300:60); }
 for(const k in P0) $("p_"+k).oninput=e=>{ P[k]=+e.target.value; $("v_"+k).textContent=FMT[k](P[k]); applyCfg(k); };
 $("cfgb").onclick=()=>{ $("cfg").hidden=!$("cfg").hidden; $("cfgb").style.color=$("cfg").hidden?"":"#7dd3fc"; };
 $("cfgr").onclick=()=>{ P={...P0}; syncCfg(); applyCfg("all"); };
 syncCfg();
-// pistas e lifts do OpenStreetMap
-async function pistes(){ try{ let j;
-  if(PIS) j={elements:PIS.map(p=>({tags:p.t,geometry:p.g.map(([lat,lon])=>({lat,lon}))}))};
-  else { const b=DEM.bounds, bb=`${b[0][0]},${b[0][1]},${b[1][0]},${b[1][1]}`;
-    j=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json()); }
-  const G=L.featureGroup().addTo(map);
-  const PC={novice:"#2f9e44",easy:"#2f9e44",intermediate:"#d6336c",advanced:"#111",expert:"#111",freeride:"#e8590c"};
-  j.elements.forEach(e=>{ if(!e.geometry) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
-    if(t.aerialway) L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(G);
-    else L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(G); });
-  // enquadra só as pistas desta estação (até ~2 km do centro), entre o título e o painel de baixo
-  const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lng-C[1])<0.025) nb.extend(p); }));
+// ---------- pistas: desenho, faixa compactada e resumo ----------
+const PC={novice:"#2f9e44",easy:"#2f9e44",intermediate:"#d6336c",advanced:"#111",expert:"#111",freeride:"#e8590c"};
+const DIFF={novice:"初級",easy:"初級",intermediate:"中級",advanced:"上級",expert:"上級",freeride:"フリーライド"};
+async function loadPistes(){ let els=null;
+  try{ if(PIS) els=PIS.map(p=>({tags:p.t,geometry:p.g.map(([lat,lon])=>({lat,lon}))}));
+    else { const b=DEM.bounds, bb=`${b[0][0]},${b[0][1]},${b[1][0]},${b[1][1]}`;
+      els=(await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(`[out:json][timeout:25];(way["piste:type"="downhill"](${bb});way["aerialway"](${bb}););out geom;`)}).then(r=>r.json())).elements; } }catch(e){ els=[]; }
+  const G=L.featureGroup().addTo(map), n=DEM.n; GR=new Uint8Array(n*n); PST=[];
+  const near=p=>Math.abs(p.lat-C[0])<0.02&&Math.abs(p.lon-C[1])<0.025;
+  let ci=0;
+  els.forEach(e=>{ if(!e.geometry||!e.geometry.length) return; const ll=e.geometry.map(p=>[p.lat,p.lon]), t=e.tags||{};
+    if(t.aerialway){ L.polyline(ll,{color:"#222",weight:2,dashArray:"5 4"}).bindTooltip(t.name||"リフト").addTo(G); return; }
+    const line=L.polyline(ll,{color:PC[t["piste:difficulty"]]||"#1971c2",weight:3,opacity:.9}).bindTooltip(t.name||t["piste:name"]||"コース").addTo(G);
+    if(!e.geometry.some(near)) return;
+    // células do miolo (≈ ±24 m) e da borda (24–56 m)
+    const core=new Set(), edge=new Set(), [[s,w],[nn,ee]]=DEM.bounds;
+    const toXY=p=>[(p.lon-w)/(ee-w)*n,(nn-p.lat)/(nn-s)*n];
+    for(let i=0;i<e.geometry.length-1;i++){ const [x1,y1]=toXY(e.geometry[i]), [x2,y2]=toXY(e.geometry[i+1]), L_=Math.hypot(x2-x1,y2-y1), st=Math.max(1,Math.ceil(L_*2));
+      const nx=-(y2-y1)/(L_||1), ny=(x2-x1)/(L_||1);
+      for(let j=0;j<=st;j++){ const x=x1+(x2-x1)*j/st, y=y1+(y2-y1)*j/st;
+        for(let o=-3.5;o<=3.5;o+=0.5){ const xx=Math.round(x+nx*o), yy=Math.round(y+ny*o); if(xx<0||yy<0||xx>=n||yy>=n) continue; const k=yy*n+xx;
+          if(Math.abs(o)<=1.5){ core.add(k); edge.delete(k); GR[k]=2; } else if(!core.has(k)){ edge.add(k); if(GR[k]!==2) GR[k]=1; } } } }
+    ci++; PST.push({name:t.name||t["piste:name"]||`コース${ci}`, diff:DIFF[t["piste:difficulty"]]||"", col:PC[t["piste:difficulty"]]||"#1971c2", core:[...core], edge:[...edge], line}); });
+  const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }));
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
-    map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); }
-  }catch(e){} }
-(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); LC=await loadLC(DEM.n); FM=forestMask(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
-    SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); map.setView(C,15); { const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top; map.panBy([0,(innerHeight/2)-(t+b)/2],{animate:false}); } pistes(); }
-  catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; } })();
+    map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); } }
+function pisteList(snow){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
+  const avg=a=>{ let s=0,c=0; for(const k of a){ if(F[k]!=null&&!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; };
+  const lab=f=>f>1.25?["吹き溜まり","#a5b4fc"]:f<0.75?["削られて固め","#f4a261"]:["平均的","#e2e8f0"];
+  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), cm=x=>(snow*x).toFixed(snow*x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
+    return {p,fe,html:`<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}${p.diff?`（${p.diff}）`:""}</b><em style="background:${ce}">脇：${le}</em>
+      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・新雪 約${cm(fc)}cm ／ 脇：約${cm(fe)}cm</span></li>`}; });
+  rows.sort((a,b)=>b.fe-a.fe);
+  $("plist").innerHTML=rows.map(r=>r.html).join("");
+  $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.3)); p.line.setStyle({weight:7}); setTimeout(()=>p.line.setStyle({weight:3}),1500); }); }
+// ---------- início ----------
+(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
+    await loadPistes(); SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); }
+  catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; console.error(e); } })();
 </script>
 </body></html>
