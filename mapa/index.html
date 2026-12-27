@@ -53,7 +53,8 @@
   .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
   .ticks span.dl{color:#fff;font-weight:800}
   .lg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.85rem;color:#c9d6e8;flex-wrap:wrap}
-  .lg{display:block!important}
+  .lg{display:block}
+  .lg[hidden]{display:none}
   .lg .sc{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:6px}
   .lg .sc .c{text-align:center}
   .lg .sc b{display:block;padding:6px 0;border-radius:6px;font-size:.8rem;font-weight:900;color:#1a2233;white-space:nowrap}
@@ -106,8 +107,9 @@
     <div class="tm"><span class="dt" id="dt"></span><div class="t" id="tl">—</div>
       <div class="trk"><div class="bg" id="dn"></div><input type="range" id="sl" min="0" max="24" value="0" step="1"></div>
       <div class="ticks" id="tk"></div></div></div>
-  <div class="lg" id="lg"></div>
+  <div class="lg" id="lg" hidden></div>
   <div class="tools">
+    <button id="lgb">🎨 色の見方</button>
     <button id="radar">📡 実況レーダー</button>
   </div>
 </div>
@@ -122,8 +124,12 @@ const GO={izumo:[[35.25,132.9],9],hiro:[[34.65,132.25],9],hyogo:[[35.35,134.45],
 const map=L.map("map",{zoomControl:false,attributionControl:true,minZoom:5,zoomSnap:0.25,maxBoundsViscosity:1}).setView(RQ==="ensei"?[36.55,137.75]:[35.0,133.4],8);
 // trava o mapa dentro da área com previsão (grid.json)
 const AREA=RQ==="ensei"?L.latLngBounds([35.32,136.32],[37.38,139.08]):L.latLngBounds([33.72,130.82],[36.08,135.18]);
-function lockArea(){ map.setMinZoom(0); const z=Math.ceil(map.getBoundsZoom(AREA,true)*4)/4; map.setMinZoom(z); map.setMaxBounds(AREA); if(map.getZoom()<z) map.setZoom(z); map.panInsideBounds(AREA,{animate:false}); }
-map.options.maxBoundsViscosity=1; map.options.zoomSnap=0.25; lockArea(); map.on("resize",lockArea);
+function padArea(z){ const qs=x=>document.querySelector(x), top=(qs(".top")?qs(".top").getBoundingClientRect().bottom:0)+8, bot=qs(".bot")?innerHeight-qs(".bot").getBoundingClientRect().top+8:0;
+  const nw=map.project(AREA.getNorthWest(),z), se=map.project(AREA.getSouthEast(),z);
+  return L.latLngBounds(map.unproject(L.point(se.x,se.y+bot),z), map.unproject(L.point(nw.x,nw.y-top),z)); }
+function lockArea(){ map.setMinZoom(0); let z=map.getBoundsZoom(AREA,true); for(let k=0;k<3;k++) z=map.getBoundsZoom(padArea(z),true); z=Math.ceil(z*4)/4;
+  const B=padArea(z); map.setMinZoom(z); map.setMaxBounds(B); if(map.getZoom()<z) map.setZoom(z); map.panInsideBounds(B,{animate:false}); }
+map.options.maxBoundsViscosity=1; map.options.zoomSnap=0.25; lockArea(); map.on("resize",lockArea); map.on("zoomend",()=>map.setMaxBounds(padArea(map.getZoom())));
 const pRad=map.createPane("rad"); pRad.style.zIndex=350; pRad.style.pointerEvents="none";
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 予報 <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
 const $=id=>document.getElementById(id), sl=$("sl");
@@ -202,6 +208,9 @@ function setT(){ const h=+sl.value, t=HOURS[h]; if(!t) return; const hr=+t.slice
 sl.oninput=()=>{ wx.redraw(); setT(); };
 let timer=null; $("play").onclick=function(){ if(timer){ clearInterval(timer); timer=null; this.textContent="▶"; return; } this.textContent="⏸"; timer=setInterval(()=>{ sl.value=(+sl.value+1)%25; wx.redraw(); setT(); },700); };
 $("lg").innerHTML=LEG.now;
+try{ if(localStorage.getItem("mapLg")==="1") $("lg").hidden=false; }catch(e){}
+const syncLg=()=>{ $("lgb").textContent=$("lg").hidden?"🎨 色の見方":"🎨 色の見方を閉じる"; $("lgb").classList.toggle("on",!$("lg").hidden); };
+$("lgb").onclick=()=>{ $("lg").hidden=!$("lg").hidden; try{ localStorage.setItem("mapLg",$("lg").hidden?"0":"1"); }catch(e){} syncLg(); lockArea(); }; syncLg();
 // ===== localização =====
 let meM=null; $("me").onclick=()=>{ if(!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p=>{ const ll=[p.coords.latitude,p.coords.longitude]; if(meM) meM.setLatLng(ll); else meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[14,14]})}).addTo(map); map.flyTo(ll,9); },()=>toast("現在地を取得できませんでした")); };
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
