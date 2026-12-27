@@ -27,7 +27,7 @@ jobs:
       - run: python scripts/update_info.py || true
       - run: python scripts/update_grid.py || true
       - run: python scripts/update_drift.py || true
-      - run: test -f drift_lc.json || (pip install -q rasterio numpy && python scripts/landcover.py) || true
+      - run: python scripts/landcover.py --check || (pip install -q rasterio numpy && python scripts/landcover.py) || true
       - name: Salvar se mudou
         run: |
           git config user.name "snow-bot"

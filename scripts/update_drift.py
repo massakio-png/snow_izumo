@@ -33,6 +33,16 @@ def main():
             j = get(f"https://api.open-meteo.com/v1/forecast?latitude={la}&longitude={lo}&elevation={s['mid']}"
                     f"&hourly={VARS}&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo")
             h = j["hourly"]
+            try:   # vento do modelo japonês MSM (5 km): 10 m e 850 hPa (~1500 m, vento livre acima das cristas)
+                m = get(f"https://api.open-meteo.com/v1/forecast?latitude={la}&longitude={lo}&models=jma_msm"
+                        f"&hourly=wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa"
+                        f"&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo")["hourly"]
+                if m.get("time") == h.get("time"):
+                    for a, b in [("wind_speed_10m", "msm_ws10"), ("wind_direction_10m", "msm_wd10"),
+                                 ("wind_speed_850hPa", "msm_ws850"), ("wind_direction_850hPa", "msm_wd850")]:
+                        h[b] = m.get(a)
+            except Exception as e:
+                print("MSM falhou:", e)
         except Exception as e:
             print("Open-Meteo falhou:", e); h = (old.get("spots", {}).get(k) or {}).get("hourly")
         pis = (old.get("spots", {}).get(k) or {}).get("pistes")
