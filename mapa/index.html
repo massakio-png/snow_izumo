@@ -9,8 +9,8 @@
   #map{position:fixed;inset:0;background:#0b1220}
   .leaflet-container{background:#0b1220}
   .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.6);transition:filter .5s}
-  body[data-ph=day] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(1.55) contrast(.85) saturate(.55)}
-  body[data-ph=dusk] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(1.1) contrast(1) saturate(.6) sepia(.25)}
+  body[data-ph=day] .leaflet-tile-pane{filter:brightness(.74) contrast(1.05) saturate(.85)}
+  body[data-ph=dusk] .leaflet-tile-pane{filter:sepia(.55) brightness(.5) contrast(1.1) saturate(1.2)}
   body[data-ph=night] .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.6) contrast(1.2) saturate(.6)}
   #map,.leaflet-container{transition:background .5s}
   body[data-ph=day] #map,body[data-ph=day] .leaflet-container{background:#4a6c96}
@@ -203,7 +203,7 @@ async function load(){
   stationFc(); }
 // ===== linha do tempo =====
 const PH=hr=>hr>=7&&hr<=15?"day":(hr===5||hr===6||hr===16||hr===17)?"dusk":"night";
-const PHC={day:"#f5c542",dusk:"#f08c4a",night:"#24306b"}, TINT={day:"rgba(150,200,255,.18)",dusk:"rgba(255,130,60,.20)",night:"rgba(5,10,55,.42)"};
+const PHC={day:"#f5c542",dusk:"#f08c4a",night:"#24306b"}, TINT={day:"rgba(120,170,230,.10)",dusk:"rgba(255,130,60,.20)",night:"rgba(5,10,55,.42)"};
 function rel(t){ const d0=HOURS[0].slice(0,10), dd=Math.round((new Date(t.slice(0,10))-new Date(d0))/864e5), hr=+t.slice(11,13);
   if(dd===0) return hr<11?"今朝":hr<17?"今日":"今夜";
   if(dd===1) return hr<5?"深夜":hr<11?"明日の朝":hr<17?"明日の昼":"明日の夜";
