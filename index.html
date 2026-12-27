@@ -327,6 +327,7 @@
   .mdt .tv{background:#e8f3ff;font-weight:700}
   .mdt .mj{font-size:.7rem}
   a.olk{color:inherit;text-decoration:underline;white-space:nowrap}
+  .ln.al{background:#fff4e6;border-left:3px solid #f08c00;border-radius:6px;padding:4px 8px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -683,6 +684,20 @@ function departBlock(r,ds,sv,tmin){ const dt=new Date(ds+"T12:00:00+09:00"), w=d
   const from=ISJA?({izumo:"出雲",matsue:"松江",oda:"大田"}[state.from]||state.from):FROM_NAME[state.from];
   const pw=sv>=3;
   return `<div class="ln dep">${pw?PJ("🚗 Para pegar o powder: ","🚗 パウダーを狙うなら："):PJ("🚗 Para chegar na abertura: ","🚗 オープンに間に合うには：")}<b>${PJ(`saia de ${from} às ${hh(dep)}`,`${from}を${hh(dep)}に出発`)}</b>${PJ(` · chega ~30 min antes de abrir (${p[0]})`,`（${p[0]}オープンの約30分前に到着）`)}${snowy?PJ(" · já conta +20% no tempo de viagem pela neve/gelo na estrada","・雪道・凍結で運転時間を2割多めに見込んでいます"):""}</div>`; }
+// ===== Alertas de condição da pista (gelo, neve derretida, vento, zarame) =====
+function condAlerts(d,i,J){ try{
+  const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
+  const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
+  const prain=(g("rain_c",i-1)??g("rain_sum",i-1))||0, wind=g("wind_speed_10m_max",i), gust=g("wind_gusts_10m_max",i);
+  const sn=(d.sn_night&&d.sn_night[i])||0, m=+d.time[i].slice(5,7), spring=m>=3&&m<=5, R=v=>Math.round(v), out=[];
+  if((pmax!=null&&pmax>=1||prain>=1)&&tmin!=null&&tmin<=-1){ const why=prain>=1?J("choveu","雨が降り"):J(`passou de 0 ℃ (máx. ${R(pmax)} ℃)`,`0℃を超え（最高${R(pmax)}℃）`);
+    out.push(sn>=3?J(`🧊 Gelo por baixo da neve nova: na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃); a neve nova cobre uma base dura`,`🧊 新雪の下はアイスバーン：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。新雪の下が固い`)
+      :J(`🧊 Alerta de gelo (aisu-bān): na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃) → pista dura e escorregadia de manhã`,`🧊 アイスバーン注意：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。朝はカチカチで滑りやすい`)); }
+  if(tmax!=null&&tmax>=3&&!(spring&&tmin!=null&&tmin<=-1)) out.push(J(`💧 Neve derretida à tarde (shaba-yuki): máx. ${R(tmax)} ℃ → depois do meio-dia a neve fica pesada e aguada; aproveite a manhã`,`💧 午後はシャバ雪：最高${R(tmax)}℃。昼すぎから重く水っぽい雪に。午前中がおすすめ`));
+  if((gust!=null&&gust>=14)||(wind!=null&&wind>=8)) out.push(J(`🌬️ Vento forte (rajadas de até ${R(gust??wind)} m/s): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（最大瞬間${R(gust??wind)}m/s）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
+  if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
+  return out.map(x=>`<div class="ln al">${x}</div>`).join("");
+}catch(e){ return ""; } }
 function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=15) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
@@ -696,6 +711,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
     <div class="mgr"><div><small>${PJ("🌙 Neve nova da noite (16h da véspera–9h)","🌙 夜のあいだの新雪（前日16時〜9時）")}</small><b>${sv>=0.5?fmtM(sv)+" cm":PJ("quase 0","ほぼ0")}</b></div><div><small>${PJ("Tipo de neve","雪質")}</small><b class="q${qc}">${q}</b></div></div>
     ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
     <div class="ln">${PJ("🕑 Neve à tarde: ","🕑 午後の雪：")}${pm}</div>
+    ${condAlerts(d,i,PJ)}
     <div class="ln">${rd}</div>
     ${departBlock(r,d.time[i],sv,tmin)}
     <div class="ln mut">${PJ("Estimativa pela temperatura e neve previstas na altitude do meio da pista. Confira a situação real das estradas no site da estação e nas informações de trânsito.","予報（ゲレンデ中腹の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。")}</div></div>`; }
@@ -1127,8 +1143,8 @@ render();
   const u="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,snowfall,precipitation,freezing_level_height&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&models=jma_seamless";
   HR={}; // previsão hora a hora removida dos cards (há a previsão de 16 dias)
   if(!HR) HR={};
-  try{ const ud="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&past_days=1&timezone=Asia%2FTokyo&forecast_days=10";
-    const r2=await fetch(ud); if(r2.ok){ let j=await r2.json(); if(!Array.isArray(j)) j=[j]; DAY={}; ids.forEach((id,i)=>{ const d0=j[i]&&j[i].daily, h=j[i]&&j[i].hourly; if(!d0){ DAY[id]=null; return; } const d={}; Object.keys(d0).forEach(k=>d[k]=Array.isArray(d0[k])?d0[k].slice(1):d0[k]); DAY[id]=d; if(h&&h.precipitation){ convSnow(h,j[i].elevation); d.rain_c=[]; d.time.forEach((ds,k)=>{ const v=daySnow(h,ds); if(v){ d.snowfall_sum[k]=v.s; d.rain_c[k]=v.r; } }); splitWinM(d,h); } }); } }catch(e){}
+  try{ const ud="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max&wind_speed_unit=ms&hourly=snowfall,precipitation,temperature_2m,freezing_level_height&past_days=1&timezone=Asia%2FTokyo&forecast_days=10";
+    const r2=await fetch(ud); if(r2.ok){ let j=await r2.json(); if(!Array.isArray(j)) j=[j]; DAY={}; ids.forEach((id,i)=>{ const d0=j[i]&&j[i].daily, h=j[i]&&j[i].hourly; if(!d0){ DAY[id]=null; return; } const d={}; d.y={}; Object.keys(d0).forEach(k=>{ if(Array.isArray(d0[k])){ d.y[k]=d0[k][0]; d[k]=d0[k].slice(1); } else d[k]=d0[k]; }); DAY[id]=d; if(h&&h.precipitation){ convSnow(h,j[i].elevation); d.rain_c=[]; d.time.forEach((ds,k)=>{ const v=daySnow(h,ds); if(v){ d.snowfall_sum[k]=v.s; d.rain_c[k]=v.r; } }); splitWinM(d,h); } }); } }catch(e){}
   if(!DAY) DAY={};
   try{ const us="https://api.open-meteo.com/v1/forecast?latitude="+q(id=>LL[id][0])+"&longitude="+q(id=>LL[id][1])+"&elevation="+q(id=>{const r=R.find(x=>x.id===id);return Math.round((r.base+r.top)/2)})+"&hourly=snow_depth,snowfall,precipitation,temperature_2m,freezing_level_height&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&past_days=5&forecast_days=1";
     const r3=await fetch(us); if(r3.ok){ let j=await r3.json(); if(!Array.isArray(j)) j=[j]; SD={}; ids.forEach((id,i)=>{SD[id]=j[i]&&j[i].hourly; if(SD[id]){ SD[id].daily=j[i].daily; convSnow(SD[id],j[i].elevation); } }); } }catch(e){}

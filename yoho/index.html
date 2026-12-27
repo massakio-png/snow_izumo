@@ -221,6 +221,7 @@
   .rh .tot.pre{font-size:.58rem;letter-spacing:-.02em}
   .cbox.acc{margin-top:8px}
   .rh .tot.pre+.tot{display:block;width:max-content;margin-top:3px}
+  .ln.al{background:#fff4e6;border-left:3px solid #f08c00;border-radius:6px;padding:4px 8px;margin-top:4px}
 </style>
 </head>
 <body class="noexp">
@@ -746,6 +747,20 @@ function snowQ(sv,dv,tmin,tmax,rain,ja,prev){ const T=(p,j)=>ja?j:p; let q,qc; p
   else if(tmax!=null&&tmax>=0) pm=T("Sem neve de dia: à tarde a neve fica um pouco mais pesada e marcada","日中は雪なし：午後は少し重く、荒れてくる");
   else pm=T("Sem neve de dia e frio: a neve se mantém, mas vai ficando marcada","日中は雪なし・低温：雪質は保たれるが、だんだん荒れてくる");
   return {q,qc,pm}; }
+// ===== Alertas de condição da pista (gelo, neve derretida, vento, zarame) =====
+function condAlerts(d,i,J){ try{
+  const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
+  const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
+  const prain=(g("rain_c",i-1)??g("rain_sum",i-1))||0, wind=g("wind_speed_10m_max",i), gust=g("wind_gusts_10m_max",i);
+  const sn=(d.sn_night&&d.sn_night[i])||0, m=+d.time[i].slice(5,7), spring=m>=3&&m<=5, R=v=>Math.round(v), out=[];
+  if((pmax!=null&&pmax>=1||prain>=1)&&tmin!=null&&tmin<=-1){ const why=prain>=1?J("choveu","雨が降り"):J(`passou de 0 ℃ (máx. ${R(pmax)} ℃)`,`0℃を超え（最高${R(pmax)}℃）`);
+    out.push(sn>=3?J(`🧊 Gelo por baixo da neve nova: na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃); a neve nova cobre uma base dura`,`🧊 新雪の下はアイスバーン：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。新雪の下が固い`)
+      :J(`🧊 Alerta de gelo (aisu-bān): na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃) → pista dura e escorregadia de manhã`,`🧊 アイスバーン注意：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。朝はカチカチで滑りやすい`)); }
+  if(tmax!=null&&tmax>=3&&!(spring&&tmin!=null&&tmin<=-1)) out.push(J(`💧 Neve derretida à tarde (shaba-yuki): máx. ${R(tmax)} ℃ → depois do meio-dia a neve fica pesada e aguada; aproveite a manhã`,`💧 午後はシャバ雪：最高${R(tmax)}℃。昼すぎから重く水っぽい雪に。午前中がおすすめ`));
+  if((gust!=null&&gust>=14)||(wind!=null&&wind>=8)) out.push(J(`🌬️ Vento forte (rajadas de até ${R(gust??wind)} m/s): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（最大瞬間${R(gust??wind)}m/s）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
+  if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
+  return out.map(x=>`<div class="ln al">${x}</div>`).join("");
+}catch(e){ return ""; } }
 function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
   let i=d.time.indexOf(td); if(i<0) return ""; if(h>=15) i++; if(i>=d.time.length) return "";
@@ -759,6 +774,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     <div class="ln">🕑 午後の雪：${pm}</div>
+    ${condAlerts(d,i,(p,j)=>j)}
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
