@@ -50,6 +50,8 @@
   <label><span>効果の強さ <em id="v_gain"></em></span><input type="range" id="p_gain" min="0" max="3" step="0.1"><small>大きいほど、たまる所と削られる所の差が大きくなる</small></label>
   <label><span>雪が飛び始める風速の補正 <em id="v_dut"></em></span><input type="range" id="p_dut" min="-3" max="4" step="0.5"><small>マイナス＝弱い風でも雪が飛ぶ／プラス＝強い風でないと飛ばない</small></label>
   <label><span>風の強さの補正 <em id="v_wmul"></em></span><input type="range" id="p_wmul" min="0.5" max="2" step="0.1"><small>稜線で予報より風が強いと感じたら上げる</small></label>
+  <label><span>地形による風の変化 <em id="v_terr"></em></span><input type="range" id="p_terr" min="0" max="2" step="0.1"><small>尾根で風が強まり、谷で風向きが谷に沿って曲がる効果の強さ（0＝地形を考えない）</small></label>
+  <label><span>森林の影響 <em id="v_forest"></em></span><input type="range" id="p_forest" min="0" max="1" step="0.1"><small>木が風を弱め、林の縁に雪をため、枝が雪を受け止める効果（0％＝森林なし）</small></label>
   <label><span>風上を見る距離 <em id="v_dmax"></em></span><input type="range" id="p_dmax" min="50" max="500" step="25"><small>短い＝小さな起伏が効く／長い＝大きな尾根のかげが効く</small></label>
 </div>
 <div class="bot">
@@ -60,7 +62,7 @@
     <div><small>主な風向き</small><b id="s3">—</b></div>
   </div>
   <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span></div>
-  <div class="note">地図をタップするとその場所の新雪の目安（cm）。風が雪を運ぶ強さ（気温で変わる）× 風上側の地形のかげ（遮蔽角）で計算。細い林や建物は考えていない目安です。</div>
+  <div class="note">地図をタップするとその場所の新雪の目安（cm）。風が雪を運ぶ強さ（気温で変わる）、尾根で強まり谷で曲がる風、風上側の地形と森のかげ（遮蔽角）、森林の影響（ESA WorldCover）で計算した目安です。</div>
 </div>
 <div class="msg" id="msg">地形と風を読み込み中…</div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -91,19 +93,40 @@ async function loadDEM(){
   const cell=40075016.7*Math.cos(C[0]*Math.PI/180)/2**Z/256*S;   // metros por célula
   return {E,n,cell,bounds};
 }
-// ---------- abrigo do terreno (Sx, Winstral 2002) para 16 direções ----------
-const ND=16;
-const P0={gain:1.4,dut:0,wmul:1,dmax:200}; let P={...P0};
+// ---------- terreno: abrigo (Sx, Winstral 2002) + vento local (Liston & Elder 2006, MicroMet) ----------
+const ND=16, CANOPY=15;                       // altura média das árvores (m)
+const P0={gain:1.4,dut:0,wmul:1,dmax:200,terr:1,forest:1}; let P={...P0};
 try{ Object.assign(P,JSON.parse(localStorage.getItem("drift_cfg")||"{}")); }catch(e){}
-function shelter(D){ const {E,n,cell}=D, K=Math.ceil(P.dmax/cell), SX=[];
-  for(let b=0;b<ND;b++){ const th=b*2*Math.PI/ND;   // direção DE ONDE vem o vento (0 = norte)
-    const dx=Math.sin(th), dy=-Math.cos(th), A=new Float32Array(n*n);
-    for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const z0=E[y*n+x]; if(isNaN(z0)){ A[y*n+x]=0; continue; } let m=-1e9;
-      for(let k=1;k<=K;k++){ const xx=Math.round(x+dx*k), yy=Math.round(y+dy*k); if(xx<0||yy<0||xx>=n||yy>=n) break; const z=E[yy*n+xx]; if(isNaN(z)) continue;
-        const s=Math.atan((z-z0)/(k*cell)); if(s>m) m=s; }
-      A[y*n+x]=m===-1e9?0:m*180/Math.PI; }
-    SX.push(A); }
-  return SX; }
+let LC=null, FM=null;                         // cobertura do solo (ESA WorldCover) e fração de floresta 0..1
+async function loadLC(n){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift_lc.json?t="+Math.floor(Date.now()/864e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
+  const w=j.wakasa; if(!w||w.n!==n) return null; const bin=atob(w.lc), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }catch(e){ return null; } }
+function forestMask(n){ const m=new Float32Array(n*n); if(LC) for(let k=0;k<n*n;k++) m[k]=LC[k]===10?1:LC[k]===20?0.4:0; return m; }
+// Sx com as árvores contando como obstáculo (copa de 15 m); FU = quanto do caminho contra o vento (até ~64 m) é floresta
+function shelter(D){ const {E,n,cell}=D, K=Math.ceil(P.dmax/cell), SX=[], FU=[], fh=P.forest*CANOPY;
+  for(let b=0;b<ND;b++){ const th=b*2*Math.PI/ND, dx=Math.sin(th), dy=-Math.cos(th), A=new Float32Array(n*n), U=new Uint8Array(n*n);
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const z0=E[y*n+x]; if(isNaN(z0)) continue; let m=-1e9, fu=0;
+      for(let k=1;k<=K;k++){ const xx=Math.round(x+dx*k), yy=Math.round(y+dy*k); if(xx<0||yy<0||xx>=n||yy>=n) break; const j=yy*n+xx, z=E[j]; if(isNaN(z)) continue;
+        const s=Math.atan((z+FM[j]*fh-z0)/(k*cell)); if(s>m) m=s; if(k<=4) fu+=FM[j]; }
+      A[y*n+x]=m===-1e9?0:m*180/Math.PI; U[y*n+x]=Math.round(fu/4*255); }
+    SX.push(A); FU.push(U); }
+  return {SX,FU}; }
+// declive, orientação e curvatura -> fator de vento e desvio de direção por direção de vento
+function terrainWind(D){ const {E,n,cell}=D, N=n*n, beta=new Float32Array(N), asp=new Float32Array(N), curv=new Float32Array(N), g=(x,y)=>{ x=Math.max(0,Math.min(n-1,x)); y=Math.max(0,Math.min(n-1,y)); const v=E[y*n+x]; return isNaN(v)?0:v; };
+  const eta=Math.max(2,Math.round(150/cell)); let bmax=1e-6, cmax=1e-6;
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const k=y*n+x, z0=g(x,y);
+    const dzx=(g(x+1,y)-g(x-1,y))/(2*cell), dzy=(g(x,y+1)-g(x,y-1))/(2*cell);   // y cresce para o sul
+    beta[k]=Math.atan(Math.hypot(dzx,dzy)); asp[k]=Math.atan2(-dzx,dzy);        // direção para onde a encosta "olha" (0 = norte)
+    const e=eta*cell, d=eta*cell*Math.SQRT2;
+    curv[k]=((z0-(g(x-eta,y)+g(x+eta,y))/2)/(2*e)+(z0-(g(x,y-eta)+g(x,y+eta))/2)/(2*e)+(z0-(g(x-eta,y+eta)+g(x+eta,y-eta))/2)/(2*d)+(z0-(g(x-eta,y-eta)+g(x+eta,y+eta))/2)/(2*d))/4;
+    if(beta[k]>bmax) bmax=beta[k]; if(Math.abs(curv[k])>cmax) cmax=Math.abs(curv[k]); }
+  const W=[], B=[];
+  for(let b=0;b<ND;b++){ const xi=b*2*Math.PI/ND, Wb=new Float32Array(N), Bb=new Uint8Array(N);
+    for(let k=0;k<N;k++){ const ws=beta[k]*Math.cos(xi-asp[k])/(2*bmax), wc=curv[k]/(2*cmax);   // -0.5..0.5
+      Wb[k]=Math.max(0.2,1+P.terr*(0.5*ws+0.5*wc));                                        // crista/encosta ao vento: acelera
+      const td=-0.5*P.terr*ws*Math.sin(2*(asp[k]-xi));                                     // vale: o vento vira e segue o vale
+      Bb[k]=((Math.round((xi+td)/(2*Math.PI)*ND)%ND)+ND)%ND; }
+    W.push(Wb); B.push(Bb); }
+  return {W,B}; }
 // ---------- vento e neve ----------
 let PIS=null;
 async function loadWX(){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift.json?t="+Math.floor(Date.now()/6e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
@@ -118,24 +141,34 @@ function windowIdx(H,w){ const now=new Date(Date.now()+9*36e5), cur=now.toISOStr
   const d=new Date(now.getTime()+(now.getUTCHours()>=9?864e5:0)).toISOString().slice(0,10)+"T09:00"; return [i,H.time.indexOf(d)]; }
 // transporte: limiar depende da temperatura (neve fria e seca voa mais fácil)
 const UT=t=>t<=-6?4:t<=-2?5:t<=0?6.5:8;
-function transport(H,a,b){ const w=new Float32Array(ND); let tot=0, snow=0, ws=0;
-  for(let i=Math.max(0,a-12);i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75)*P.wmul;
+function transport(H,a,b){ const w=new Float32Array(ND), hrs=[]; let tot=0, snow=0;
+  for(let i=a;i<=b;i++){ const u10=H.wind_speed_10m[i]!=null?H.wind_speed_10m[i]:H.wind_speed_80m[i]*.75, u=Math.max(u10,(H.wind_speed_80m[i]||0)*.75)*P.wmul;
     // só há neve para soprar se nevou nas últimas 24 h
     let av=0; for(let k=Math.max(0,i-24);k<=i;k++) av+=H.snowfall[k]||0; if(av<0.5) continue;
-    if(i<a) continue; const q=Math.max(0,u-Math.max(1,UT(H.temperature_2m[i])+P.dut))**3*Math.min(1,av/3);
-    const bin=Math.round(((H.wind_direction_80m[i]%360)/360)*ND)%ND; w[bin]+=q; tot+=q; }
+    const ut=Math.max(1,UT(H.temperature_2m[i])+P.dut), avf=Math.min(1,av/3), q=Math.max(0,u-ut)**3*avf;
+    const bin=Math.round(((H.wind_direction_80m[i]%360)/360)*ND)%ND; w[bin]+=q; tot+=q; hrs.push({u,ut,avf,bin,q}); }
   for(let i=a;i<=b;i++) snow+=H.snowfall[i]||0;
-  return {w,tot,snow}; }
+  return {w,tot,snow,hrs}; }
 // ---------- desenho ----------
-let DEM=null, SX=null, WX=null, OV=null, F=null, CUR={}, WIN="past";
+let DEM=null, SXF=null, WX=null, OV=null, F=null, LW=null, CUR={}, WIN="past";
 function colorOf(r){ // r: fator (0 = varrido, 1 = média, >1 acumula)
   if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
   const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
-function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {n}=DEM;
-  const Qref=6*4**3, strength=Math.min(1.5,T.tot/Qref), wsum=T.w.reduce((s,v)=>s+v,0)||1;
-  F=new Float32Array(n*n);
-  for(let k=0;k<n*n;k++){ let di=0; for(let d=0;d<ND;d++) if(T.w[d]) di+=T.w[d]/wsum*SX[d][k];
-    F[k]=Math.max(0,1+P.gain*strength*Math.tanh(di/12)); }
+let TW=null;
+function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {n}=DEM, N=n*n, {SX,FU}=SXF;
+  const Qref=6*4**3, strength=Math.min(1.5,T.tot/Qref);
+  const DIs=new Float32Array(N), DIw=new Float32Array(N), QL=new Float32Array(N); LW=new Float32Array(N);
+  let uw=0; for(const h of T.hrs){ uw+=h.u; } const domB=T.w.indexOf(Math.max(...T.w));
+  for(const h of T.hrs){ const Wb=TW.W[h.bin], Bb=TW.B[h.bin];
+    for(let k=0;k<N;k++){ const wl=Wb[k]*(1-0.65*P.forest*FM[k]), ul=h.u*wl;          // vento local (floresta freia ~65 %)
+      QL[k]+=Math.max(0,ul-h.ut)**3*h.avf; LW[k]+=wl*h.u;
+      const bd=Bb[k]; DIs[k]+=h.q*SX[bd][k]; DIw[k]+=h.q; } }
+  F=new Float32Array(N);
+  for(let k=0;k<N;k++){ if(uw) LW[k]/=uw; else LW[k]=1;
+    const di=DIw[k]?DIs[k]/DIw[k]:0, r=Math.tanh(di/12), fm=P.forest*FM[k];
+    let dep=r>0? r*strength : r*Math.min(1.5,QL[k]/Qref);                            // acumula com o vento de fora; perde com o vento local
+    if(r>0&&fm>0){ dep*=1-fm*(FU[domB][k]/255); }  // dentro da mata a neve soprada não chega
+    F[k]=Math.max(0,(1+P.gain*dep)*(1-0.15*fm)); }                                     // copa segura ~15 % da neve
   const cv=document.createElement("canvas"); cv.width=cv.height=n; const c=cv.getContext("2d"), im=c.createImageData(n,n);
   for(let k=0;k<n*n;k++){ if(isNaN(DEM.E[k])) continue; const col=colorOf(F[k]); im.data.set(col,k*4); }
   c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map);
@@ -146,15 +179,15 @@ function run(w){ const [a,b]=windowIdx(WX,w); const T=transport(WX,a,b); const {
   $("s3").textContent=T.tot?names[dir]+"の風":"—";
   $("wind").innerHTML=T.tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
 map.on("click",e=>{ if(!F||!DEM) return; const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((e.latlng.lng-w)/(e_-w)*n), y=Math.floor((n_-e.latlng.lat)/(n_-s)*n);
-  if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k];
-  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
-document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SX) run(WIN); });
+  if(x<0||y<0||x>=n||y>=n) return; const k=y*n+x, f=F[k], z=DEM.E[k], lcn={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"}[LC?LC[k]:0]||"—";
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}<br>地表：${lcn}　風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${(CUR.snow*f).toFixed(CUR.snow*f<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 // ---------- calibração ----------
-const FMT={gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),dmax:v=>v+" m"};
+const FMT={terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),dmax:v=>v+" m"};
 function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
 let tmr=null;
 function applyCfg(k){ try{ localStorage.setItem("drift_cfg",JSON.stringify(P)); }catch(e){}
-  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="all") SX=shelter(DEM); run(WIN); },k==="dmax"?250:30); }
+  clearTimeout(tmr); tmr=setTimeout(()=>{ if(!DEM||!WX) return; if(k==="dmax"||k==="forest"||k==="all") SXF=shelter(DEM); if(k==="terr"||k==="all") TW=terrainWind(DEM); run(WIN); },(k==="dmax"||k==="forest"||k==="terr")?300:30); }
 for(const k in P0) $("p_"+k).oninput=e=>{ P[k]=+e.target.value; $("v_"+k).textContent=FMT[k](P[k]); applyCfg(k); };
 $("cfgb").onclick=()=>{ $("cfg").hidden=!$("cfg").hidden; $("cfgb").style.color=$("cfg").hidden?"":"#7dd3fc"; };
 $("cfgr").onclick=()=>{ P={...P0}; syncCfg(); applyCfg("all"); };
@@ -174,8 +207,8 @@ async function pistes(){ try{ let j;
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
     map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); }
   }catch(e){} }
-(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); $("msg").textContent="地形のかげを計算中…"; await new Promise(r=>setTimeout(r,30));
-    SX=shelter(DEM); run("past"); $("msg").remove(); map.setView(C,15); { const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top; map.panBy([0,(innerHeight/2)-(t+b)/2],{animate:false}); } pistes(); }
+(async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX()]); LC=await loadLC(DEM.n); FM=forestMask(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
+    SXF=shelter(DEM); TW=terrainWind(DEM); run("past"); $("msg").remove(); map.setView(C,15); { const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top; map.panBy([0,(innerHeight/2)-(t+b)/2],{animate:false}); } pistes(); }
   catch(e){ $("msg").textContent="読み込めませんでした（"+e.message+"）"; } })();
 </script>
 </body></html>
