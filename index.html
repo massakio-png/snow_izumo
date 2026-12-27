@@ -662,7 +662,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   if(sv>=0.5) rd=PJ("❄️ Estrada com neve e gelo: pneu de neve (studless) obrigatório; leve correntes por segurança","❄️ 雪道・凍結路：スタッドレス必須、チェーンも持っていくと安心");
   else if(tmin<=0) rd=PJ("🧊 Cuidado com gelo na pista de manhã e à noite: pneu de neve obrigatório","🧊 朝晩は路面凍結に注意：スタッドレス必須");
   else rd=PJ("🛣️ Pouco risco de gelo (use pneu de inverno)","🛣️ 凍結の心配は少なめ（冬用タイヤで）");
-  return `<div class="morn"><div class="mt">${PJ(`🌅 Manhã de ${dLab(d.time[i])} (na abertura)`,`🌅 ${dLab(d.time[i])} の朝（オープン時）の目安`)}</div>
+  return `<div class="morn"><div class="mt">${d.time[i]===td?PJ(`🌅 Previsão para hoje cedo (${dLab(d.time[i])})`,`🌅 今朝の予報（${dLab(d.time[i])}）`):PJ(`🌅 Previsão para amanhã cedo (${dLab(d.time[i])})`,`🌅 明日の朝の予報（${dLab(d.time[i])}）`)}</div>
     <div class="mgr"><div><small>${PJ("🌙 Neve nova da noite (16h da véspera–9h)","🌙 夜のあいだの新雪（前日16時〜9時）")}</small><b>${sv>=0.5?fmtM(sv)+" cm":PJ("quase 0","ほぼ0")}</b></div><div><small>${PJ("Tipo de neve","雪質")}</small><b class="q${qc}">${q}</b></div></div>
     ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
     <div class="ln">${PJ("🕑 Neve à tarde: ","🕑 午後の雪：")}${pm}</div>
