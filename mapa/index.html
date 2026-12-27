@@ -35,9 +35,9 @@
   .row{display:flex;align-items:center;gap:10px}
   .pl{width:52px;height:52px;font-size:1.3rem;border-radius:50%;border:0;background:linear-gradient(135deg,#2b6cb0,#6f42c1);color:#fff;font-size:1rem;cursor:pointer;flex:none}
   .tm{flex:1}
-  .tm .t{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:1.55rem;line-height:1.15;padding:6px 16px;border-radius:999px;letter-spacing:.01em;transition:background .4s,color .4s}
+  .tm .t{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:1.55rem;line-height:1.15;white-space:nowrap;padding:6px 16px;border-radius:999px;letter-spacing:.01em;transition:background .4s,color .4s}
   .tm .t small{font-weight:800;font-size:.95rem;opacity:.9}
-  .tm .dt{display:block;font-size:1rem;font-weight:800;color:#fff;margin:0 0 4px 4px}
+  .tm .dt{display:block;white-space:nowrap;font-size:1rem;font-weight:800;color:#fff;margin:0 0 4px 4px}
   .tm .dt i{font-style:normal;color:var(--muted);font-size:.85rem;margin-left:6px}
   .t.day{background:linear-gradient(90deg,#f59f00,#ffd43b);color:#2b1d00}
   .t.dusk{background:linear-gradient(90deg,#e8590c,#f783ac);color:#fff}
@@ -163,12 +163,12 @@ const PH=hr=>hr>=7&&hr<=15?"day":(hr===5||hr===6||hr===16||hr===17)?"dusk":"nigh
 const PHC={day:"#f5c542",dusk:"#f08c4a",night:"#24306b"}, TINT={day:"rgba(255,228,160,.10)",dusk:"rgba(255,120,60,.13)",night:"rgba(12,22,80,.42)"};
 function rel(t){ const d0=HOURS[0].slice(0,10), dd=Math.round((new Date(t.slice(0,10))-new Date(d0))/864e5), hr=+t.slice(11,13);
   if(dd===0) return hr<11?"今朝":hr<17?"今日":"今夜";
-  if(dd===1) return hr<5?"今夜（深夜）":hr<11?"明日の朝":hr<17?"明日の昼":"明日の夜";
+  if(dd===1) return hr<5?"深夜":hr<11?"明日の朝":hr<17?"明日の昼":"明日の夜";
   return "あさって"; }
 function setT(){ const h=+sl.value, t=HOURS[h]; if(!t) return; const hr=+t.slice(11,13), night=hr>=17||hr<7;
   const ph=PH(hr); $("tl").className="t "+ph;
-  $("tl").innerHTML=`${ph==="night"?"🌙":ph==="dusk"?(hr<12?"🌅":"🌇"):"☀️"} ${rel(t)} ${hr}時<small>${h===0?"いま":"+"+h+"時間"}</small>`;
-  $("dt").innerHTML=`${+t.slice(5,7)}月${+t.slice(8,10)}日（${"日月火水木金土"[new Date(t.slice(0,10)+"T12:00:00Z").getUTCDay()]}）<i>${h===0?"現在":"予報"}</i>`;
+  $("tl").innerHTML=`${ph==="night"?"🌙":ph==="dusk"?(hr<12?"🌅":"🌇"):"☀️"} ${rel(t)} ${hr}時`;
+  $("dt").innerHTML=`${+t.slice(5,7)}月${+t.slice(8,10)}日（${"日月火水木金土"[new Date(t.slice(0,10)+"T12:00:00Z").getUTCDay()]}）<i>${h===0?"現在":h+"時間後の予報"}</i>`;
   $("sub").textContent=MODE==="now"?"1時間に降る雪・みぞれ・雨（予報）":MODE==="acc"?`いま→${hr}時までに積もる雪（予報）`:"気温（地上2m・予報）";
   if(!$("dn").children.length){ $("dn").innerHTML=HOURS.map(x=>`<span style="background:${PHC[PH(+x.slice(11,13))]}"></span>`).join("");
     $("tk").innerHTML=HOURS.map((x,i)=>{ const k=+x.slice(11,13); const pos=(i+.5)/HOURS.length*100;
