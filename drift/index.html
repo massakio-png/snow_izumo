@@ -258,7 +258,7 @@ async function loadPistes(){ let els=null;
           if(Math.abs(o)<=1.5){ core.add(k); edge.delete(k); GR[k]=2; } else if(!core.has(k)){ edge.add(k); if(GR[k]!==2) GR[k]=1; } } } }
     if(core.size<15) return;
     const zs=e.geometry.map(p=>{ const [x,y]=toXY(p), k=Math.floor(y)*n+Math.floor(x); return DEM.E[k]; }).filter(z=>!isNaN(z));
-    const zt=Math.round(Math.max(...zs)/10)*10, zb=Math.round(Math.min(...zs)/10)*10;
+    const zt=Math.round(Math.max(...zs)/10)*10, zb=Math.round(Math.min(...zs)/10)*10; if(zt-zb<30) return;   // trechos de ligação curtos
     ci++; PST.push({name:t.name||t["piste:name"]||`${DIFF[t["piste:difficulty"]]||""}コース（標高${zt}→${zb}m）`, diff:DIFF[t["piste:difficulty"]]||"", col:PC[t["piste:difficulty"]]||"#1971c2", core:[...core], edge:[...edge], line}); });
   const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }));
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
