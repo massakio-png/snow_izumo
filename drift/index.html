@@ -171,7 +171,7 @@ function mobile(H,b){ const M=new Float32Array(b+1); let m=0;
   for(let i=0;i<=b;i++){ const t=H.temperature_2m[i]??-5, tau=t<=-5?36:t<=-2?18:t<=0?8:3; m=m*Math.exp(-1/tau)+(H.snowfall[i]||0); if(t>0.5) m*=0.3; M[i]=m; }
   return M; }
 // ---------- modelo ----------
-let DEM=null, SXF=null, TW=null, WX=null, OV=null, F=null, LW=null, GR=null, PST=[], CUR={}, WIN="past";
+let DEM=null, SXF=null, TW=null, WX=null, OV=null, F=null, AB=null, LW=null, GR=null, PST=[], CUR={}, WIN="past";
 function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=SXF, MOB=mobile(H,b);
   const icpt=k=>0.12*FM[k]*P.forest;                   // galhos seguram parte da neve
   const D=new Float32Array(N), Lm=new Float32Array(N), Q=new Float32Array(N); LW=new Float32Array(N);
@@ -199,8 +199,10 @@ function run(w){ const H=WX, [a,b]=windowIdx(H,w), {n,cell}=DEM, N=n*n, {SX,FU}=
       else { const er=Math.min(Lm[k],(cap-fin)*0.6); D[k]-=er; Lm[k]-=er; out=fin+er; }  // vento ganha força: arranca
       Q[k]=out; } }
   F=new Float32Array(N);
-  for(let k=0;k<N;k++){ const base=snow*(1-icpt(k)); F[k]=snow>0.05?Math.max(0,(base+D[k])/snow):1; if(uw) LW[k]/=uw; else LW[k]=1; }
-  draw(); summary(snow,tot,wbin); pisteList(snow); }
+  // neve "em jogo": a que caiu no período + a que ainda estava solta no começo
+  const ref=snow+(a>0?MOB[a-1]:0); AB=new Float32Array(N);
+  for(let k=0;k<N;k++){ AB[k]=Math.max(0,snow*(1-icpt(k))+D[k]); F[k]=ref>0.05?Math.min(4,AB[k]/ref):1; if(uw) LW[k]/=uw; else LW[k]=1; }
+  CUR={snow,ref}; draw(); summary(snow,tot,wbin,ref); pisteList(); }
 // ---------- desenho ----------
 function colorOf(r){ if(r<1){ const t=Math.min(1,(1-r)/0.8); return [194+(244-194)*(1-t),65+(162-65)*(1-t),12+(97-12)*(1-t),Math.round(40+170*t)]; }
   const t=Math.min(1,(r-1)/1.2); return t<0.5?[125,211,252,Math.round(60+150*t*2)]:[125+(168-125)*(t-.5)*2,211+(85-211)*(t-.5)*2,252+(247-252)*(t-.5)*2,210]; }
@@ -211,17 +213,16 @@ function draw(){ const {n}=DEM, cv=document.createElement("canvas"); cv.width=cv
     im.data.set(col,k*4); }
   c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map); }
 const NAMES=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
-function summary(snow,tot,wbin){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref);
-  CUR={snow};
-  $("s1").textContent=snow>=0.5?`${snow.toFixed(snow<10?1:0)} cm`:"ほぼ0";
+function summary(snow,tot,wbin,ref){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref);
+  $("s1").innerHTML=(snow>=0.5?`${snow.toFixed(snow<10?1:0)} cm`:"ほぼ0")+(ref-snow>=1?`<small style="display:inline;font-size:.65rem;color:#9fb1c7"> ＋前からの雪${Math.round(ref-snow)}cm</small>`:"");
   $("s2").textContent=tot===0?"ほぼなし":st<0.05?"ほぼなし":st<0.4?"弱い":st<1?"中くらい":"強い";
   const dir=wbin.indexOf(Math.max(...wbin)); $("s3").textContent=tot?NAMES[dir]+"の風":"—";
   $("wind").innerHTML=tot?`<svg viewBox="-24 -24 48 48"><g transform="rotate(${dir*360/ND+180})"><path d="M0,-18 L7,2 L2,0 L2,16 L-2,16 L-2,0 L-7,2Z" fill="#7dd3fc"/></g></svg>`:`<small style="font-size:.6rem;color:#9fb1c7">風弱い</small>`; }
 const cellOf=ll=>{ const [[s,w],[n_,e_]]=DEM.bounds, n=DEM.n; const x=Math.floor((ll.lng-w)/(e_-w)*n), y=Math.floor((n_-ll.lat)/(n_-s)*n); return (x<0||y<0||x>=n||y>=n)?-1:y*n+x; };
 const LCN={10:"森林",20:"低木",30:"草地・ゲレンデ",40:"畑",50:"建物",60:"裸地",80:"水面"};
-map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=CUR.snow*f;
+map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) return; const f=F[k], z=DEM.E[k], cm=AB[k];
   const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
-  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪の目安 <b>${cm.toFixed(cm<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
+  L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b><br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 // ---------- calibração ----------
 const FMT={gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
@@ -259,12 +260,12 @@ async function loadPistes(){ let els=null;
   const nb=L.latLngBounds([]); G.eachLayer(l=>l.getLatLngs().forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }));
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
     map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); } }
-function pisteList(snow){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
-  const avg=a=>{ let s=0,c=0; for(const k of a){ if(F[k]!=null&&!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; };
+function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
+  const avg=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; }, avgA=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=AB[k]; c++; } } return c?s/c:0; };
   const lab=f=>f>1.25?["吹き溜まり","#a5b4fc"]:f<0.75?["削られて固め","#f4a261"]:["平均的","#e2e8f0"];
-  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), cm=x=>(snow*x).toFixed(snow*x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
+  const rows=PST.map(p=>{ const fc=avg(p.core), fe=avg(p.edge), ac=avgA(p.core), ae=avgA(p.edge), cm=x=>x.toFixed(x<10?1:0); const [lc,cc]=lab(fc), [le,ce]=lab(fe);
     return {p,fe,html:`<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}${p.diff?`（${p.diff}）`:""}</b><em style="background:${ce}">脇：${le}</em>
-      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・新雪 約${cm(fc)}cm ／ 脇：約${cm(fe)}cm</span></li>`}; });
+      <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・約${cm(ac)}cm ／ 脇：約${cm(ae)}cm</span></li>`}; });
   rows.sort((a,b)=>b.fe-a.fe);
   $("plist").innerHTML=rows.map(r=>r.html).join("");
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.3)); p.line.setStyle({weight:7}); setTimeout(()=>p.line.setStyle({weight:3}),1500); }); }
