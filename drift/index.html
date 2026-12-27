@@ -48,6 +48,7 @@
   .hutp small{display:block;color:#64748b;font-size:.68rem;line-height:1.35;margin-bottom:4px}
   .hutp small a{color:#64748b}
   .hutp div{font-size:.8rem}
+  body.pmode .lg,body.pmode #lgd{opacity:.35}
   .crs{transform:translate(-50%,-50%);white-space:nowrap;color:#fff;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;line-height:1.15}
   .crs small{display:block;font-size:.6rem;font-weight:700;opacity:.9}
   .botmin{position:fixed;right:14px;z-index:1001;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer}
@@ -99,10 +100,11 @@ const C=[35.3527,134.4887], MID=985;        // centro e altitude média da pista
 const Z=14, NT=3;                            // relevo GSI (dem_png ~8 m/px), 3x3 tiles, células de 2 px (~16 m)
 const $=id=>document.getElementById(id);
 if(/massakio-png\.github\.io\/snow_izumo\/yoho/.test(document.referrer)) $("close").onclick=e=>{ e.preventDefault(); history.back(); };
-const map=L.map("map",{zoomControl:false}).setView(C,14);
+const map=L.map("map",{zoomControl:false,maxZoom:19}).setView(C,14);
 const STD=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · 風 <a href="https://open-meteo.com/">Open-Meteo</a>（気象庁MSM） · 土地被覆 ESA WorldCover · 樹高 WRI/Meta · コース © <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
 const HS=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:16,opacity:.45}).addTo(map);
-const PHOTO=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",{maxZoom:18,attribution:'航空写真 地理院タイル'});
+const PHOTO=L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",{maxZoom:19,maxNativeZoom:18,detectRetina:true,attribution:'航空写真 地理院タイル'});
+let PMODE=false;   // modo foto: só o aéreo nítido, sem relevo e sem a camada de neve
 
 // ---------- relevo ----------
 const lon2x=(lo,z)=>(lo+180)/360*2**z, lat2y=(la,z)=>(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*2**z;
@@ -259,7 +261,7 @@ function draw(){ const {n}=DEM, cv=document.createElement("canvas"); cv.width=cv
     let col=(fm>0.5&&Math.abs(r-1)<0.12)?[46,125,70,55]:colorOf(r);
     if(P.groom&&GR&&GR[k]===2&&Math.abs(r-1)<0.15) col=[235,240,248,120];   // miolo da pista compactada
     im.data.set(col,k*4); }
-  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}).addTo(map); }
+  c.putImageData(im,0,0); if(OV) map.removeLayer(OV); OV=L.imageOverlay(cv.toDataURL(),DEM.bounds,{opacity:.72,interactive:false}); if(!PMODE) OV.addTo(map); }
 const NAMES=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
 function summary(snow,tot,wbin,ref){ const Qref=6*4**3, st=Math.min(1.5,tot/Qref);
   $("cal").innerHTML=(OFF&&OFF.cm!=null?`📏 スキー場発表の積雪 <b>${OFF.cm}cm</b>（${+OFF.date.slice(5,7)}/${+OFF.date.slice(8)}）　`:"")+(CAL.txt?`<br>🎯 ${CAL.txt}`:"");
@@ -273,7 +275,11 @@ map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) retur
   const kind=P.groom&&GR&&GR[k]===2?"圧雪コース（毎朝5時ごろ整備と仮定）":P.groom&&GR&&GR[k]===1?"コース脇（非圧雪）":(LC&&LC[k]===10&&P.forest>0)?`森林（樹高 約${HT[k]}m）`:(LCN[LC?LC[k]:0]||"—");
   L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b>${tot!=null?`<br>積雪の目安 <b>${Math.round(tot)} cm</b>`:""}<br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
-$("photo").onclick=()=>{ const on=map.hasLayer(PHOTO); if(on){ map.removeLayer(PHOTO); STD.addTo(map); HS.addTo(map); } else { map.removeLayer(STD); map.removeLayer(HS); PHOTO.addTo(map); PHOTO.bringToBack(); } $("photo").style.color=on?"":"#7dd3fc"; if(OV) OV.setOpacity(on?.72:.55); };
+$("photo").onclick=()=>{ PMODE=!PMODE;
+  if(PMODE){ map.removeLayer(STD); map.removeLayer(HS); if(OV) map.removeLayer(OV); PHOTO.addTo(map); PHOTO.bringToBack(); }
+  else { map.removeLayer(PHOTO); STD.addTo(map); HS.addTo(map); if(OV) OV.addTo(map); if(map.getZoom()>18) map.setZoom(18); }
+  $("photo").style.background=PMODE?"#0ea5e9":""; $("photo").title=PMODE?"予測の表示に戻る":"航空写真（くっきり）";
+  document.body.classList.toggle("pmode",PMODE); };
 // ---------- painel de baixo: esconder / mostrar ----------
 function placeMin(){ const b=$("bot"); if(!b.hidden) $("botmin").style.bottom=(innerHeight-b.getBoundingClientRect().top+6)+"px"; }
 function setBot(hide){ $("bot").hidden=hide; $("botmin").hidden=hide; $("botshow").hidden=!hide; try{ localStorage.setItem("drift_bot",hide?"1":"0"); }catch(e){} placeMin(); }
