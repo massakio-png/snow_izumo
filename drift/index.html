@@ -49,6 +49,8 @@
   .hutp small a{color:#64748b}
   .hutp div{font-size:.8rem}
   body.pmode .lg,body.pmode #lgd{opacity:.35}
+  .wl{margin:6px 0;padding-left:0;list-style:none;font-size:.78rem;line-height:1.5}
+  .wl li{margin:3px 0}
   .crs{transform:translate(-50%,-50%);white-space:nowrap;color:#fff;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;line-height:1.15}
   .crs small{display:block;font-size:.6rem;font-weight:700;opacity:.9}
   .botmin{position:fixed;right:14px;z-index:1001;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer}
@@ -362,9 +364,20 @@ async function loadPistes(){ let els=null;
   // trilha (não é pista: sem máquina)
   const tg=L.featureGroup().addTo(map);
   L.polyline([...TRAIL.a,...TRAIL.b.slice(1)],{color:"#fff",weight:7,opacity:.8}).addTo(tg);
-  const tl=L.polyline([...TRAIL.a,...TRAIL.b.slice(1)],{color:"#7c4a1e",weight:3.5,dashArray:"8 5"}).bindTooltip("登山道（三ノ丸コース）").addTo(tg);
+  const tl=L.polyline([...TRAIL.a,...TRAIL.b.slice(1)],{color:"#7c4a1e",weight:3.5,dashArray:"8 5"}).bindTooltip("登山道（三ノ丸コース）・タップで冬の写真").addTo(tg);
+  // fotos de inverno: links para relatos com fotos (não há fotos livres de "monstros de neve" do Hyonosen para mostrar aqui)
+  const WINL=`<div class="hutp"><b>❄ 冬の写真（外部サイト）</b>
+    <ul class="wl">
+      <li>👹 <a href="https://www.kobe-np.co.jp/news/sougou/202301/0015954942.shtml" target="_blank" rel="noopener">山頂近くの「モンスター」（樹氷）— 神戸新聞</a></li>
+      <li>🌌 <a href="https://www.kobe-np.co.jp/news/sougou/202202/sp/0015062920.shtml?pg=amp" target="_blank" rel="noopener">天の川とモンスターの共演 — 神戸新聞</a></li>
+      <li>🚡 <a href="https://yamap.com/activities/3080275" target="_blank" rel="noopener">リフトトップから樹氷の中を山頂へ — YAMAP</a></li>
+      <li>🏠 <a href="https://yamap.com/activities/15813704" target="_blank" rel="noopener">樹氷と雪に埋もれた三ノ丸避難小屋 — YAMAP</a></li>
+      <li>🌲 <a href="https://yamap.com/activities/3119708" target="_blank" rel="noopener">霧氷の尾根と三ノ丸手前の休憩所 — YAMAP</a></li>
+    </ul>
+    <div>モンスター（大きな樹氷）は山頂から少し下った杉の林「千本杉」で、冷え込む2月中旬によく育ちます。年によっては小さく、見られないことも。</div></div>`;
+  tl.bindPopup(WINL,{maxWidth:300,minWidth:250});
   const PK=[[TRAIL.a[0],"登山口（リフト終点の上）"],[[35.3395,134.5072],"三ノ丸 1464m"],[TRAIL.b[TRAIL.b.length-1],"氷ノ山 山頂 1510m"]];
-  PK.forEach(([p,t])=>L.marker(p,{icon:L.divIcon({className:"",html:`<div class="pk">▲ ${t}</div>`,iconSize:[0,0]}),interactive:false}).addTo(tg));
+  PK.forEach(([p,t],i)=>{ const mk=L.marker(p,{icon:L.divIcon({className:"",html:`<div class="pk">▲ ${t}${i===2?" 👹":""}</div>`,iconSize:[0,0]}),interactive:i===2}).addTo(tg); if(i===2) mk.bindPopup(WINL,{maxWidth:300,minWidth:250}); });
   // abrigos (OpenStreetMap; conferidos com o mapa do Hyonosen da província de Tottori)
   const WM="https://upload.wikimedia.org/wikipedia/commons/thumb/";
   const HUTS=[
