@@ -50,7 +50,18 @@
   .grid{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
   @media (max-width:420px){ .grid{grid-template-columns:minmax(0,1fr)} main,header{padding-left:12px;padding-right:12px} }
   .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px}
-  .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+  .top{display:flex;justify-content:space-between;gap:10px;align-items:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .card:not(.open){padding:12px 14px;gap:0}
+  .card:not(.open) .cbody,.card:not(.open) .top .gr,.card:not(.open) .top .ost,.card:not(.open) .top .total{display:none}
+  .card.open .selv{display:none}
+  .card:not(.open) .top{align-items:center}
+  .cbody{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .selv{flex:none;display:flex;align-items:center;gap:8px;font-size:.95rem;white-space:nowrap}
+  .selv b{font-size:1.15rem}
+  .selv small{color:var(--muted);font-size:.78rem}
+  .selv .chev{font-style:normal;color:var(--muted);font-size:.9rem}
+  .card .top h2::after{content:" ▸";color:var(--muted);font-size:.8em}
+  .card.open .top h2::after{content:" ▾"}
   .rank{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
   .name{flex:1}
   .name h2{font-size:1.1rem;margin:0}
@@ -490,6 +501,7 @@ const R = [
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const hm = m => { const h=Math.floor(m/60), r=m%60; return h ? `${h}h${r? String(r).padStart(2,"0"):""}` : `${r} min`; };
 let SNOW = null;
+const OPENC=new Set(); // cards abertos
 let state = {day:"wd", ppl:1, sort:"snow", f:new Set(), tmax:0, from:"izumo"};
 try{ const v=localStorage.getItem("snowFrom"); if(["izumo","matsue","oda"].includes(v)) state.from=v; }catch(e){}
 const FROM_NAME={izumo:"Izumo",matsue:"Matsue",oda:"Ōda"};
@@ -924,13 +936,23 @@ function render(){
     return `<details class="hosp"><summary class="hh">🏂 Onde alugar <small>· lojas mais bem avaliadas no Google</small></summary>${body}</details>`;
   }
   function stars(g){const f=Math.round(g);return "★".repeat(f)+"☆".repeat(5-f)}
+  function selVal(r,c){ const f1=v=>v.toFixed(1).replace(".",",");
+    switch(state.sort){
+      case "snow": { const v=SNOW&&SNOW.spots&&SNOW.spots[r.id]&&SNOW.spots[r.id].cm; return v==null?"❄️ —":`❄️ <b>${v}</b> cm`; }
+      case "ticket": return `<b>${yen(c.ticket)}</b>`;
+      case "km": return `⏱ <b>${hm(trip(r).min)}</b> <small>${trip(r).km} km</small>`;
+      case "gr": return `★ <b>${f1(r.gr)}</b>`;
+      case "tl": return `🎿 <b>${f1(r.tl/1000)}</b> km`;
+      default: return `<b>${yen(c.ticket)}</b>`; } }
   document.getElementById("grid").innerHTML = list.length ? list.map(({r,c},i)=>`
-    <article class="card">
+    <article class="card${OPENC.has(r.id)?" open":""}" data-id="${r.id}">
       <div class="top">
         <div class="rank">${i+1}</div>
         <div class="name"><h2>${r.name}</h2><a class="gr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener"><span class="st">${stars(r.gr)}</span> <b>${r.gr.toFixed(1).replace(".",",")}</b> <span class="gn">(${r.gn.toLocaleString("pt-BR")} no Google)</span></a><div class="ost ${openStatus(r).cls}" data-id="${r.id}">${openStatus(r).html}</div></div>
         <div class="total">${c.promo&&c.promo.on?`<s class="p0">${yen(c.ticket0)}</s>`:""}<b>${yen(c.ticket)}</b><small>passe de 1 dia</small>${c.hour==null?"":`<small class="ph">${yen(c.hour)} / h</small>`}${HINT[r.id]&&(!HINT[r.id].day||(HINT[r.id].day===state.day&&!(state.day==="wd"&&weDia(r))))?`<small class="hint">💡 ${HINT[r.id].t}</small>`:""}${c.promo?(c.promo.on?`<small class="promo">🏷️ ${c.promo.lbl||((c.promo.off?"−"+yen(c.promo.off):"promoção")+" até "+c.promo.to.slice(8)+"/"+c.promo.to.slice(5,7)+(c.promo.est?"*":""))}</small>`:`<small class="promo">🏷️ ${c.promo.from.slice(8)}/${c.promo.from.slice(5,7)}: ${yen(promoPrice(c.promo,c.ticket0))}</small>`):""}</div>
+        <div class="selv">${selVal(r,c)}</div>
       </div>
+      <div class="cbody">
       <div class="links qlinks">
         <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.map)}" target="_blank" rel="noopener">📍 Google Maps</a>
         <a class="maplink" href="${r.road}" target="_blank" rel="noopener">🚗 Estrada ao vivo</a>
@@ -990,6 +1012,7 @@ function render(){
       ${r.hosp?hospBlock(r):""}
       <div class="status ${r.status}">${r.status==="ok"?"✔":"⚠"} ${r.statusTxt} · <a href="${r.url}" target="_blank" rel="noopener">fonte</a></div>
       </details>
+      </div>
     </article>`).join("") : `<div class="empty">Nenhuma estação atende a esses filtros.</div>`;
 
   document.getElementById("tbl").innerHTML = `
@@ -1069,6 +1092,7 @@ state.day = dayInfo(0).we ? "we" : "wd";
 document.querySelectorAll("#from button").forEach(b=>{ b.classList.toggle("on", b.dataset.v===state.from); b.onclick=()=>{
   document.querySelectorAll("#from button").forEach(x=>x.classList.toggle("on", x===b)); state.from=b.dataset.v;
   try{localStorage.setItem("snowFrom",state.from);}catch(e){} render();}; });
+document.getElementById("grid").addEventListener("click",e=>{ const top=e.target.closest(".card>.top"); if(!top||e.target.closest("a")) return; const card=top.parentElement; const id=card.dataset.id; card.classList.toggle("open"); if(card.classList.contains("open")) OPENC.add(id); else OPENC.delete(id); });
 document.getElementById("sort").onchange=e=>{state.sort=e.target.value; render();};
 document.getElementById("tmax").onchange=e=>{state.tmax=+e.target.value||0; render();};
 document.querySelectorAll(".filters input").forEach(i=>i.onchange=()=>{
