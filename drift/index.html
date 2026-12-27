@@ -44,6 +44,9 @@
   .lft.off{color:#868e96;border-color:#adb5bd}
   .crs{transform:translate(-50%,-50%);white-space:nowrap;color:#fff;border-radius:8px;padding:2px 8px;font-size:.78rem;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;line-height:1.15}
   .crs small{display:block;font-size:.6rem;font-weight:700;opacity:.9}
+  .botmin{position:fixed;right:14px;z-index:1001;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer}
+  .botshow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:1001;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.85rem;font-weight:800;padding:9px 18px;border-radius:999px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .botshow[hidden],.bot[hidden],.botmin[hidden]{display:none}
   .msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:1100;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121c2e;color:var(--ink)}
   .leaflet-popup-content{margin:8px 12px;font-size:.82rem;line-height:1.5}
@@ -69,7 +72,9 @@
   <label><span>コース整備（圧雪） <em id="v_groom"></em></span><input type="range" id="p_groom" min="0" max="1" step="1"><small>あり＝毎朝5時ごろコース中央を圧雪車が平らにすると考える</small></label>
   <label><span>風上を見る距離 <em id="v_dmax"></em></span><input type="range" id="p_dmax" min="50" max="500" step="25"><small>短い＝小さな起伏が効く／長い＝大きな尾根のかげが効く</small></label>
 </div>
-<div class="bot">
+<button class="botmin" id="botmin" aria-label="パネルを隠す">▾ 隠す</button>
+<button class="botshow" id="botshow" hidden>▴ 情報を表示</button>
+<div class="bot" id="bot">
   <div class="seg" id="win"><button data-w="past" class="on">過去24時間</button><button data-w="past48">過去48時間</button><button data-w="past72">過去72時間</button><button data-w="next">明朝9時まで</button></div>
   <div class="sum">
     <div><small>新雪（中腹）</small><b id="s1">—</b></div>
@@ -252,6 +257,13 @@ map.on("click",e=>{ if(!F||!DEM) return; const k=cellOf(e.latlng); if(k<0) retur
   L.popup().setLatLng(e.latlng).setContent(`標高 ${isNaN(z)?"—":Math.round(z)+" m"}・${kind}<br>風 ×${LW?LW[k].toFixed(1):"—"}<br>新雪（運ばれた雪を含む）<b>${cm.toFixed(cm<10?1:0)} cm</b>${tot!=null?`<br>積雪の目安 <b>${Math.round(tot)} cm</b>`:""}<br><span style="color:#9fb1c7">${f>1.25?"吹き溜まり：深くやわらかい":f<0.75?"風で削られる：薄く固め":"平均的"}（×${f.toFixed(2)}）</span>`).openOn(map); });
 document.querySelectorAll("#win button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#win button").forEach(x=>x.classList.toggle("on",x===b)); WIN=b.dataset.w; if(WX&&SXF) run(WIN); });
 $("photo").onclick=()=>{ const on=map.hasLayer(PHOTO); if(on){ map.removeLayer(PHOTO); STD.addTo(map); HS.addTo(map); } else { map.removeLayer(STD); map.removeLayer(HS); PHOTO.addTo(map); PHOTO.bringToBack(); } $("photo").style.color=on?"":"#7dd3fc"; if(OV) OV.setOpacity(on?.72:.55); };
+// ---------- painel de baixo: esconder / mostrar ----------
+function placeMin(){ const b=$("bot"); if(!b.hidden) $("botmin").style.bottom=(innerHeight-b.getBoundingClientRect().top+6)+"px"; }
+function setBot(hide){ $("bot").hidden=hide; $("botmin").hidden=hide; $("botshow").hidden=!hide; try{ localStorage.setItem("drift_bot",hide?"1":"0"); }catch(e){} placeMin(); }
+$("botmin").onclick=()=>setBot(true); $("botshow").onclick=()=>setBot(false);
+new ResizeObserver(placeMin).observe($("bot")); addEventListener("resize",placeMin);
+try{ if(localStorage.getItem("drift_bot")==="1") setBot(true); }catch(e){}
+placeMin();
 // ---------- calibração ----------
 const FMT={snowmul:v=>"×"+(+v).toFixed(1),gain:v=>"×"+(+v).toFixed(1),dut:v=>(v>0?"+":"")+(+v).toFixed(1)+" m/s",wmul:v=>"×"+(+v).toFixed(1),terr:v=>"×"+(+v).toFixed(1),forest:v=>Math.round(v*100)+"%",groom:v=>+v?"あり":"なし",dmax:v=>v+" m"};
 function syncCfg(){ for(const k in P0){ $("p_"+k).value=P[k]; $("v_"+k).textContent=FMT[k](P[k]); } }
@@ -323,7 +335,7 @@ async function loadPistes(){ let els=null;
     L.marker(mid,{icon:L.divIcon({className:"",html:`<div class="crs" style="background:${cc.col}">${cc.ja.replace("コース","")}<small>${cc.lv}</small></div>`,iconSize:[0,0]}),interactive:false}).addTo(G);
     PST.push({id:c,name:cc.ja,diff:cc.lv,col:cc.col,info:cc.info,core:[...o.core],edge:[...o.edge],line}); }
   const nb=L.latLngBounds([]); G.eachLayer(l=>{ if(l.getLatLngs) l.getLatLngs().flat(2).forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }); });
-  if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=document.querySelector('.bot').getBoundingClientRect().top;
+  if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=$("bot").hidden?innerHeight-50:document.querySelector('.bot').getBoundingClientRect().top;
     map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); } }
 function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
   const avg=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; }, avgA=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=AB[k]; c++; } } return c?s/c:0; };
