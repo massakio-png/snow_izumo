@@ -293,6 +293,7 @@ def main():
                         if fcj is not None:
                             rj += J.mid(fcj) * fac
                     ratio = (Sw / S) if S > 0 else 1.0
+                    e["amd_est"] = e["est"] if n_obs else None          # o que a conta pela Amedas daria (para comparar)
                     e.update({"src": "jma", "jma": {"obs": jo, "fc": fcj, "gap": gap, "upto": eo.strftime("%H:%M")},
                               "obs": round(jm, 1), "rem": round(rj, 1), "est": round(jm + rj, 1),
                               "estw": round((jm + rj) * ratio, 1), "upto": eo.strftime("%H:%M")})
