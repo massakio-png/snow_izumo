@@ -30,7 +30,7 @@ def amedas_near(st, maxkm=15):
             la = v["lat"][0] + v["lat"][1] / 60; lo = v["lon"][0] + v["lon"][1] / 60
         except Exception:
             continue
-        pts.append((code, la, lo, v.get("kjName", ""), v.get("alt"), e[0] == "1"))
+        pts.append((code, la, lo, (v.get("kjName", ""), v.get("enName", "")), v.get("alt"), e[0] == "1"))
     out = {}
     for i, s in st.items():
         best = None
@@ -40,7 +40,7 @@ def amedas_near(st, maxkm=15):
             if d <= maxkm and (best is None or d < best[0]):
                 best = (d, code, nm, alt)
         if best:
-            out[i] = {"code": best[1], "name": best[2], "alt": best[3], "km": round(best[0], 1)}
+            out[i] = {"code": best[1], "name": best[2][0], "en": best[2][1], "alt": best[3], "km": round(best[0], 1)}
     return out
 
 
@@ -204,7 +204,7 @@ def main():
             if lo:
                 e["now"] = {"t": lo[-1]["t"], "w": lo[-1].get("w"), "d": lo[-1].get("d"), "h": sorted(x for x in ob if x in H and ob[x].get("t") is not None)[-1][11:16]}
         if a:
-            e["am"] = {"name": a["name"], "km": a["km"], "alt": a["alt"]}
+            e["am"] = {"name": a["name"], "en": a.get("en"), "km": a["km"], "alt": a["alt"]}
         hist = list((old.get("spots", {}).get(i) or {}).get("hist", []))
         if not hist or hist[-1].get("t") != stamp:
             hist.append({"t": stamp, "est": e["est"], "mdl": e["mdl"], "tmin": e["tmin"], "wmax": e["wmax"], "wdir": e["wdir"]})

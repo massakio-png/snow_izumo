@@ -703,7 +703,7 @@ function nightUpd(id,ds,J){ try{
   const done=!e.rem&&e.upto&&e.upto>="09:00";
   let L=[];
   L.push(`<div class="ln"><b>❄️ ${J("Neve da noite ≈ ","夜の新雪 ≈ ")}${f(e.est)}</b>${arrow}</div>`);
-  if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.name}, ${e.am.km} km, ${e.am.alt} m)`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
+  if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.en||e.am.name}, ${e.am.km} km, ${e.am.alt} m)`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
   if(e.obs!=null&&Math.abs(e.est-e.mdl)>=2) L.push(`<div class="ln mut">${J(`Só o modelo diria ${f(e.mdl)}: ${e.est>e.mdl?"caiu mais do que o previsto (nuvens repentinas)":"caiu menos do que o previsto"}`,`予報だけなら${f(e.mdl)}：${e.est>e.mdl?"予報より多く降っている（急に発達した雪雲）":"予報より少ない"}`)}</div>`);
   if(e.estw!=null&&e.est-e.estw>=1) L.push(`<div class="ln mut">${J(`Em lugares abertos e expostos ao vento fica ~${f(e.estw)}; o resto vai para os acúmulos`,`風の当たる開けた所は約${f(e.estw)}、残りは吹き溜まりへ`)}</div>`);
   const t0=h0&&h0.tmin!=null&&e.tmin!=null&&Math.abs(e.tmin-h0.tmin)>=1.5?J(` (às ${h0.t}: ${h0.tmin} ℃)`,`（${h0.t}時点：${h0.tmin}℃）`):"";
