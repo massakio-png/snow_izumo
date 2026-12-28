@@ -9,6 +9,7 @@ que a previsão do fim da tarde não pegou. Por isso, de hora em hora, o robô j
 Janela igual à das páginas: 17h do dia anterior até 9h (🌙).
 """
 import json, os, sys, math, datetime, urllib.request
+import jma_snow as J
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from log_forecast import stations, sr, fzf, melt, keep, sef850, AMT, AMP, _get, JST  # mesma conta das páginas
@@ -101,21 +102,18 @@ FAC = {}
 
 
 def real_new(sp, d):
-    """Neve nova real da manhã d pelo site oficial: 'neve nova' publicada, ou aumento da altura desde a véspera."""
+    """Neve nova real da manhã d: só a 'neve nova' publicada pelo site oficial.
+    (A diferença de altura de um dia para o outro não serve: a neve assenta e a Weathernews atualiza com atraso.)"""
     if not sp:
         return None
     nh = (sp.get("newh") or {}).get(d)
     if nh and nh.get("cm") is not None:
         return nh["cm"]
-    h = sp.get("hist") or {}
-    p = (datetime.date.fromisoformat(d) - datetime.timedelta(1)).isoformat()
-    if d in h and p in h and h[d] is not None and h[p] is not None:
-        return max(0, h[d] - h[p])
     return None
 
 
 def learn():
-    """Fator = mediana de (real ÷ medido na Amedas) nas últimas manhãs com neve; começa em 1 e fica entre 0,5 e 4."""
+    """Fator = mediana de (neve nova oficial ÷ neve analisada pelo JMA, ou medida na Amedas) nas últimas manhãs com neve; começa em 1 e fica entre 0,5 e 4."""
     global FAC
     try:
         H = json.load(open(HIST, encoding="utf-8"))
@@ -128,16 +126,17 @@ def learn():
         for d in sorted(H)[-14:]:
             e = H[d].get(i)
             r = real_new(S.get(i), d)
-            if not e or r is None or e.get("raw") is None:
+            ob = J.mid(e.get("jma")) if e and e.get("jma") else (e or {}).get("raw")
+            if not e or r is None or ob is None:
                 continue
-            if e["raw"] >= 2 and r >= 2:
-                rs.append((d, r, e["raw"], min(4.0, max(0.5, r / e["raw"]))))
+            if ob >= 2 and r >= 2:
+                rs.append((d, r, ob, min(4.0, max(0.5, r / ob))))
         if rs:
             v = sorted(x[3] for x in rs)
             m = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
             m = 1 + (m - 1) * min(1.0, len(rs) / 3)          # com poucas manhãs, puxa para 1
             fac[i] = round(m, 2)
-            info[i] = [{"d": d, "real": r, "amedas": round(o, 1)} for d, r, o, _ in rs]
+            info[i] = [{"d": d, "real": r, "medido": round(o, 1)} for d, r, o, _ in rs]
     FAC = fac
     json.dump({"fac": fac, "base": info}, open(FACF, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -176,6 +175,10 @@ def main():
             M.update(model(st, ids[k:k + 20]))
         except Exception as e:
             print("Open-Meteo falhou:", e)
+    try:
+        AN, FC = J.times()
+    except Exception as ex:
+        print("JMA indisponível:", ex); AN, FC = [], {}
     start = datetime.datetime.fromisoformat(H[0]).replace(tzinfo=JST)
     end = min(now, datetime.datetime.fromisoformat(H[-1]).replace(tzinfo=JST))
     out = {"gen": now.strftime("%Y-%m-%d %H:%M"), "target": target.isoformat(), "spots": {}}
@@ -196,8 +199,7 @@ def main():
         P, T, FZ = col("precipitation"), col("temperature_2m"), col("freezing_level_height")
         W, WD, G = col("wind_speed_10m"), col("wind_direction_10m"), col("wind_gusts_10m")
         T8, D8, W8 = col("temperature_850hPa"), col("wind_direction_850hPa"), col("wind_speed_850hPa")
-        SEF = [sef850(T8[k], D8[k], W8[k], T[k]) for k in range(len(tm))]   # faixas de neve do mar (850 hPa)
-        P = [None if v is None else v * SEF[k] for k, v in enumerate(P)]
+        SEF = [sef850(T8[k], D8[k], W8[k], T[k]) for k in range(len(tm))]   # só alerta de faixas de neve do mar (850 hPa)
         t8s, sefm, u8, v8 = [], 1.0, 0.0, 0.0
         FZb = bm("freezing_level_height")
         idx = {t: k for k, t in enumerate(tm)}
@@ -269,6 +271,33 @@ def main():
              "wdir": round(math.degrees(math.atan2(uu, vv)) % 360) if (uu or vv) else None,
              "t850": round(min(t8s), 1) if t8s else None, "sef": round(sefm, 2),
              "d850": round(math.degrees(math.atan2(u8, v8)) % 360) if (u8 or v8) else None}
+        # ---- neve analisada e prevista pelo JMA (radar + modelo + medidores de neve), quadrado de 5 km ----
+        if AN:
+            try:
+                t9 = datetime.datetime.fromisoformat(H[-1]).replace(tzinfo=JST)
+                nowh = now.replace(minute=0, second=0, microsecond=0)
+                last_an = max(datetime.datetime.strptime(x, "%Y%m%d%H%M%S").replace(tzinfo=datetime.timezone.utc).astimezone(JST) for x in AN)
+                eo = min(nowh, t9, last_an)
+                jo, gap = J.window(s["lat"], s["lon"], start, eo, AN) if eo > start else (None, None)
+                if jo is not None:
+                    fac = FAC.get(i, 1.0); jm = J.mid(jo) * fac
+                    rj = 0.0; fcj = None
+                    if eo < t9:
+                        fcj, fst = J.forecast(s["lat"], s["lon"], eo, t9, FC)
+                        msm_until = fst if fcj is not None else t9
+                        for hh in H:   # horas que a previsão do JMA não cobre: modelo MSM
+                            ht = datetime.datetime.fromisoformat(hh).replace(tzinfo=JST); k = idx.get(hh)
+                            if eo < ht <= msm_until and k is not None and P[k] is not None:
+                                fz = FZ[k] if FZ[k] is not None else FZb[k]
+                                rj += P[k] * sr(T[k]) * fzf(fz, el)
+                        if fcj is not None:
+                            rj += J.mid(fcj) * fac
+                    ratio = (Sw / S) if S > 0 else 1.0
+                    e.update({"src": "jma", "jma": {"obs": jo, "fc": fcj, "gap": gap, "upto": eo.strftime("%H:%M")},
+                              "obs": round(jm, 1), "rem": round(rj, 1), "est": round(jm + rj, 1),
+                              "estw": round((jm + rj) * ratio, 1), "upto": eo.strftime("%H:%M")})
+            except Exception as ex:
+                print("JMA", i, ex)
         if ob:
             lo = [o for hh, o in sorted(ob.items()) if hh in H and o.get("t") is not None]
             if lo:
@@ -288,7 +317,8 @@ def main():
             Hh = json.load(open(HIST, encoding="utf-8"))
         except Exception:
             Hh = {}
-        Hh[target.isoformat()] = {i: {"raw": e.get("raw"), "msm": e.get("mdl"), "am": (e.get("am") or {}).get("en")} for i, e in out["spots"].items()}
+        Hh[target.isoformat()] = {i: {"raw": e.get("raw"), "msm": e.get("mdl"), "am": (e.get("am") or {}).get("en"),
+                                     "jma": (e.get("jma") or {}).get("obs")} for i, e in out["spots"].items()}
         Hh = {d: Hh[d] for d in sorted(Hh)[-30:]}
         os.makedirs(os.path.dirname(HIST), exist_ok=True)
         json.dump(Hh, open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

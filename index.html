@@ -640,12 +640,12 @@ function snowBlock(r){
 // neve = precipitação (mm) × fator pela temperatura; ar quente em cima (nível de 0 °C alto) vira chuva; chuva/calor depois derrete
 // ===== Ar frio em 850 hPa (~1.500 m) e faixas de neve do Mar do Japão =====
 // Com ar muito frio lá em cima (≤ −6 ℃) e vento de oeste a norte, o mar gera faixas de neve que os modelos
-// costumam subestimar nas montanhas: aumenta a precipitação prevista (×1,1 em −6 ℃ até ×1,4 em −12 ℃ ou mais frio; conferido em 27 e 28/12).
+// costumam subestimar nas montanhas. Serve só de ALERTA (não muda mais a conta da neve).
 function sef850(t8,d8,w8,t2){ if(t8==null||t8>-6||w8==null||w8<5||d8==null||(t2!=null&&t2>2)) return 1;
   if(!(d8>=240||d8<=30)) return 1; return Math.min(1.4,1.1+0.05*(-6-t8)); }
 function sea850(h){ if(!h||!h.precipitation||!h.temperature_850hPa||h._sea) return; h._sea=true;
   h.precip_raw=h.precipitation.slice(); h.sef=h.time.map((t,k)=>sef850(h.temperature_850hPa[k],(h.wind_direction_850hPa||[])[k],(h.wind_speed_850hPa||[])[k],(h.temperature_2m||[])[k]));
-  h.precipitation=h.precipitation.map((v,k)=>v==null?v:v*h.sef[k]); }
+  /* só alerta: o fator não multiplica mais a precipitação (testado em 27–28/12: ajudava numa estação e piorava em outra) */ }
 function night850(h,ds){ try{ if(!h||!h.temperature_850hPa) return null; const p=new Date(ds+"T12:00:00Z"); p.setUTCDate(p.getUTCDate()-1); const pd=p.toISOString().slice(0,10);
   let tm=null,fm=1,u=0,v=0; h.time.forEach((t,k)=>{ const d=t.slice(0,10),hh=+t.slice(11,13); if(!((d===pd&&hh>=17)||(d===ds&&hh<=9))) return;
     const t8=h.temperature_850hPa[k], d8=(h.wind_direction_850hPa||[])[k], w8=(h.wind_speed_850hPa||[])[k];
@@ -653,7 +653,7 @@ function night850(h,ds){ try{ if(!h||!h.temperature_850hPa) return null; const p
   return tm==null?null:{t:tm,f:fm,d:(u||v)?((Math.atan2(u,v)*180/Math.PI)+360)%360:null}; }catch(e){ return null; } }
 function line850(n,J){ if(!n) return ""; const DIRS=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dn=n.d==null?"":DIRS[Math.round(n.d/45)%8];
   const r=v=>String(Math.round(v)); const t=r(n.t);
-  if(n.f>1.05) return `<div class="ln">🌀 ${J(`Ar frio a 1.500 m (${t} ℃, vento ${dn}): faixas de neve do Mar do Japão podem surgir de repente. Previsão aumentada até ×${n.f.toFixed(1).replace(".",",")}`,`上空1500m付近に強い寒気（${t}℃・${dn}風）：日本海の雪雲が急に発達しやすい。予報を最大×${n.f.toFixed(1)}に補正`)}</div>`;
+  if(n.f>1.05) return `<div class="ln">🌀 ${J(`Ar frio a 1.500 m (${t} ℃, vento ${dn}): faixas de neve do Mar do Japão podem surgir de repente e cair mais do que o previsto`,`上空1500m付近に強い寒気（${t}℃・${dn}風）：日本海の雪雲が急に発達し、予報より多く降ることがある`)}</div>`;
   if(n.t<=-6) return `<div class="ln mut">🌀 ${J(`Ar frio a 1.500 m (${t} ℃), mas o vento (${dn}) não traz faixas de neve do mar`,`上空1500mは${t}℃と寒いが、風向き（${dn}）から日本海の雪雲は入りにくい`)}</div>`;
   if(n.t>=-3) return `<div class="ln mut">🌡️ ${J(`Ar pouco frio a 1.500 m (${t} ℃): neve mais úmida e pesada`,`上空1500mは${t}℃とあまり寒くない：湿った重い雪になりやすい`)}</div>`;
   return `<div class="ln mut">🌡️ ${J(`A 1.500 m: ${t} ℃`,`上空1500m：${t}℃`)}</div>`; }
@@ -722,7 +722,9 @@ function nightUpd(id,ds,J){ try{
   const done=!e.rem&&e.upto&&e.upto>="09:00";
   let L=[];
   L.push(`<div class="ln"><b>❄️ ${J("Neve da noite ≈ ","夜の新雪 ≈ ")}${f(e.est)}</b>${arrow}</div>`);
-  if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.en||e.am.name}, ${e.am.km} km, ${e.am.alt} m${e.fac&&Math.abs(e.fac-1)>=0.1?`; × ${String(e.fac).replace(".",",")} montanha/vale, aprendido com o site oficial`:""})`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から${e.fac&&Math.abs(e.fac-1)>=0.1?`・公式発表から学習した山/谷の補正×${e.fac}`:""}）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
+  if(e.src==="jma"&&e.jma){ const o=e.jma.obs, fr=a=>a?`${f(a[0]).replace(" cm","")}–${f(a[1])}`:"—";
+    L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ${fr(o)} (neve analisada pelo JMA: radar + medidores de neve, quadrado de 5 km${e.fac&&Math.abs(e.fac-1)>=0.1?`; × ${String(e.fac).replace(".",",")} aprendido com o site oficial`:""})`,`${e.upto}までの降雪：${fr(o)}（気象庁の解析降雪量・5km四方${e.fac&&Math.abs(e.fac-1)>=0.1?`・公式発表から学習した補正×${e.fac}`:""}）`)}${e.rem>0.4?J(` + falta até 9h: ${f(e.rem)} (${e.jma.fc?"previsão de 6 h do JMA":"modelo MSM"})`,` ＋ 9時までの予報：${f(e.rem)}（${e.jma.fc?"気象庁の降雪短時間予報":"MSM"}）`):""}</div>`); }
+  else if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.en||e.am.name}, ${e.am.km} km, ${e.am.alt} m${e.fac&&Math.abs(e.fac-1)>=0.1?`; × ${String(e.fac).replace(".",",")} montanha/vale, aprendido com o site oficial`:""})`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から${e.fac&&Math.abs(e.fac-1)>=0.1?`・公式発表から学習した山/谷の補正×${e.fac}`:""}）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
   if(e.obs!=null&&Math.abs(e.est-e.mdl)>=2) L.push(`<div class="ln mut">${J(`Só o modelo diria ${f(e.mdl)}: ${e.est>e.mdl?"caiu mais do que o previsto (nuvens repentinas)":"caiu menos do que o previsto"}`,`予報だけなら${f(e.mdl)}：${e.est>e.mdl?"予報より多く降っている（急に発達した雪雲）":"予報より少ない"}`)}</div>`);
   if(e.estw!=null&&e.est-e.estw>=1) L.push(`<div class="ln mut">${J(`Em lugares abertos e expostos ao vento fica ~${f(e.estw)}; o resto vai para os acúmulos`,`風の当たる開けた所は約${f(e.estw)}、残りは吹き溜まりへ`)}</div>`);
   const t0=h0&&h0.tmin!=null&&e.tmin!=null&&Math.abs(e.tmin-h0.tmin)>=1.5?J(` (às ${h0.t}: ${h0.tmin} ℃)`,`（${h0.t}時点：${h0.tmin}℃）`):"";
@@ -730,7 +732,7 @@ function nightUpd(id,ds,J){ try{
   const w0=h0&&h0.wmax!=null&&e.wmax!=null&&(Math.abs(e.wmax-h0.wmax)>=2||(h0.wdir!=null&&e.wdir!=null&&Math.abs(((e.wdir-h0.wdir+540)%360)-180)>=60))?J(` (às ${h0.t}: ${h0.wmax} m/s ${dn(h0.wdir)})`,`（${h0.t}時点：${dn(h0.wdir)} ${h0.wmax}m/s）`):"";
   if(e.wmax!=null) L.push(`<div class="ln">🌬️ ${J(`Vento até ${e.wmax} m/s${e.gust!=null?`, rajadas ${e.gust}`:""} de ${dn(e.wdir)}${w0}`,`風 ${dn(e.wdir)} 最大${e.wmax}m/s${e.gust!=null?`・瞬間${e.gust}m/s`:""}${w0}`)}</div>`);
   if(e.t850!=null){ const c8=h0&&h0.t850!=null&&Math.abs(e.t850-h0.t850)>=1.5?J(` (às ${h0.t}: ${h0.t850} ℃)`,`（${h0.t}時点：${h0.t850}℃）`):"";
-    L.push(`<div class="ln">🌀 ${J(`A 1.500 m: mín. ${e.t850} ℃, vento ${dn(e.d850)}${c8}${e.sef>1.05?` → faixas de neve do mar: modelo ×${String(e.sef).replace(".",",")}`:""}`,`上空1500m：最低${e.t850}℃・${dn(e.d850)}風${c8}${e.sef>1.05?` → 日本海の雪雲：予報×${e.sef}`:""}`)}</div>`); }
+    L.push(`<div class="ln">🌀 ${J(`A 1.500 m: mín. ${e.t850} ℃, vento ${dn(e.d850)}${c8}${e.sef>1.05?" → risco de faixas de neve do mar":""}`,`上空1500m：最低${e.t850}℃・${dn(e.d850)}風${c8}${e.sef>1.05?" → 日本海の雪雲に注意":""}`)}</div>`); }
   if(e.hist&&e.hist.length>2) L.push(`<div class="ln mut">${J("Evolução: ","推移：")}${e.hist.filter((x,k,a)=>k===0||k===a.length-1||k%3===0).map(x=>`${x.t.slice(0,2)}h ${f(x.est).replace(" cm","")}`).join(" → ")} cm</div>`);
   L.push(`<div class="ln mut">${J("O pluviômetro fica no vale e mede menos quando neva com vento; a montanha costuma receber mais.","雨量計は谷にあり、風のある雪では少なめに出ます。山の上はもっと多いことがよくあります。")}</div>`);
   return `<div class="nupd"><div class="nt">🔄 ${J(`Atualização da madrugada (${NOWC.gen.slice(11)})`,`夜間の最新情報（${NOWC.gen.slice(11)}更新）`)}</div>${L.join("")}</div>`;

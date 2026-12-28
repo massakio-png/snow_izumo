@@ -75,7 +75,7 @@ def sea850(h):
     n = len(h["time"]); g = lambda k: h.get(k) or [None] * n
     T8, D8, W8, T2 = g("temperature_850hPa"), g("wind_direction_850hPa"), g("wind_speed_850hPa"), g("temperature_2m")
     h["sef"] = [sef850(T8[k], D8[k], W8[k], T2[k]) for k in range(n)]
-    h["precipitation"] = [None if v is None else v * h["sef"][k] for k, v in enumerate(h["precipitation"])]
+    # só alerta: não multiplica mais a precipitação (testado em 27–28/12)
     h["_sea"] = True
 
 
@@ -237,17 +237,27 @@ DIR8 = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"]
 
 def report(log, snow):
     spots = snow.get("spots", {})
+    try:
+        NH = json.load(open(os.path.join(ROOT, "verify", "nowcast_hist.json"), encoding="utf-8"))
+    except Exception:
+        NH = {}
     rows, per, windy = [], {}, {}
     for target in sorted(log):
         prev = (datetime.date.fromisoformat(target) - datetime.timedelta(1)).isoformat()
         for i, e in log[target].items():
-            hist = (spots.get(i) or {}).get("hist") or {}
             am = e.get("amedas") or {}
-            if am.get("new") is not None:
+            jm = (NH.get(target, {}).get(i) or {}).get("jma")
+            nw = ((spots.get(i) or {}).get("newh") or {}).get(target)
+            # "real" (por ordem): neve nova publicada pelo site oficial > neve analisada pelo JMA > medidor da Amedas.
+            # A diferença de altura (Weathernews/site) não é mais usada: a neve assenta e a atualização atrasa.
+            if nw and nw.get("cm") is not None:
+                e["real"] = nw["cm"]; e["real_src"] = "公式（新雪）"
+            elif jm:
+                e["real"] = round((jm[0] + jm[1]) / 2, 1); e["real_rng"] = jm; e["real_src"] = "気象庁解析"
+            elif am.get("new") is not None:
                 e["real"] = am["new"]; e["real_src"] = "アメダス"
-            elif target in hist and prev in hist and e.get("real_src") != "アメダス":
-                e["real"] = hist[target] - hist[prev]  # snow.json guarda só 7 dias: grava aqui para não perder
-                e["depth"] = hist[target]; e["real_src"] = "スキー場"
+            elif e.get("real_src") == "スキー場":
+                e.pop("real", None); e.pop("real_src", None)
             if e.get("real") is None:
                 continue
             real = e["real"]
@@ -264,7 +274,7 @@ def report(log, snow):
     L = ["# 🌙 予報 × 実際（積雪の増え方）", "",
          f"更新：{datetime.datetime.now(JST):%Y-%m-%d %H:%M}（日本時間）", "",
          "- 予報＝前日16:30ごろの『朝の新雪』予報（前日16時〜当日9時）。",
-         "- 実際＝近くのアメダス（気象庁）で測った夜の降雪量（1時間ごとの降雪の合計）。アメダスがないスキー場は、スキー場発表の積雪の前日からの増加（雪が沈むぶん少なめ）。", ""]
+         "- 実際＝スキー場公式の「新雪」発表 ＞ 気象庁の解析降雪量（レーダー＋積雪計、5km四方、17時〜8時）＞ 近くのアメダスの降雪量。積雪の前日差（ウェザーニュース等）は使わない（雪が沈む・更新が遅れるため）。", ""]
     if per:
         L += ["## スキー場ごとの平均のずれ（予報 − 実際）", "", "| スキー場 | 日数 | 山麓 | 中腹 | 山頂 | 中腹（風で減らした） | 中腹（前の計算方法） |", "|---|---|---|---|---|---|---|"]
         for i, ja in sorted({(k[0], k[1]) for k in per}):
@@ -303,7 +313,6 @@ def main():
             v = {a: night(data[a][i]["hourly"], target, el=data[a][i].get("elevation")) for a in data if data[a].get(i)}
             if data["mid"].get(i):
                 v["mid_w"] = night(data["mid"][i]["hourly"], target, wind_loss=True, el=data["mid"][i].get("elevation"))
-                v["mid_old"] = night(data["mid"][i]["hourly"], target, old=True)
             wd = wind(data["mid"][i]["hourly"], target) if data["mid"].get(i) else None
             day.setdefault(i, {"ja": s["ja"]})[f"lead{k}"] = dict(v, made=made, wind=wd)
     am = amedas_pick(st)
