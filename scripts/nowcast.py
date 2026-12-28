@@ -18,8 +18,10 @@ OUT = os.path.join(ROOT, "nowcast.json")
 LAPSE = 0.0065  # °C por metro: a Amedas fica no vale, a pista mais alto
 
 
-def amedas_near(st, maxkm=15):
-    """Amedas mais próxima com chuva (e de preferência temperatura) para cada estação."""
+def amedas_near(st, maxkm=20):
+    """Amedas para cada estação: perto E numa altitude parecida com a da pista.
+    Uma Amedas no fundo do vale (ex.: Wakasa, 232 m) quase não vê a neve da montanha.
+    Nota = km + 2 km a cada 100 m de diferença de altitude; quem mede neve ganha 4 km, quem não mede temperatura perde 3."""
     t = _get(AMT)
     pts = []
     for code, v in t.items():
@@ -30,17 +32,20 @@ def amedas_near(st, maxkm=15):
             la = v["lat"][0] + v["lat"][1] / 60; lo = v["lon"][0] + v["lon"][1] / 60
         except Exception:
             continue
-        pts.append((code, la, lo, (v.get("kjName", ""), v.get("enName", "")), v.get("alt"), e[0] == "1"))
+        pts.append((code, la, lo, (v.get("kjName", ""), v.get("enName", "")), v.get("alt") or 0, e[0] == "1", len(e) > 5 and e[5] == "1"))
     out = {}
     for i, s in st.items():
-        best = None
-        for code, la, lo, nm, alt, hast in pts:
+        best = None; mid = s["alt"]["mid"]
+        for code, la, lo, nm, alt, hast, hass in pts:
             dy = (la - s["lat"]) * 111.0; dx = (lo - s["lon"]) * 111.0 * math.cos(math.radians(s["lat"]))
-            d = (dx * dx + dy * dy) ** .5 + (0 if hast else 3)   # prefere quem mede temperatura
-            if d <= maxkm and (best is None or d < best[0]):
-                best = (d, code, nm, alt)
+            km = (dx * dx + dy * dy) ** .5
+            if km > maxkm:
+                continue
+            sc = km + 2.0 * abs(mid - alt) / 100 - (4 if hass else 0) + (0 if hast else 3)
+            if best is None or sc < best[0]:
+                best = (sc, code, nm, alt, km)
         if best:
-            out[i] = {"code": best[1], "name": best[2][0], "en": best[2][1], "alt": best[3], "km": round(best[0], 1)}
+            out[i] = {"code": best[1], "name": best[2][0], "en": best[2][1], "alt": best[3], "km": round(best[4], 1)}
     return out
 
 
@@ -75,7 +80,7 @@ def amedas_hours(code, start, end):
             x = r.get(key)
             return x[0] if isinstance(x, list) and x and x[0] is not None and (len(x) < 2 or x[1] in (0, None)) else None
         wd = v("windDirection")   # 1..16 (1 = NNE, 16 = N), 0 = calmo
-        out[k] = {"p": v("precipitation1h"), "t": v("temp"), "w": v("wind"), "d": (wd % 16) * 22.5 if wd else None}
+        out[k] = {"p": v("precipitation1h"), "t": v("temp"), "w": v("wind"), "d": (wd % 16) * 22.5 if wd else None, "s": v("snow1h")}
     return out
 
 
@@ -88,6 +93,53 @@ def model(st, ids):
     req = urllib.request.Request(u, headers={"User-Agent": "snow_izumo-bot"})
     j = json.load(urllib.request.urlopen(req, timeout=90))
     return dict(zip(ids, j if isinstance(j, list) else [j]))
+
+
+HIST = os.path.join(ROOT, "verify", "nowcast_hist.json")   # neve medida da noite (sem fator) por manhã
+FACF = os.path.join(ROOT, "verify", "nowcast_fac.json")    # fator montanha × vale por estação
+FAC = {}
+
+
+def real_new(sp, d):
+    """Neve nova real da manhã d pelo site oficial: 'neve nova' publicada, ou aumento da altura desde a véspera."""
+    if not sp:
+        return None
+    nh = (sp.get("newh") or {}).get(d)
+    if nh and nh.get("cm") is not None:
+        return nh["cm"]
+    h = sp.get("hist") or {}
+    p = (datetime.date.fromisoformat(d) - datetime.timedelta(1)).isoformat()
+    if d in h and p in h and h[d] is not None and h[p] is not None:
+        return max(0, h[d] - h[p])
+    return None
+
+
+def learn():
+    """Fator = mediana de (real ÷ medido na Amedas) nas últimas manhãs com neve; começa em 1 e fica entre 0,5 e 4."""
+    global FAC
+    try:
+        H = json.load(open(HIST, encoding="utf-8"))
+        S = json.load(open(os.path.join(ROOT, "snow.json"), encoding="utf-8"))["spots"]
+    except Exception:
+        return
+    fac, info = {}, {}
+    for i in {k for d in H.values() for k in d}:
+        rs = []
+        for d in sorted(H)[-14:]:
+            e = H[d].get(i)
+            r = real_new(S.get(i), d)
+            if not e or r is None or e.get("raw") is None:
+                continue
+            if e["raw"] >= 2 and r >= 2:
+                rs.append((d, r, e["raw"], min(4.0, max(0.5, r / e["raw"]))))
+        if rs:
+            v = sorted(x[3] for x in rs)
+            m = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
+            m = 1 + (m - 1) * min(1.0, len(rs) / 3)          # com poucas manhãs, puxa para 1
+            fac[i] = round(m, 2)
+            info[i] = [{"d": d, "real": r, "amedas": round(o, 1)} for d, r, o, _ in rs]
+    FAC = fac
+    json.dump({"fac": fac, "base": info}, open(FACF, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def hours_of(target):
@@ -103,6 +155,7 @@ def main():
         target = datetime.date.fromisoformat(sys.argv[1]); now = datetime.datetime.combine(target, datetime.time(9, 59), JST)
         out_path = os.path.join(ROOT, sys.argv[2])
     H = hours_of(target)
+    learn()
     st = stations()
     ids = list(st)
     old = {}
@@ -173,6 +226,9 @@ def main():
                 p = o["p"]; n_obs += 1; last_obs = hh
                 fr = (0.0 if (t is not None and t > 2) else 0.5 if (t is not None and t > 1) else 1.0) * fzf(fz, el)
                 sn = p * sr(t) * fzf(fz, el)
+                if o.get("s") is not None and o["s"] > sn:   # a Amedas mede a neve direto: pluviômetro perde neve com vento
+                    sn = o["s"]
+                sn *= FAC.get(i, 1.0)                        # fator montanha × vale aprendido com os sites oficiais
                 S = melt(S + sn, p * (1 - fr), t)
                 wm = W[k] if k is not None else None
                 Sw = melt(Sw + sn * keep(wm, t), p * (1 - fr), t)
@@ -199,7 +255,7 @@ def main():
                 if G[k] is not None: gg.append(G[k])
         e = {"est": round(S, 1), "obs": round(S_obs, 1) if n_obs else None, "rem": round(rem, 1),
              "mdl": round(S_mdl, 1), "upto": last_obs[11:16] if last_obs else None,
-             "estw": round(Sw, 1),                                   # o que fica nos lugares expostos ao vento
+             "estw": round(Sw, 1), "fac": FAC.get(i),                                   # o que fica nos lugares expostos ao vento
              "tmin": round(min(tt), 1) if tt else None, "tlast": round(tt[-1], 1) if tt else None,
              "wmax": round(max(ww), 1) if ww else None, "gust": round(max(gg), 1) if gg else None,
              "wdir": round(math.degrees(math.atan2(uu, vv)) % 360) if (uu or vv) else None}
@@ -213,8 +269,19 @@ def main():
         if not hist or hist[-1].get("t") != stamp:
             hist.append({"t": stamp, "est": e["est"], "mdl": e["mdl"], "tmin": e["tmin"], "wmax": e["wmax"], "wdir": e["wdir"]})
         e["hist"] = hist[-24:]
+        e["raw"] = round(S_obs / FAC.get(i, 1.0), 1) if n_obs else None   # medido sem o fator (para aprender)
         out["spots"][i] = e
     json.dump(out, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # guarda a noite completa (depois das 9h) para aprender o fator
+    if now.hour >= 9 and now.date() == target:
+        try:
+            Hh = json.load(open(HIST, encoding="utf-8"))
+        except Exception:
+            Hh = {}
+        Hh[target.isoformat()] = {i: {"raw": e.get("raw"), "msm": e.get("mdl"), "am": (e.get("am") or {}).get("en")} for i, e in out["spots"].items()}
+        Hh = {d: Hh[d] for d in sorted(Hh)[-30:]}
+        os.makedirs(os.path.dirname(HIST), exist_ok=True)
+        json.dump(Hh, open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("nowcast.json:", target, len(out["spots"]), "estações")
 
 

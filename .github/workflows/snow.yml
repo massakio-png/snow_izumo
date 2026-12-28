@@ -34,5 +34,5 @@ jobs:
         run: |
           git config user.name "snow-bot"
           git config user.email "snow-bot@users.noreply.github.com"
-          for f in snow.json info.json grid.json drift.json drift_lc.json nowcast.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in snow.json info.json grid.json drift.json drift_lc.json nowcast.json verify/nowcast_hist.json verify/nowcast_fac.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || (git commit -m "Neve acumulada: atualização automática" && (git push || (git pull --rebase && git push)))
