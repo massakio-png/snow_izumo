@@ -34,7 +34,7 @@ def lines(doc):
     return out
 
 # Sites oficiais corrigidos (a Weathernews mostra um endereço antigo)
-HP_FIX = {"wakasa": "https://hyounosen-ski.jp/"}
+HP_FIX = {"wakasa": "https://hyounosen-ski.jp/", "arai": "https://www.lottehotel.com/arai-resort/ja"}
 
 def parse(wid):
     doc = get(f"https://weathernews.jp/ski/spot/{wid}/")
