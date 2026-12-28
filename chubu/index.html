@@ -493,9 +493,9 @@ function snowP(p,t,sf,fz,el){ const n=Math.max((p||[]).length,(sf||[]).length); 
 function rainP(p,t,rn,fz,el){ const n=Math.max((p||[]).length,(rn||[]).length); return [...Array(n).keys()].map(k=>{ const v=p?p[k]:null; return v==null?(rn&&rn[k]!=null?rn[k]:null):v*(1-sfrac(t?t[k]:null,fz?fz[k]:null,el)); }); }
 // ===== Ar frio em 850 hPa (~1.500 m) e faixas de neve do Mar do Japão =====
 // Com ar muito frio lá em cima (≤ −6 ℃) e vento de oeste a norte, o mar gera faixas de neve que os modelos
-// costumam subestimar nas montanhas: aumenta a precipitação prevista (×1,2 em −6 ℃ até ×1,8 em −12 ℃ ou mais frio).
+// costumam subestimar nas montanhas: aumenta a precipitação prevista (×1,1 em −6 ℃ até ×1,4 em −12 ℃ ou mais frio; conferido em 27 e 28/12).
 function sef850(t8,d8,w8,t2){ if(t8==null||t8>-6||w8==null||w8<5||d8==null||(t2!=null&&t2>2)) return 1;
-  if(!(d8>=240||d8<=30)) return 1; return Math.min(1.8,1.2+0.1*(-6-t8)); }
+  if(!(d8>=240||d8<=30)) return 1; return Math.min(1.4,1.1+0.05*(-6-t8)); }
 function sea850(h){ if(!h||!h.precipitation||!h.temperature_850hPa||h._sea) return; h._sea=true;
   h.precip_raw=h.precipitation.slice(); h.sef=h.time.map((t,k)=>sef850(h.temperature_850hPa[k],(h.wind_direction_850hPa||[])[k],(h.wind_speed_850hPa||[])[k],(h.temperature_2m||[])[k]));
   h.precipitation=h.precipitation.map((v,k)=>v==null?v:v*h.sef[k]); }

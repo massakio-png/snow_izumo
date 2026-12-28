@@ -60,12 +60,12 @@ def keep(w, t):
 
 def sef850(t8, d8, w8, t2):
     """Ar frio em 850 hPa (≤ −6 ℃) com vento de oeste a norte: faixas de neve do Mar do Japão que os modelos
-    subestimam nas montanhas. Fator na precipitação: ×1,2 em −6 ℃ até ×1,8 (igual às páginas)."""
+    subestimam nas montanhas. Fator na precipitação: ×1,1 em −6 ℃ até ×1,4 (igual às páginas)."""
     if t8 is None or t8 > -6 or w8 is None or w8 < 5 or d8 is None or (t2 is not None and t2 > 2):
         return 1.0
     if not (d8 >= 240 or d8 <= 30):
         return 1.0
-    return min(1.8, 1.2 + 0.1 * (-6 - t8))
+    return min(1.4, 1.1 + 0.05 * (-6 - t8))
 
 
 def sea850(h):
