@@ -1,24 +1,39 @@
 {
  "fac": {
-  "cortina": 2.0,
+  "takasu": 0.86,
+  "kotobiki": 0.67,
   "saioto": 0.91,
-  "meiho": 1.0,
+  "hachi": 1.57,
+  "dyna": 1.36,
+  "washigatake": 1.54,
   "daisen": 1.6,
+  "meiho": 1.0,
+  "cortina": 2.0,
+  "tsugaike": 2.0,
+  "mizuho": 1.67,
   "wakasa": 1.27,
   "happo": 1.59,
-  "kotobiki": 0.83,
-  "tsugaike": 2.0,
-  "megahira": 0.83,
-  "hachi": 1.57,
-  "washigatake": 0.83,
-  "takasu": 0.86
+  "osorakan": 0.91,
+  "megahira": 0.79
  },
  "base": {
-  "cortina": [
+  "takasu": [
    {
     "d": "2026-12-27",
-    "real": 70,
-    "amedas": 3.6
+    "real": 20,
+    "amedas": 35.2
+   }
+  ],
+  "kotobiki": [
+   {
+    "d": "2026-12-27",
+    "real": 15,
+    "amedas": 33.2
+   },
+   {
+    "d": "2026-12-28",
+    "real": 5,
+    "amedas": 15.2
    }
   ],
   "saioto": [
@@ -28,11 +43,30 @@
     "amedas": 16.4
    }
   ],
-  "meiho": [
+  "hachi": [
    {
     "d": "2026-12-27",
-    "real": 25,
-    "amedas": 24.8
+    "real": 45,
+    "amedas": 16.6
+   }
+  ],
+  "dyna": [
+   {
+    "d": "2026-12-28",
+    "real": 20,
+    "amedas": 9.6
+   }
+  ],
+  "washigatake": [
+   {
+    "d": "2026-12-27",
+    "real": 10,
+    "amedas": 35.2
+   },
+   {
+    "d": "2026-12-28",
+    "real": 30,
+    "amedas": 9.6
    }
   ],
   "daisen": [
@@ -40,6 +74,34 @@
     "d": "2026-12-27",
     "real": 60,
     "amedas": 21.4
+   }
+  ],
+  "meiho": [
+   {
+    "d": "2026-12-27",
+    "real": 25,
+    "amedas": 24.8
+   }
+  ],
+  "cortina": [
+   {
+    "d": "2026-12-27",
+    "real": 70,
+    "amedas": 3.6
+   }
+  ],
+  "tsugaike": [
+   {
+    "d": "2026-12-27",
+    "real": 18,
+    "amedas": 3.6
+   }
+  ],
+  "mizuho": [
+   {
+    "d": "2026-12-28",
+    "real": 30,
+    "amedas": 10.0
    }
   ],
   "wakasa": [
@@ -56,18 +118,11 @@
     "amedas": 3.6
    }
   ],
-  "kotobiki": [
+  "osorakan": [
    {
-    "d": "2026-12-27",
-    "real": 15,
-    "amedas": 33.2
-   }
-  ],
-  "tsugaike": [
-   {
-    "d": "2026-12-27",
-    "real": 18,
-    "amedas": 3.6
+    "d": "2026-12-28",
+    "real": 10,
+    "amedas": 13.5
    }
   ],
   "megahira": [
@@ -75,27 +130,11 @@
     "d": "2026-12-27",
     "real": 15,
     "amedas": 32.8
-   }
-  ],
-  "hachi": [
+   },
    {
-    "d": "2026-12-27",
-    "real": 45,
-    "amedas": 16.6
-   }
-  ],
-  "washigatake": [
-   {
-    "d": "2026-12-27",
+    "d": "2026-12-28",
     "real": 10,
-    "amedas": 35.2
-   }
-  ],
-  "takasu": [
-   {
-    "d": "2026-12-27",
-    "real": 20,
-    "amedas": 35.2
+    "amedas": 11.5
    }
   ]
  }
