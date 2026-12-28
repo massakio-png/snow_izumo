@@ -1,10 +1,7 @@
-"""Sonda 6: propriedades (legenda) dos mapas de neve."""
+"""Sonda 7: limites de cor de cada elemento."""
 import re, urllib.request
-def get(u):
-    return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "snow_izumo probe"}), timeout=30).read().decode("utf-8", "replace")
-c = get("https://www.jma.go.jp/bosai/snow/table/snow.properties__71cd34045781dcaa9026.xml")
-print("LEN", len(c))
-for kw in ["snowd", "snowf12h", "snowf01h"]:
-    for m in list(re.finditer(r'id="%s"' % kw, c))[:1]:
-        seg = c[m.start()-100:m.start()+5000]
-        for k in range(0, len(seg), 300): print("X>", seg[k:k+300].replace("\n", " "))
+c = urllib.request.urlopen(urllib.request.Request("https://www.jma.go.jp/bosai/snow/table/snow.properties__71cd34045781dcaa9026.xml", headers={"User-Agent": "x"}), timeout=30).read().decode()
+for el in re.findall(r'<element id="(\w+)"', c):
+    seg = c[c.index('<element id="%s"' % el):]; seg = seg[:seg.index("</element>")]
+    col = seg[seg.find("color: function"):seg.find("bgColor")]
+    print("T>", el, re.findall(r">= *(\d+)\) *return '#(\w+)'", col), re.findall(r"else +return '#(\w+)'", col))
