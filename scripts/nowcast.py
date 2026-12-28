@@ -84,7 +84,7 @@ def model(st, ids):
     u = ("https://api.open-meteo.com/v1/forecast?latitude=" + q(lambda s: s["lat"]) + "&longitude=" + q(lambda s: s["lon"])
          + "&elevation=" + q(lambda s: s["alt"]["mid"])
          + "&hourly=precipitation,temperature_2m,freezing_level_height,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&models=jma_msm,best_match"
-         + "&past_days=1&forecast_days=2&timezone=Asia%2FTokyo")
+         + "&past_days=4&forecast_days=2&timezone=Asia%2FTokyo")
     req = urllib.request.Request(u, headers={"User-Agent": "snow_izumo-bot"})
     j = json.load(urllib.request.urlopen(req, timeout=90))
     return dict(zip(ids, j if isinstance(j, list) else [j]))
@@ -98,13 +98,17 @@ def hours_of(target):
 def main():
     now = datetime.datetime.now(JST)
     target = now.date() + datetime.timedelta(1) if now.hour >= 16 else now.date()
+    out_path = OUT
+    if len(sys.argv) > 1:   # conferência de manhãs passadas: python nowcast.py 2026-12-27 verify/x.json
+        target = datetime.date.fromisoformat(sys.argv[1]); now = datetime.datetime.combine(target, datetime.time(9, 59), JST)
+        out_path = os.path.join(ROOT, sys.argv[2])
     H = hours_of(target)
     st = stations()
     ids = list(st)
     old = {}
-    if os.path.exists(OUT):
+    if os.path.exists(out_path):
         try:
-            old = json.load(open(OUT, encoding="utf-8"))
+            old = json.load(open(out_path, encoding="utf-8"))
         except Exception:
             old = {}
     if old.get("target") != target.isoformat():
@@ -210,7 +214,7 @@ def main():
             hist.append({"t": stamp, "est": e["est"], "mdl": e["mdl"], "tmin": e["tmin"], "wmax": e["wmax"], "wdir": e["wdir"]})
         e["hist"] = hist[-24:]
         out["spots"][i] = e
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(out, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("nowcast.json:", target, len(out["spots"]), "estações")
 
 

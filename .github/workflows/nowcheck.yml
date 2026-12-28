@@ -1,0 +1,31 @@
+name: Conferir atualização noturna (manhãs passadas)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "datas (AAAA-MM-DD separadas por espaço)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          mkdir -p verify
+          for d in ${{ github.event.inputs.dates }}; do python scripts/nowcast.py $d verify/nowcast_$d.json; done
+      - name: Salvar
+        run: |
+          git config user.name "snow-bot"
+          git config user.email "snow-bot@users.noreply.github.com"
+          git add verify
+          git diff --cached --quiet && exit 0
+          git commit -m "Conferência da atualização noturna"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 15; done
