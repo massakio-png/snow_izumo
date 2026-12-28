@@ -222,6 +222,9 @@
   .cbox.acc{margin-top:8px}
   .rh .tot.pre+.tot{display:block;width:max-content;margin-top:3px}
   .ln.al{background:#fff4e6;border-left:3px solid #f08c00;border-radius:6px;padding:4px 8px;margin-top:4px}
+.nupd{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35)}
+.nupd .nt{font-weight:800;font-size:.85rem;margin-bottom:3px}
+.nupd .up{color:#0284c7}.nupd .dn{color:#c2410c}
 </style>
 </head>
 <body class="noexp">
@@ -748,6 +751,32 @@ function snowQ(sv,dv,tmin,tmax,rain,ja,prev){ const T=(p,j)=>ja?j:p; let q,qc; p
   else pm=T("Sem neve de dia e frio: a neve se mantém, mas vai ficando marcada","日中は雪なし・低温：雪質は保たれるが、だんだん荒れてくる");
   return {q,qc,pm}; }
 // ===== Alertas de condição da pista (gelo, neve derretida, vento, zarame) =====
+// ===== Atualização da madrugada (robô de hora em hora: nowcast.json) =====
+// À noite surgem nuvens de neve repentinas que a previsão da tarde não pegou: junta o que já caiu (Amedas)
+// com o que ainda falta (modelo MSM mais novo), mais temperatura e vento da noite.
+let NOWC=null;
+(async()=>{ try{ const r=await fetch("https://massakio-png.github.io/snow_izumo/nowcast.json?t="+Math.floor(Date.now()/3e5)); if(r.ok){ NOWC=await r.json(); try{ render(); }catch(e){} } }catch(e){} })();
+function nightUpd(id,ds,J){ try{
+  if(!NOWC||NOWC.target!==ds) return ""; const e=NOWC.spots&&NOWC.spots[id]; if(!e) return "";
+  const gen=Date.parse(NOWC.gen.replace(" ","T")+":00+09:00"); if(Date.now()-gen>4*3600e3) return "";
+  const f=v=>v==null?"—":v<0.5?J("quase 0","ほぼ0"):(Math.round(v*2)/2).toString().replace(".",J(",","."))+" cm";
+  const DIRS=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dn=a=>a==null?"":DIRS[Math.round(a/45)%8];
+  const h0=e.hist&&e.hist.length>1?e.hist[0]:null, df=h0?e.est-h0.est:0;
+  const arrow=h0&&Math.abs(df)>=1.5?(df>0?J(` <b class="up">↑ +${f(df)} desde ${h0.t}</b>`,` <b class="up">↑ ${h0.t}から+${f(df)}</b>`):J(` <b class="dn">↓ −${f(-df)} desde ${h0.t}</b>`,` <b class="dn">↓ ${h0.t}から−${f(-df)}</b>`)):"";
+  const done=!e.rem&&e.upto&&e.upto>="09:00";
+  let L=[];
+  L.push(`<div class="ln"><b>❄️ ${J("Neve da noite ≈ ","夜の新雪 ≈ ")}${f(e.est)}</b>${arrow}</div>`);
+  if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.name}, ${e.am.km} km, ${e.am.alt} m)`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
+  if(e.obs!=null&&Math.abs(e.est-e.mdl)>=2) L.push(`<div class="ln mut">${J(`Só o modelo diria ${f(e.mdl)}: ${e.est>e.mdl?"caiu mais do que o previsto (nuvens repentinas)":"caiu menos do que o previsto"}`,`予報だけなら${f(e.mdl)}：${e.est>e.mdl?"予報より多く降っている（急に発達した雪雲）":"予報より少ない"}`)}</div>`);
+  if(e.estw!=null&&e.est-e.estw>=1) L.push(`<div class="ln mut">${J(`Em lugares abertos e expostos ao vento fica ~${f(e.estw)}; o resto vai para os acúmulos`,`風の当たる開けた所は約${f(e.estw)}、残りは吹き溜まりへ`)}</div>`);
+  const t0=h0&&h0.tmin!=null&&e.tmin!=null&&Math.abs(e.tmin-h0.tmin)>=1.5?J(` (às ${h0.t}: ${h0.tmin} ℃)`,`（${h0.t}時点：${h0.tmin}℃）`):"";
+  if(e.tmin!=null) L.push(`<div class="ln">🌡️ ${J(`Mínima da noite ${e.tmin} ℃${t0}`,`夜の最低 ${e.tmin}℃${t0}`)}${e.now&&e.now.t!=null?J(` · agora no vale ${e.now.t} ℃ (${e.now.h})`,` ・今のふもと ${e.now.t}℃（${e.now.h}）`):""}</div>`);
+  const w0=h0&&h0.wmax!=null&&e.wmax!=null&&(Math.abs(e.wmax-h0.wmax)>=2||(h0.wdir!=null&&e.wdir!=null&&Math.abs(((e.wdir-h0.wdir+540)%360)-180)>=60))?J(` (às ${h0.t}: ${h0.wmax} m/s ${dn(h0.wdir)})`,`（${h0.t}時点：${dn(h0.wdir)} ${h0.wmax}m/s）`):"";
+  if(e.wmax!=null) L.push(`<div class="ln">🌬️ ${J(`Vento até ${e.wmax} m/s${e.gust!=null?`, rajadas ${e.gust}`:""} de ${dn(e.wdir)}${w0}`,`風 ${dn(e.wdir)} 最大${e.wmax}m/s${e.gust!=null?`・瞬間${e.gust}m/s`:""}${w0}`)}</div>`);
+  if(e.hist&&e.hist.length>2) L.push(`<div class="ln mut">${J("Evolução: ","推移：")}${e.hist.filter((x,k,a)=>k===0||k===a.length-1||k%3===0).map(x=>`${x.t.slice(0,2)}h ${f(x.est).replace(" cm","")}`).join(" → ")} cm</div>`);
+  L.push(`<div class="ln mut">${J("O pluviômetro fica no vale e mede menos quando neva com vento; a montanha costuma receber mais.","雨量計は谷にあり、風のある雪では少なめに出ます。山の上はもっと多いことがよくあります。")}</div>`);
+  return `<div class="nupd"><div class="nt">🔄 ${J(`Atualização da madrugada (${NOWC.gen.slice(11)})`,`夜間の最新情報（${NOWC.gen.slice(11)}更新）`)}</div>${L.join("")}</div>`;
+}catch(err){ return ""; } }
 function condAlerts(d,i,J){ try{
   const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
   const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
@@ -775,6 +804,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     <div class="ln">🕑 午後の雪：${pm}</div>
+    ${nightUpd(id,d.time[i],(p,j)=>j)}
     ${condAlerts(d,i,(p,j)=>j)}
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
