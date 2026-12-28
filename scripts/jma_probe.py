@@ -1,13 +1,10 @@
-"""Sonda 5."""
+"""Sonda 6: propriedades (legenda) dos mapas de neve."""
 import re, urllib.request
 def get(u):
     return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "snow_izumo probe"}), timeout=30).read().decode("utf-8", "replace")
-h = get("https://www.jma.go.jp/bosai/snow/")
-s = h[h.rfind("<script>"):]
-for k in range(0, len(s), 380): print("S>", s[k:k+380])
-for u in re.findall(r'["`](\.{0,2}/?[\w./-]+\.json)', s):
-    full = "https://www.jma.go.jp/bosai/snow/" + u if not u.startswith("..") else "https://www.jma.go.jp/bosai/" + u[3:]
-    try:
-        c = get(full); print("J>", full, len(c))
-        for k in range(0, min(len(c), 6000), 380): print("JJ>", c[k:k+380])
-    except Exception as e: print("ERR", full, e)
+c = get("https://www.jma.go.jp/bosai/snow/table/snow.properties__71cd34045781dcaa9026.xml")
+print("LEN", len(c))
+for kw in ["snowd", "snowf12h", "snowf01h"]:
+    for m in list(re.finditer(r'id="%s"' % kw, c))[:1]:
+        seg = c[m.start()-100:m.start()+5000]
+        for k in range(0, len(seg), 300): print("X>", seg[k:k+300].replace("\n", " "))
