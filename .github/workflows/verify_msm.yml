@@ -1,0 +1,26 @@
+name: Conferir MSM
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "datas (vazio = últimos 5 dias)"
+        required: false
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/verify_msm.py ${{ github.event.inputs.dates }}
+      - name: Salvar
+        run: |
+          git config user.name "snow-bot"
+          git config user.email "snow-bot@users.noreply.github.com"
+          git add verify
+          git diff --cached --quiet && exit 0
+          git commit -m "Conferência do MSM"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 15; done
