@@ -29,10 +29,12 @@ def fetch(st, alt):
     ids = list(st)
     q = lambda f: ",".join(str(f(st[i])) for i in ids)
     u = ("https://api.open-meteo.com/v1/forecast?latitude=" + q(lambda s: s["lat"]) + "&longitude=" + q(lambda s: s["lon"])
-         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,precipitation,freezing_level_height,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
+         + "&elevation=" + q(lambda s: s["alt"][alt]) + "&hourly=snowfall,precipitation,freezing_level_height,wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=5")
     j = json.load(urllib.request.urlopen(u, timeout=60))
     if not isinstance(j, list):
         j = [j]
+    for x in j:
+        sea850(x.get("hourly"))
     return dict(zip(ids, j))
 
 
@@ -54,6 +56,27 @@ def keep(w, t):
         return 1.0
     dry = t <= -3
     return (0.9 if dry else 0.95) if w < 7 else (0.75 if dry else 0.88) if w < 10 else (0.55 if dry else 0.78) if w < 13 else (0.4 if dry else 0.7)
+
+
+def sef850(t8, d8, w8, t2):
+    """Ar frio em 850 hPa (≤ −6 ℃) com vento de oeste a norte: faixas de neve do Mar do Japão que os modelos
+    subestimam nas montanhas. Fator na precipitação: ×1,2 em −6 ℃ até ×1,8 (igual às páginas)."""
+    if t8 is None or t8 > -6 or w8 is None or w8 < 5 or d8 is None or (t2 is not None and t2 > 2):
+        return 1.0
+    if not (d8 >= 240 or d8 <= 30):
+        return 1.0
+    return min(1.8, 1.2 + 0.1 * (-6 - t8))
+
+
+def sea850(h):
+    """Aplica o fator acima à precipitação hora a hora (uma vez)."""
+    if not h or h.get("_sea") or not h.get("temperature_850hPa") or not h.get("precipitation"):
+        return
+    n = len(h["time"]); g = lambda k: h.get(k) or [None] * n
+    T8, D8, W8, T2 = g("temperature_850hPa"), g("wind_direction_850hPa"), g("wind_speed_850hPa"), g("temperature_2m")
+    h["sef"] = [sef850(T8[k], D8[k], W8[k], T2[k]) for k in range(n)]
+    h["precipitation"] = [None if v is None else v * h["sef"][k] for k, v in enumerate(h["precipitation"])]
+    h["_sea"] = True
 
 
 def fzf(fz, el):

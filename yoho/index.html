@@ -420,7 +420,27 @@ function keep(w,t){ if(w==null||t==null||t>-1||w<5) return 1; const dry=t<=-3;
   return w<7?(dry?0.9:0.95):w<10?(dry?0.75:0.88):w<13?(dry?0.55:0.78):(dry?0.4:0.7); }
 function snowP(p,t,sf,fz,el){ const n=Math.max((p||[]).length,(sf||[]).length); return [...Array(n).keys()].map(k=>{ const v=p?p[k]:null; return v==null?(sf&&sf[k]!=null?sf[k]:null):v*sr(t?t[k]:null)*fzf(fz?fz[k]:null,el); }); }
 function rainP(p,t,rn,fz,el){ const n=Math.max((p||[]).length,(rn||[]).length); return [...Array(n).keys()].map(k=>{ const v=p?p[k]:null; return v==null?(rn&&rn[k]!=null?rn[k]:null):v*(1-sfrac(t?t[k]:null,fz?fz[k]:null,el)); }); }
+// ===== Ar frio em 850 hPa (~1.500 m) e faixas de neve do Mar do Japão =====
+// Com ar muito frio lá em cima (≤ −6 ℃) e vento de oeste a norte, o mar gera faixas de neve que os modelos
+// costumam subestimar nas montanhas: aumenta a precipitação prevista (×1,2 em −6 ℃ até ×1,8 em −12 ℃ ou mais frio).
+function sef850(t8,d8,w8,t2){ if(t8==null||t8>-6||w8==null||w8<5||d8==null||(t2!=null&&t2>2)) return 1;
+  if(!(d8>=240||d8<=30)) return 1; return Math.min(1.8,1.2+0.1*(-6-t8)); }
+function sea850(h){ if(!h||!h.precipitation||!h.temperature_850hPa||h._sea) return; h._sea=true;
+  h.precip_raw=h.precipitation.slice(); h.sef=h.time.map((t,k)=>sef850(h.temperature_850hPa[k],(h.wind_direction_850hPa||[])[k],(h.wind_speed_850hPa||[])[k],(h.temperature_2m||[])[k]));
+  h.precipitation=h.precipitation.map((v,k)=>v==null?v:v*h.sef[k]); }
+function night850(h,ds){ try{ if(!h||!h.temperature_850hPa) return null; const p=new Date(ds+"T12:00:00Z"); p.setUTCDate(p.getUTCDate()-1); const pd=p.toISOString().slice(0,10);
+  let tm=null,fm=1,u=0,v=0; h.time.forEach((t,k)=>{ const d=t.slice(0,10),hh=+t.slice(11,13); if(!((d===pd&&hh>=17)||(d===ds&&hh<=9))) return;
+    const t8=h.temperature_850hPa[k], d8=(h.wind_direction_850hPa||[])[k], w8=(h.wind_speed_850hPa||[])[k];
+    if(t8!=null&&(tm==null||t8<tm)) tm=t8; if(h.sef&&h.sef[k]>fm) fm=h.sef[k]; if(d8!=null&&w8!=null){ u+=w8*Math.sin(d8*Math.PI/180); v+=w8*Math.cos(d8*Math.PI/180); } });
+  return tm==null?null:{t:tm,f:fm,d:(u||v)?((Math.atan2(u,v)*180/Math.PI)+360)%360:null}; }catch(e){ return null; } }
+function line850(n,J){ if(!n) return ""; const DIRS=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dn=n.d==null?"":DIRS[Math.round(n.d/45)%8];
+  const r=v=>String(Math.round(v)); const t=r(n.t);
+  if(n.f>1.05) return `<div class="ln">🌀 ${J(`Ar frio a 1.500 m (${t} ℃, vento ${dn}): faixas de neve do Mar do Japão podem surgir de repente. Previsão aumentada até ×${n.f.toFixed(1).replace(".",",")}`,`上空1500m付近に強い寒気（${t}℃・${dn}風）：日本海の雪雲が急に発達しやすい。予報を最大×${n.f.toFixed(1)}に補正`)}</div>`;
+  if(n.t<=-6) return `<div class="ln mut">🌀 ${J(`Ar frio a 1.500 m (${t} ℃), mas o vento (${dn}) não traz faixas de neve do mar`,`上空1500mは${t}℃と寒いが、風向き（${dn}）から日本海の雪雲は入りにくい`)}</div>`;
+  if(n.t>=-3) return `<div class="ln mut">🌡️ ${J(`Ar pouco frio a 1.500 m (${t} ℃): neve mais úmida e pesada`,`上空1500mは${t}℃とあまり寒くない：湿った重い雪になりやすい`)}</div>`;
+  return `<div class="ln mut">🌡️ ${J(`A 1.500 m: ${t} ℃`,`上空1500m：${t}℃`)}</div>`; }
 function splitSnow(j){
+  sea850(j.hourly);
   const d={}; Object.keys(j.daily).forEach(k=>d[k]=j.daily[k].slice(1));
   const ht=(j.hourly&&j.hourly.time)||[], hs=snowP(j.hourly&&j.hourly.precipitation,j.hourly&&j.hourly.temperature_2m,j.hourly&&j.hourly.snowfall,j.hourly&&j.hourly.freezing_level_height,j.elevation), hr=rainP(j.hourly&&j.hourly.precipitation,j.hourly&&j.hourly.temperature_2m,null,j.hourly&&j.hourly.freezing_level_height,j.elevation), ix={};
   ht.forEach((t,k)=>ix[t]=k);
@@ -610,9 +630,9 @@ document.getElementById("legic").innerHTML=Object.keys(IC).map(k=>`<span>${IC[k]
 async function loadDaily(){
   const my=ALT;
   const q=k=>ST.map(s=>k(s)).join(",");
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall,precipitation,temperature_2m,wind_speed_10m,freezing_level_height&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall,precipitation,temperature_2m,wind_speed_10m,freezing_level_height,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
   const D={},C={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily) D[s.id]=splitSnow(j[i]); if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily){ D[s.id]=splitSnow(j[i]); if(D[s.id]) D[s.id]._h=j[i].hourly; } if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   if(my!==ALT) return; DAY=D; CUR=C;
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
@@ -773,6 +793,8 @@ function nightUpd(id,ds,J){ try{
   if(e.tmin!=null) L.push(`<div class="ln">🌡️ ${J(`Mínima da noite ${e.tmin} ℃${t0}`,`夜の最低 ${e.tmin}℃${t0}`)}${e.now&&e.now.t!=null?J(` · agora no vale ${e.now.t} ℃ (${e.now.h})`,` ・今のふもと ${e.now.t}℃（${e.now.h}）`):""}</div>`);
   const w0=h0&&h0.wmax!=null&&e.wmax!=null&&(Math.abs(e.wmax-h0.wmax)>=2||(h0.wdir!=null&&e.wdir!=null&&Math.abs(((e.wdir-h0.wdir+540)%360)-180)>=60))?J(` (às ${h0.t}: ${h0.wmax} m/s ${dn(h0.wdir)})`,`（${h0.t}時点：${dn(h0.wdir)} ${h0.wmax}m/s）`):"";
   if(e.wmax!=null) L.push(`<div class="ln">🌬️ ${J(`Vento até ${e.wmax} m/s${e.gust!=null?`, rajadas ${e.gust}`:""} de ${dn(e.wdir)}${w0}`,`風 ${dn(e.wdir)} 最大${e.wmax}m/s${e.gust!=null?`・瞬間${e.gust}m/s`:""}${w0}`)}</div>`);
+  if(e.t850!=null){ const c8=h0&&h0.t850!=null&&Math.abs(e.t850-h0.t850)>=1.5?J(` (às ${h0.t}: ${h0.t850} ℃)`,`（${h0.t}時点：${h0.t850}℃）`):"";
+    L.push(`<div class="ln">🌀 ${J(`A 1.500 m: mín. ${e.t850} ℃, vento ${dn(e.d850)}${c8}${e.sef>1.05?` → faixas de neve do mar: modelo ×${String(e.sef).replace(".",",")}`:""}`,`上空1500m：最低${e.t850}℃・${dn(e.d850)}風${c8}${e.sef>1.05?` → 日本海の雪雲：予報×${e.sef}`:""}`)}</div>`); }
   if(e.hist&&e.hist.length>2) L.push(`<div class="ln mut">${J("Evolução: ","推移：")}${e.hist.filter((x,k,a)=>k===0||k===a.length-1||k%3===0).map(x=>`${x.t.slice(0,2)}h ${f(x.est).replace(" cm","")}`).join(" → ")} cm</div>`);
   L.push(`<div class="ln mut">${J("O pluviômetro fica no vale e mede menos quando neva com vento; a montanha costuma receber mais.","雨量計は谷にあり、風のある雪では少なめに出ます。山の上はもっと多いことがよくあります。")}</div>`);
   return `<div class="nupd"><div class="nt">🔄 ${J(`Atualização da madrugada (${NOWC.gen.slice(11)})`,`夜間の最新情報（${NOWC.gen.slice(11)}更新）`)}</div>${L.join("")}</div>`;
@@ -804,6 +826,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     <div class="ln">🕑 午後の雪：${pm}</div>
+    ${line850(night850(d._h,d.time[i]),(p,j)=>j)}
     ${nightUpd(id,d.time[i],(p,j)=>j)}
     ${condAlerts(d,i,(p,j)=>j)}
     <div class="ln">${r}</div>

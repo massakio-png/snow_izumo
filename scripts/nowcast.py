@@ -11,7 +11,7 @@ Janela igual à das páginas: 17h do dia anterior até 9h (🌙).
 import json, os, sys, math, datetime, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from log_forecast import stations, sr, fzf, melt, keep, AMT, AMP, _get, JST  # mesma conta das páginas
+from log_forecast import stations, sr, fzf, melt, keep, sef850, AMT, AMP, _get, JST  # mesma conta das páginas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "nowcast.json")
@@ -88,7 +88,7 @@ def model(st, ids):
     q = lambda f: ",".join(str(f(st[i])) for i in ids)
     u = ("https://api.open-meteo.com/v1/forecast?latitude=" + q(lambda s: s["lat"]) + "&longitude=" + q(lambda s: s["lon"])
          + "&elevation=" + q(lambda s: s["alt"]["mid"])
-         + "&hourly=precipitation,temperature_2m,freezing_level_height,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&models=jma_msm,best_match"
+         + "&hourly=precipitation,temperature_2m,freezing_level_height,wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa&wind_speed_unit=ms&models=jma_msm,best_match"
          + "&past_days=4&forecast_days=2&timezone=Asia%2FTokyo")
     req = urllib.request.Request(u, headers={"User-Agent": "snow_izumo-bot"})
     j = json.load(urllib.request.urlopen(req, timeout=90))
@@ -195,6 +195,10 @@ def main():
             return h.get(name + "_best_match") or h.get(name) or [None] * len(tm)
         P, T, FZ = col("precipitation"), col("temperature_2m"), col("freezing_level_height")
         W, WD, G = col("wind_speed_10m"), col("wind_direction_10m"), col("wind_gusts_10m")
+        T8, D8, W8 = col("temperature_850hPa"), col("wind_direction_850hPa"), col("wind_speed_850hPa")
+        SEF = [sef850(T8[k], D8[k], W8[k], T[k]) for k in range(len(tm))]   # faixas de neve do mar (850 hPa)
+        P = [None if v is None else v * SEF[k] for k, v in enumerate(P)]
+        t8s, sefm, u8, v8 = [], 1.0, 0.0, 0.0
         FZb = bm("freezing_level_height")
         idx = {t: k for k, t in enumerate(tm)}
         ob = {}
@@ -214,6 +218,10 @@ def main():
                     uu += w * math.sin(math.radians(d)); vv += w * math.cos(math.radians(d))
         for hh in H:
             k = idx.get(hh)
+            if k is not None and T8[k] is not None:
+                t8s.append(T8[k]); sefm = max(sefm, SEF[k])
+                if D8[k] is not None and W8[k] is not None:
+                    u8 += W8[k] * math.sin(math.radians(D8[k])); v8 += W8[k] * math.cos(math.radians(D8[k]))
             fz = (FZ[k] if k is not None and FZ[k] is not None else (FZb[k] if k is not None else None))
             # modelo (noite inteira)
             if k is not None and P[k] is not None:
@@ -258,7 +266,9 @@ def main():
              "estw": round(Sw, 1), "fac": FAC.get(i),                                   # o que fica nos lugares expostos ao vento
              "tmin": round(min(tt), 1) if tt else None, "tlast": round(tt[-1], 1) if tt else None,
              "wmax": round(max(ww), 1) if ww else None, "gust": round(max(gg), 1) if gg else None,
-             "wdir": round(math.degrees(math.atan2(uu, vv)) % 360) if (uu or vv) else None}
+             "wdir": round(math.degrees(math.atan2(uu, vv)) % 360) if (uu or vv) else None,
+             "t850": round(min(t8s), 1) if t8s else None, "sef": round(sefm, 2),
+             "d850": round(math.degrees(math.atan2(u8, v8)) % 360) if (u8 or v8) else None}
         if ob:
             lo = [o for hh, o in sorted(ob.items()) if hh in H and o.get("t") is not None]
             if lo:
@@ -267,7 +277,7 @@ def main():
             e["am"] = {"name": a["name"], "en": a.get("en"), "km": a["km"], "alt": a["alt"]}
         hist = list((old.get("spots", {}).get(i) or {}).get("hist", []))
         if not hist or hist[-1].get("t") != stamp:
-            hist.append({"t": stamp, "est": e["est"], "mdl": e["mdl"], "tmin": e["tmin"], "wmax": e["wmax"], "wdir": e["wdir"]})
+            hist.append({"t": stamp, "est": e["est"], "mdl": e["mdl"], "tmin": e["tmin"], "wmax": e["wmax"], "wdir": e["wdir"], "t850": e["t850"]})
         e["hist"] = hist[-24:]
         e["raw"] = round(S_obs / FAC.get(i, 1.0), 1) if n_obs else None   # medido sem o fator (para aprender)
         out["spots"][i] = e
