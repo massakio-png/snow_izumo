@@ -5,7 +5,8 @@ on:
     # O GitHub às vezes atrasa ou pula rodadas; por isso rodamos com mais frequência.
     - cron: "7 21-23,0-2 * * *"  # de hora em hora das 6:07 às 11:07 (horário do Japão) - pistas do dia
     - cron: "37 22,23,0 * * *"   # e também 7:37, 8:37, 9:37 (horário do Japão)
-    - cron: "17 3-19/2 * * *"    # a cada 2 h no resto do dia: 12:17, 14:17 ... 4:17 (horário do Japão)
+    - cron: "17 3,5 * * *"       # 12:17 e 14:17 (horário do Japão)
+    - cron: "17 7-20 * * *"      # de hora em hora à noite: 16:17 ... 5:17 (nuvens de neve repentinas, vento e temperatura da madrugada)
   workflow_dispatch:
 
 permissions:
@@ -27,10 +28,11 @@ jobs:
       - run: python scripts/update_info.py || true
       - run: python scripts/update_grid.py || true
       - run: python scripts/update_drift.py || true
+      - run: python scripts/nowcast.py || true
       - run: python scripts/landcover.py --check || (pip install -q rasterio numpy && python scripts/landcover.py) || true
       - name: Salvar se mudou
         run: |
           git config user.name "snow-bot"
           git config user.email "snow-bot@users.noreply.github.com"
-          for f in snow.json info.json grid.json drift.json drift_lc.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in snow.json info.json grid.json drift.json drift_lc.json nowcast.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || (git commit -m "Neve acumulada: atualização automática" && (git push || (git pull --rebase && git push)))
