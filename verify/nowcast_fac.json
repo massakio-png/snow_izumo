@@ -1,22 +1,81 @@
 {
  "fac": {
+  "washigatake": 1.54,
+  "dyna": 1.36,
+  "happo": 1.59,
+  "megahira": 0.79,
+  "tsugaike": 2.0,
+  "wakasa": 1.27,
+  "daisen": 1.6,
   "takasu": 0.86,
   "kotobiki": 0.67,
-  "saioto": 0.91,
-  "hachi": 1.57,
-  "dyna": 1.36,
-  "washigatake": 1.54,
-  "daisen": 1.6,
-  "meiho": 1.0,
-  "cortina": 2.0,
-  "tsugaike": 2.0,
   "mizuho": 1.67,
-  "wakasa": 1.27,
-  "happo": 1.59,
-  "osorakan": 0.91,
-  "megahira": 0.79
+  "hachi": 1.57,
+  "cortina": 2.0,
+  "saioto": 0.91,
+  "meiho": 1.0,
+  "osorakan": 0.91
  },
  "base": {
+  "washigatake": [
+   {
+    "d": "2026-12-27",
+    "real": 10,
+    "amedas": 35.2
+   },
+   {
+    "d": "2026-12-28",
+    "real": 30,
+    "amedas": 9.6
+   }
+  ],
+  "dyna": [
+   {
+    "d": "2026-12-28",
+    "real": 20,
+    "amedas": 9.6
+   }
+  ],
+  "happo": [
+   {
+    "d": "2026-12-27",
+    "real": 10,
+    "amedas": 3.6
+   }
+  ],
+  "megahira": [
+   {
+    "d": "2026-12-27",
+    "real": 15,
+    "amedas": 32.8
+   },
+   {
+    "d": "2026-12-28",
+    "real": 10,
+    "amedas": 11.5
+   }
+  ],
+  "tsugaike": [
+   {
+    "d": "2026-12-27",
+    "real": 18,
+    "amedas": 3.6
+   }
+  ],
+  "wakasa": [
+   {
+    "d": "2026-12-27",
+    "real": 30,
+    "amedas": 16.6
+   }
+  ],
+  "daisen": [
+   {
+    "d": "2026-12-27",
+    "real": 60,
+    "amedas": 21.4
+   }
+  ],
   "takasu": [
    {
     "d": "2026-12-27",
@@ -36,11 +95,11 @@
     "amedas": 15.2
    }
   ],
-  "saioto": [
+  "mizuho": [
    {
-    "d": "2026-12-27",
-    "real": 12,
-    "amedas": 16.4
+    "d": "2026-12-28",
+    "real": 30,
+    "amedas": 10.0
    }
   ],
   "hachi": [
@@ -50,30 +109,18 @@
     "amedas": 16.6
    }
   ],
-  "dyna": [
-   {
-    "d": "2026-12-28",
-    "real": 20,
-    "amedas": 9.6
-   }
-  ],
-  "washigatake": [
+  "cortina": [
    {
     "d": "2026-12-27",
-    "real": 10,
-    "amedas": 35.2
-   },
-   {
-    "d": "2026-12-28",
-    "real": 30,
-    "amedas": 9.6
+    "real": 70,
+    "amedas": 3.6
    }
   ],
-  "daisen": [
+  "saioto": [
    {
     "d": "2026-12-27",
-    "real": 60,
-    "amedas": 21.4
+    "real": 12,
+    "amedas": 16.4
    }
   ],
   "meiho": [
@@ -83,58 +130,11 @@
     "amedas": 24.8
    }
   ],
-  "cortina": [
-   {
-    "d": "2026-12-27",
-    "real": 70,
-    "amedas": 3.6
-   }
-  ],
-  "tsugaike": [
-   {
-    "d": "2026-12-27",
-    "real": 18,
-    "amedas": 3.6
-   }
-  ],
-  "mizuho": [
-   {
-    "d": "2026-12-28",
-    "real": 30,
-    "amedas": 10.0
-   }
-  ],
-  "wakasa": [
-   {
-    "d": "2026-12-27",
-    "real": 30,
-    "amedas": 16.6
-   }
-  ],
-  "happo": [
-   {
-    "d": "2026-12-27",
-    "real": 10,
-    "amedas": 3.6
-   }
-  ],
   "osorakan": [
    {
     "d": "2026-12-28",
     "real": 10,
     "amedas": 13.5
-   }
-  ],
-  "megahira": [
-   {
-    "d": "2026-12-27",
-    "real": 15,
-    "amedas": 32.8
-   },
-   {
-    "d": "2026-12-28",
-    "real": 10,
-    "amedas": 11.5
    }
   ]
  }
