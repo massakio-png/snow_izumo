@@ -715,7 +715,7 @@ async function loadDaily(){
   const q=k=>ST.map(s=>k(s)).join(",");
   const u="https://api.open-meteo.com/v1/forecast?latitude="+q(s=>LL[s.id][0])+"&longitude="+q(s=>LL[s.id][1])+"&elevation="+q(s=>elv(s))+"&current=snow_depth&past_days=1&hourly=snowfall,precipitation,temperature_2m,wind_speed_10m,freezing_level_height,shortwave_radiation,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=16";
   const D={},C={};
-  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily){ D[s.id]=splitSnow(j[i]); if(D[s.id]){ D[s.id]._h=j[i].hourly; D[s.id]._el=elv(s); D[s.id]._b=s.base; D[s.id]._t=s.top; } } if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
+  try{ const r=await fetch(u); if(r.ok){ let j=await r.json(); if(!Array.isArray(j)) j=[j]; ST.forEach((s,i)=>{ if(j[i]&&j[i].daily){ D[s.id]=splitSnow(j[i]); if(D[s.id]){ D[s.id]._h=j[i].hourly; D[s.id]._el=elv(s); D[s.id]._id=s.id; D[s.id]._b=s.base; D[s.id]._t=s.top; } } if(j[i]&&j[i].current&&j[i].current.snow_depth!=null) C[s.id]=j[i].current.snow_depth; }); } }catch(e){}
   if(my!==ALT) return; DAY=D; CUR=C;
   const n=new Date(Date.now()+9*3600e3);
   {const hh=`${String(n.getUTCHours()).padStart(2,"0")}:${String(n.getUTCMinutes()).padStart(2,"0")}`; document.getElementById("upd").textContent=L(`atualizado ${hh}`,`${hh} 更新`);}
@@ -904,12 +904,34 @@ function iceAlert(d,i,J,sn){ const z=iceZones(d,i); if(!z) return null; const R=
   if(L2.length) s+=`<div class="ln al">🧊 ${pre}${J(`${pre?"gelo":"Gelo"} duro (aisu-bān) ${lst(L2)}: ${why}. Camada grossa, não quebra com a prancha → borda afiada e cuidado de manhã`,`${lst(L2)}はアイスバーン：${why}。厚い氷の層で板では割れない → エッジを立てて朝は注意`)}</div>`;
   if(L1.length) s+=`<div class="ln al">🧊 ${L2.length?"":pre}${J(`${L2.length||!pre?"Crosta":"crosta"} dura de manhã ${lst(L1)}: ${L2.length?"derreteu menos":why}. Camada fina: a máquina e as primeiras descidas quebram; melhora até ~10h`,`${lst(L1)}は朝カリカリ：${L2.length?"とけた量は少なめ":why}。薄い層で、圧雪車や最初の数本で割れ、10時ごろまでに緩む`)}</div>`;
   return s; }
+let SUNICE=null;
+(async()=>{ try{ const r=await fetch("https://massakio-png.github.io/snow_izumo/sunice.json?t="+Math.floor(Date.now()/6e5)); if(r.ok){ SUNICE=await r.json(); try{ render(); }catch(e){} } }catch(e){} })();
+function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id]; if(!S||SUNICE.target!==ds||!S.courses.length) return "";
+  const nm=c=>J(c.en||c.name,c.name), C=S.courses.filter(c=>c.name), U=S.courses.filter(c=>!c.name), sep=J(", ","・");
+  const lst=(a,n)=>a.length>n?a.slice(0,n).join(sep)+J(` e mais ${a.length-n}`,` ほか${a.length-n}`):a.join(sep);
+  const hard=C.filter(c=>c.p2>=30).map(nm), crust=C.filter(c=>c.p2<30&&c.p2+c.p1>=30).map(nm), ok=C.filter(c=>c.p2+c.p1<30).map(nm);
+  const uh=U.filter(c=>c.p2>=30).length, uc=U.filter(c=>c.p2<30&&c.p2+c.p1>=30).length;
+  const D=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dir=a=>D[Math.round(a/45)%8];
+  const cnt={}; S.courses.forEach(c=>{ const k=dir(c.asp); cnt[k]=(cnt[k]||0)+1; }); const asp=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).join(J(" / ","・"));
+  const sun=S.sunH.length?J(`sol forte das ${S.sunH[0]}h às ${S.sunH[S.sunH.length-1]+1}h`,`日差しが強いのは${S.sunH[0]}〜${S.sunH[S.sunH.length-1]+1}時`):J("pouco sol","日差しは弱め");
+  const any=hard.length||crust.length||uh||uc;
+  let t=`<div class="ln ${any?"al":"mut"}">🧊 ${J("Gelo da manhã por pista","朝のコース別の凍結")}: `;
+  if(!any) t+=J("pouco risco em todas as pistas","どのコースも凍結の心配少なめ");
+  else{
+    if(hard.length) t+=J(`aisu-bān → <b>${lst(hard,12)}</b>; `,`アイスバーン → <b>${lst(hard,12)}</b>　`);
+    if(crust.length) t+=J(`crosta (amolece até ~10h) → <b>${lst(crust,12)}</b>; `,`カリカリ（10時ごろ緩む）→ <b>${lst(crust,12)}</b>　`);
+    if(ok.length) t+=J(`pouco risco → ${lst(ok,6)}`,`凍結の心配少なめ → ${lst(ok,6)}`);
+    if(uh||uc) t+=J(` · pistas sem nome no mapa: ${uh?uh+" com aisu-bān":""}${uh&&uc?", ":""}${uc?uc+" com crosta":""}`,`　名前のないコース：${uh?"アイスバーン"+uh:""}${uh&&uc?"・":""}${uc?"カリカリ"+uc:""}`);
+  }
+  t+=`<br><small>${J(`Pistas viradas mais para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは主に${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
+  return t; }catch(e){ return ""; } }
 function condAlerts(d,i,J){ try{
   const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
   const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
   const prain=(g("rain_c",i-1)??g("rain_sum",i-1))||0, wind=g("wind_speed_10m_max",i), gust=g("wind_gusts_10m_max",i);
   const sn=(d.sn_night&&d.sn_night[i])||0, m=+d.time[i].slice(5,7), spring=m>=3&&m<=5, R=v=>Math.round(v), out=[];
-  const ia=iceAlert(d,i,J,sn);
+  const hasSI=typeof SUNICE!=="undefined"&&SUNICE&&SUNICE.spots&&d._id&&SUNICE.spots[d._id]&&SUNICE.target===d.time[i];
+  const ia=hasSI?"":iceAlert(d,i,J,sn);   // a conta por pista (com sol) substitui o alerta geral
   if(ia) out.push(ia);
   else if(ia===null&&(pmax!=null&&pmax>=3||prain>=2)&&tmin!=null&&tmin<=-2){   // sem dados hora a hora: regra simples, mais exigente const why=prain>=1?J("choveu","雨が降り"):J(`passou de 0 ℃ (máx. ${R(pmax)} ℃)`,`0℃を超え（最高${R(pmax)}℃）`);
     out.push(sn>=3?J(`🧊 Gelo por baixo da neve nova: na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃); a neve nova cobre uma base dura`,`🧊 新雪の下はアイスバーン：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。新雪の下が固い`)
@@ -936,6 +958,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     ${line850(night850(d._h,d.time[i]),(p,j)=>j)}
     ${nightUpd(id,d.time[i],(p,j)=>j)}
     ${condAlerts(d,i,(p,j)=>j)}
+    ${sunIceLine(id,d.time[i],(p,j)=>j)}
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">新雪の幅は、予報がふだんどのくらい外れるかを示します（アメダスの積雪計で確認）。予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }

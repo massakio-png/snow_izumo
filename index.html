@@ -779,16 +779,24 @@ function iceAlert(d,i,J,sn){ const z=iceZones(d,i); if(!z) return null; const R=
 // ===== Gelo da manhã por pista (sol nas encostas) — robô: sunice.json =====
 let SUNICE=null;
 (async()=>{ try{ const r=await fetch("https://massakio-png.github.io/snow_izumo/sunice.json?t="+Math.floor(Date.now()/6e5)); if(r.ok){ SUNICE=await r.json(); try{ render(); }catch(e){} } }catch(e){} })();
-function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id]; if(!S||SUNICE.target!==ds) return "";
-  const C=S.courses.filter(c=>c.name), hard=C.filter(c=>c.p2>=30).map(c=>c.name), crust=C.filter(c=>c.p2<30&&c.p2+c.p1>=30).map(c=>c.name), ok=C.filter(c=>c.p2+c.p1<30).map(c=>c.name);
+function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id]; if(!S||SUNICE.target!==ds||!S.courses.length) return "";
+  const nm=c=>J(c.en||c.name,c.name), C=S.courses.filter(c=>c.name), U=S.courses.filter(c=>!c.name), sep=J(", ","・");
+  const lst=(a,n)=>a.length>n?a.slice(0,n).join(sep)+J(` e mais ${a.length-n}`,` ほか${a.length-n}`):a.join(sep);
+  const hard=C.filter(c=>c.p2>=30).map(nm), crust=C.filter(c=>c.p2<30&&c.p2+c.p1>=30).map(nm), ok=C.filter(c=>c.p2+c.p1<30).map(nm);
+  const uh=U.filter(c=>c.p2>=30).length, uc=U.filter(c=>c.p2<30&&c.p2+c.p1>=30).length;
   const D=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dir=a=>D[Math.round(a/45)%8];
-  const asp=[...new Set(C.map(c=>dir(c.asp)))].join(J(" / ","・"));
+  const cnt={}; S.courses.forEach(c=>{ const k=dir(c.asp); cnt[k]=(cnt[k]||0)+1; }); const asp=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).join(J(" / ","・"));
   const sun=S.sunH.length?J(`sol forte das ${S.sunH[0]}h às ${S.sunH[S.sunH.length-1]+1}h`,`日差しが強いのは${S.sunH[0]}〜${S.sunH[S.sunH.length-1]+1}時`):J("pouco sol","日差しは弱め");
-  let t=`<div class="ln ${hard.length||crust.length?"al":"mut"}">🧊 ${J("Gelo da manhã por pista","朝のコース別の凍結")}: `;
-  if(hard.length) t+=J(`aisu-bān → <b>${hard.join(", ")}</b>; `,`アイスバーン → <b>${hard.join("・")}</b>　`);
-  if(crust.length) t+=J(`crosta (amolece até ~10h) → <b>${crust.join(", ")}</b>; `,`カリカリ（10時ごろ緩む）→ <b>${crust.join("・")}</b>　`);
-  if(ok.length) t+=J(`pouco risco → ${ok.join(", ")}`,`凍結の心配少なめ → ${ok.join("・")}`);
-  t+=`<br><small>${J(`Pistas viradas para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
+  const any=hard.length||crust.length||uh||uc;
+  let t=`<div class="ln ${any?"al":"mut"}">🧊 ${J("Gelo da manhã por pista","朝のコース別の凍結")}: `;
+  if(!any) t+=J("pouco risco em todas as pistas","どのコースも凍結の心配少なめ");
+  else{
+    if(hard.length) t+=J(`aisu-bān → <b>${lst(hard,12)}</b>; `,`アイスバーン → <b>${lst(hard,12)}</b>　`);
+    if(crust.length) t+=J(`crosta (amolece até ~10h) → <b>${lst(crust,12)}</b>; `,`カリカリ（10時ごろ緩む）→ <b>${lst(crust,12)}</b>　`);
+    if(ok.length) t+=J(`pouco risco → ${lst(ok,6)}`,`凍結の心配少なめ → ${lst(ok,6)}`);
+    if(uh||uc) t+=J(` · pistas sem nome no mapa: ${uh?uh+" com aisu-bān":""}${uh&&uc?", ":""}${uc?uc+" com crosta":""}`,`　名前のないコース：${uh?"アイスバーン"+uh:""}${uh&&uc?"・":""}${uc?"カリカリ"+uc:""}`);
+  }
+  t+=`<br><small>${J(`Pistas viradas mais para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは主に${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
   return t; }catch(e){ return ""; } }
 function condAlerts(d,i,J){ try{
   const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };

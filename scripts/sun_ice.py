@@ -55,9 +55,22 @@ def get(u, data=None, raw=False):
     return b if raw else json.loads(b)
 
 
+import socket, time
+_gai = socket.getaddrinfo
+socket.getaddrinfo = lambda *a, **k: [x for x in _gai(*a, **k) if x[0] == socket.AF_INET] or _gai(*a, **k)   # só IPv4 (o IPv6 do robô às vezes não sai)
+OVP = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+       "https://overpass.private.coffee/api/interpreter"]
+
+
 def overpass(bb):
     q = f'[out:json][timeout:60];(way["piste:type"="downhill"]({bb[0]},{bb[1]},{bb[2]},{bb[3]});way["aerialway"]({bb[0]},{bb[1]},{bb[2]},{bb[3]}););out geom;'
-    return get("https://overpass-api.de/api/interpreter", data=("data=" + urllib.parse.quote(q)).encode())["elements"]
+    err = None
+    for k in range(6):
+        try:
+            return get(OVP[k % len(OVP)], data=("data=" + urllib.parse.quote(q)).encode())["elements"]
+        except Exception as e:
+            err = e; time.sleep(5)
+    raise err
 
 
 class DEM:
@@ -204,12 +217,16 @@ def build_geo():
                 G["pts"].append([round(z0), round(math.degrees(s_), 1), round(math.degrees(a_)), hz])
         geo["st"][key] = [G for G in groups.values() if G["pts"]]
         print(key, len(ps), "trechos,", len(geo["st"][key]), "pistas,", sum(len(G["pts"]) for G in geo["st"][key]), "pontos")
+    if len(geo["st"]) < len(ST) // 2:
+        sys.exit(f"Só {len(geo['st'])} estações: não salvei (mantém o mapa anterior)")
     os.makedirs(os.path.dirname(GEO), exist_ok=True)
     json.dump(geo, open(GEO, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
     """Parte rápida (toda rodada): só a previsão do tempo + a conta, usando o mapa guardado."""
+    if not os.path.exists(GEO):
+        print("sem cache/sunice_geo.json: rode com --geo"); return
     geo = json.load(open(GEO, encoding="utf-8"))["st"]
     now = datetime.datetime.now(JST)
     target = now.date() + datetime.timedelta(1) if now.hour >= 17 else now.date()
@@ -275,6 +292,8 @@ def main():
         sunh = [x["hh"] for x in hrs if x["day"] and x["dir"] > 150]
         out["spots"][key] = {"courses": res, "sunH": sunh, "prev": prev.isoformat()}
     print(len(out["spots"]), "estações")
+    if not out["spots"]:
+        return   # sem dados: mantém o arquivo anterior
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 
