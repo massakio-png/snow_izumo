@@ -356,10 +356,14 @@ def main():
              + "&elevation=" + ",".join(str((ST[k][2] + ST[k][3]) // 2) for k in ks)
              + "&hourly=temperature_2m,precipitation,direct_radiation,diffuse_radiation"
              "&past_days=2&forecast_days=2&timezone=Asia%2FTokyo")
-        try:
-            r = get(u)
-        except Exception as e:
-            print("Open-Meteo", e); continue
+        r = None
+        for k in range(4):   # o Open-Meteo às vezes demora: tenta de novo antes de desistir
+            try:
+                r = get(u); break
+            except Exception as e:
+                print("Open-Meteo", ks[0], "tentativa", k + 1, e); time.sleep(10)
+        if r is None:
+            continue
         for k, x in zip(ks, r if isinstance(r, list) else [r]):
             W8[k] = x["hourly"]
     for key in keys:
@@ -406,6 +410,13 @@ def main():
                         "zmin": min(zs), "zmax": max(zs)})
         sunh = [x["hh"] for x in hrs if x["day"] and x["dir"] > 150]
         out["spots"][key] = {"courses": res, "sunH": sunh, "prev": prev.isoformat()}
+    try:   # estação que falhou nesta rodada: mantém o resultado anterior, se for para o mesmo dia
+        old = json.load(open(OUT, encoding="utf-8"))
+        if old.get("target") == out["target"]:
+            for k, v in old.get("spots", {}).items():
+                out["spots"].setdefault(k, v)
+    except Exception:
+        pass
     print(len(out["spots"]), "estações")
     if not out["spots"]:
         return   # sem dados: mantém o arquivo anterior
