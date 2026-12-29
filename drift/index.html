@@ -92,7 +92,7 @@
   </div>
   <div class="note" id="cal" style="margin:0 0 6px"></div>
   <div class="lg"><span>削られる</span><span class="bar"></span><span>たまる</span><span style="display:inline-block;width:12px;height:10px;border-radius:3px;background:rgba(46,125,70,.6);margin-left:6px"></span><span>森林</span></div>
-  <details class="pl" id="pl"><summary>🎿 コース別の雪 ▾</summary><ul id="plist"><li><span>計算中…</span></li></ul></details>
+  <details class="pl" id="pl"><summary>🎿 コース別の雪 ▾</summary><ul id="plist"><li><span>計算中…</span></li></ul><div class="note" id="sunnote" style="margin-top:6px"></div></details>
   <div class="note">地図をタップするとその場所の新雪の目安（cm）。風（気象庁MSM）が尾根で強まり谷で曲がる様子、雪の古さ（時間と気温で飛びにくくなる）、風上の地形と木のかげ、運ばれた雪の行き先（風下へ順に運ぶ）、森林と木の高さ、コース整備を考えた目安です。</div>
 </div>
 <div class="msg" id="msg">地形と風を読み込み中…</div>
@@ -175,7 +175,7 @@ let PIS=null;
 async function loadWX(){ try{ const j=await fetch("https://massakio-png.github.io/snow_izumo/drift.json?t="+Math.floor(Date.now()/6e5)).then(r=>{ if(!r.ok) throw 0; return r.json(); });
     const sp=j.spots&&j.spots.wakasa; const cur=new Date(Date.now()+9*36e5).toISOString().slice(0,13)+":00";
     if(sp&&sp.hourly&&sp.hourly.time.indexOf(cur)>=48){ PIS=sp.pistes||null; return sp.hourly; } }catch(e){}
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${C[0]}&longitude=${C[1]}&elevation=${MID}&hourly=snowfall,precipitation,freezing_level_height,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${C[0]}&longitude=${C[1]}&elevation=${MID}&hourly=snowfall,precipitation,freezing_level_height,temperature_2m,wind_speed_80m,wind_direction_80m,wind_speed_10m,direct_radiation,diffuse_radiation,cloud_cover&wind_speed_unit=ms&past_days=3&forecast_days=2&timezone=Asia%2FTokyo`;
   return (await fetch(u).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })).hourly; }
 // ===== Cálculo da neve (igual às páginas de previsão de 16 dias; explicado em keisan/) =====
 // neve = precipitação (mm) × fator pela temperatura; ar quente em cima (nível de 0 °C alto) vira chuva; chuva/calor depois derrete
@@ -396,6 +396,49 @@ async function loadPistes(){ let els=null;
   const nb=L.latLngBounds([]); G.eachLayer(l=>{ if(l.getLatLngs) l.getLatLngs().flat(2).forEach(p=>{ if(near({lat:p.lat,lon:p.lng})) nb.extend(p); }); });
   if(nb.isValid()){ const t=document.querySelector('.top').getBoundingClientRect().bottom, b=$("bot").hidden?innerHeight-50:document.querySelector('.bot').getBoundingClientRect().top;
     map.fitBounds(nb,{paddingTopLeft:[20,t+20],paddingBottomRight:[20,innerHeight-b+20],maxZoom:16}); } }
+// ===== Sol nas encostas e gelo da manhã (aisu-bān) =====
+// Para cada ponto da pista: inclinação e orientação (do mapa de altitude), posição do sol hora a hora,
+// sombra dos morros (o sol de inverno é baixo), radiação prevista (direta + difusa, já com as nuvens).
+// Derretimento (modelo "temperatura + radiação", Pellicciotti et al. 2005):
+//   água (mm/h) = 0,05 × T + 0,0094 × (1 − albedo) × radiação na encosta     (quando T > −1 ℃)
+// e a conta do gelo das outras páginas: índice = água ÷ 0,05 + 3 × chuva; 10–25 crosta, 25+ gelo duro,
+// desde que a noite congele (3 h a −1 ℃ ou menos e mínima −2 ℃ ou menos).
+function sunPos(ms,lat,lon){ const d=ms/864e5-10957.5, g=(357.529+0.98560028*d)*Math.PI/180, q=280.459+0.98564736*d,
+    L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*Math.PI/180, e=(23.439-0.00000036*d)*Math.PI/180,
+    ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)), dec=Math.asin(Math.sin(e)*Math.sin(L)),
+    gmst=(18.697374558+24.06570982441908*d)%24, lst=(gmst*15+lon)*Math.PI/180, H=lst-ra, la=lat*Math.PI/180;
+  const el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(-Math.sin(H),Math.tan(dec)*Math.cos(la)-Math.sin(la)*Math.cos(H));   // a partir do norte, sentido horário
+  return {el, az:(az+2*Math.PI)%(2*Math.PI)}; }
+let SUN=null;
+function slopeAsp(D,k){ const {E,n,cell}=D, x=k%n, y=(k/n)|0, g=(xx,yy)=>{ xx=Math.max(0,Math.min(n-1,xx)); yy=Math.max(0,Math.min(n-1,yy)); const v=E[yy*n+xx]; return isNaN(v)?E[k]:v; };
+  const dzx=(g(x+1,y)-g(x-1,y))/(2*cell), dzs=(g(x,y+1)-g(x,y-1))/(2*cell);   // x = leste, y = sul
+  return {s:Math.atan(Math.hypot(dzx,dzs)), a:(Math.atan2(-dzx,dzs)+2*Math.PI)%(2*Math.PI)}; }   // a = direção para onde a encosta desce (0 = norte)
+function shaded(D,k,el,az){ if(el<=0) return true; const {E,n,cell}=D, x0=k%n, y0=(k/n)|0, z0=E[k], t=Math.tan(el), dx=Math.sin(az), dy=-Math.cos(az);
+  for(let d=cell*2; d<4000; d+=cell*2){ const x=Math.round(x0+dx*d/cell), y=Math.round(y0+dy*d/cell); if(x<0||y<0||x>=n||y>=n) return false;
+    const z=E[y*n+x]; if(!isNaN(z)&&z>z0+d*t) return true; } return false; }
+function sunIce(){ if(!DEM||!WX||!WX.direct_radiation||!PST.length) return null;
+  const now=new Date(Date.now()+9*36e5), h=now.getUTCHours(), tg=new Date(now); if(h>=17) tg.setUTCDate(tg.getUTCDate()+1);
+  const ds=tg.toISOString().slice(0,10), p=new Date(tg); p.setUTCDate(p.getUTCDate()-1); const pd=p.toISOString().slice(0,10);
+  const hrs=[]; WX.time.forEach((t,i)=>{ const d=t.slice(0,10), hh=+t.slice(11,13);
+    if((d===pd&&hh>=6&&hh<=19)||(d===pd&&hh>=20)||(d===ds&&hh<=8)){ const ms=Date.parse(t+":00+09:00")-18e5, sp=sunPos(ms,C[0],C[1]);
+      hrs.push({i,day:d===pd&&hh>=6&&hh<=19,hh,el:sp.el,az:sp.az,T:WX.temperature_2m[i],dir:WX.direct_radiation[i]||0,dif:WX.diffuse_radiation[i]||0,pr:WX.precipitation[i]||0,cc:WX.cloud_cover?WX.cloud_cover[i]:null}); } });
+  if(hrs.filter(x=>x.day).length<10) return null;
+  const sunH=hrs.filter(x=>x.day&&x.dir>150).map(x=>x.hh), res={};
+  for(const pst of PST){ if(pst.trail) continue; const cells=[...pst.core,...pst.edge].filter(k=>!isNaN(DEM.E[k]));
+    let n2=0,n1=0,c=0,ss=0,sc=0,sw=0,ns=0,mx=0; const step=Math.max(1,Math.floor(cells.length/250));
+    for(let j=0;j<cells.length;j+=step){ const k=cells[j], {s,a}=slopeAsp(DEM,k), dT=-0.0065*(DEM.E[k]-MID); let W=0,R=0,NF=0,TN=99,Imax=0;
+      for(const x of hrs){ const T=x.T+dT;
+        if(x.day){ let I=x.dif*(1+Math.cos(s))/2;
+          if(x.el>0.05&&x.dir>0&&!shaded(DEM,k,x.el,x.az)){ const dni=x.dir/Math.max(0.1,Math.sin(x.el)), ci=Math.cos(s)*Math.sin(x.el)+Math.sin(s)*Math.cos(x.el)*Math.cos(x.az-a); I+=dni*Math.max(0,ci); }
+          if(I>Imax) Imax=I; if(T>-1) W+=Math.max(0,0.05*T+0.0094*(1-0.7)*I); if(T>0.5) R+=x.pr; }
+        else { if(T<=-1) NF++; if(T<TN) TN=T; } }
+      const idx=W/0.05+3*R, frz=NF>=3&&TN<=-2; c++; if(frz&&idx>=25) n2++; else if(frz&&idx>=10) n1++;
+      ss+=Math.sin(a)*Math.sin(s); sc+=Math.cos(a)*Math.sin(s); if(Imax>mx) mx=Imax; }
+    const asp=(Math.atan2(ss,sc)*180/Math.PI+360)%360, slp=Math.atan(Math.hypot(ss,sc)/c)*180/Math.PI;
+    res[pst.id]={p2:Math.round(n2/c*100),p1:Math.round(n1/c*100),asp,slp,mx:Math.round(mx)}; }
+  return {res,ds,pd,sunH}; }
+const DIR8=["北","北東","東","南東","南","南西","西","北西"], dir8=a=>DIR8[Math.round(a/45)%8];
 function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コースの情報がありません</span></li>`; return; }
   const avg=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=F[k]; c++; } } return c?s/c:1; }, avgA=a=>{ let s=0,c=0; for(const k of a){ if(!isNaN(DEM.E[k])){ s+=AB[k]; c++; } } return c?s/c:0; };
   const lab=f=>f>1.25?["吹き溜まり","#a5b4fc"]:f<0.75?["削られて固め","#f4a261"]:["平均的","#e2e8f0"];
@@ -407,7 +450,12 @@ function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コース
         <span>風で削られて固い所 約${pl(lo)}%・吹き溜まり（ラッセル）約${pl(hi)}%・${tb?"積雪":"新雪"}平均 約${cm(ac)}cm<br>${p.info}・冬山の装備と計画が必要・登山道に119番通報プレートあり</span></li>`; }
     return `<li data-i="${PST.indexOf(p)}"><i style="background:${p.col}"></i><b>${p.name}（${p.diff}）</b><em style="background:${ce}">脇：${le}</em>
       <span>${P.groom?"中央（圧雪）":"中央"}：${lc}・${tb?"積雪":"新雪"}約${cm(ac)}cm ／ 脇：約${cm(ae)}cm<br>${p.info}</span></li>`; });
+  if(SUN===null){ try{ SUN=sunIce()||false; }catch(e){ console.error(e); SUN=false; } }
+  if(SUN){ rows.forEach((r,ix)=>{ const id=(r.match(/data-i="(\d+)"/)||[])[1]; const p=PST[+id]; const z=p&&SUN.res[p.id]; if(!z) return;
+      const t=z.p2>=30?`🧊 朝はアイスバーン（約${z.p2}%）`:z.p2+z.p1>=30?`🧊 朝はカリカリ（約${z.p2+z.p1}%）・10時ごろ緩む`:"☀️→🧊 凍結の心配は少なめ";
+      rows[ix]=r.replace(/<\/span><\/li>$/,`<br>${dir8(z.asp)}向き・平均${Math.round(z.slp)}°・${t}</span></li>`); }); }
   $("plist").innerHTML=rows.join("");
+  if(SUN&&$("sunnote")) $("sunnote").textContent=`🧊 凍結の目安（${SUN.ds.slice(5).replace("-","/")}の朝）：前日（${SUN.pd.slice(5).replace("-","/")}）の気温・雨と、斜面の向きごとの日差し（${SUN.sunH.length?`日差しが強いのは${SUN.sunH[0]}〜${SUN.sunH[SUN.sunH.length-1]+1}時`:"日差しは弱い"}）、夜の冷え込みから計算。南向きほど日中とけて、夜に凍りやすい。`;
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.4)); p.line.setStyle({weight:8}); setTimeout(()=>p.line.setStyle({weight:4}),1500); }); }
 // ---------- início ----------
 (async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); convSnow(WX,MID); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
