@@ -10,7 +10,7 @@ Para cada pista (traçado do OpenStreetMap):
     (3 h a −1 ℃ ou menos e mínima −2 ℃ ou menos).
 Manhã-alvo: hoje até as 17h; amanhã depois das 17h (igual às páginas). Saída: sunice.json.
 
-Duas partes: `--geo` (1 vez por semana, lenta) guarda pistas, relevo e horizonte de cada ponto em cache/sunice_geo.json;
+Duas partes: `--geo` (só quando entrar estação nova ou uma pista mudar; lenta) guarda pistas, relevo e horizonte de cada ponto em cache/sunice_geo.json;
 sem argumento (toda rodada, segundos) só baixa a previsão do tempo e faz a conta.
 """
 import json, math, os, sys, datetime, urllib.request, urllib.parse
@@ -156,7 +156,7 @@ def romaji(t):
 
 
 def build_geo():
-    """Parte lenta (1 vez por semana): pistas do OSM + relevo + horizonte de cada ponto."""
+    """Parte lenta (só à mão, quando algo mudar): pistas do OSM + relevo + horizonte de cada ponto."""
     geo = {"gen": datetime.datetime.now(JST).strftime("%Y-%m-%d"), "st": {}}
     allp = {}
     for key, (la, lo, b, t) in ST.items():

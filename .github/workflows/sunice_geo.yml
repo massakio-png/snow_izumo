@@ -1,9 +1,7 @@
-name: Mapa das pistas para o gelo (semanal)
+name: Mapa das pistas para o gelo (só quando pedir)
 
 on:
-  schedule:
-    - cron: "43 18 * * 0"   # segunda 3:43 (horário do Japão): pistas do OSM + relevo + horizonte
-  workflow_dispatch:
+  workflow_dispatch:   # roda só à mão: quando entrar estação nova ou uma pista mudar (o relevo não muda)
 
 permissions:
   contents: write
@@ -29,4 +27,4 @@ jobs:
           git config user.name "snow-bot"
           git config user.email "snow-bot@users.noreply.github.com"
           git add cache/sunice_geo.json sunice.json
-          git diff --cached --quiet || (git commit -m "Gelo por pista: mapa das pistas (semanal)" && (git push || (git pull --rebase && git push)))
+          git diff --cached --quiet || (git commit -m "Gelo por pista: mapa das pistas " && (git push || (git pull --rebase && git push)))
