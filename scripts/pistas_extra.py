@@ -33,7 +33,7 @@ def _oso_open(st):
         return False
     if re.search(r"一部", st):
         return "p"
-    return bool(re.search(r"運行中|運行|営業中|滑走可|OPEN|オープン", st))
+    return bool(re.search(r"運行中|運行|営業|滑走可|OPEN|オープン", st))
 
 
 def osorakan(html):
@@ -47,7 +47,7 @@ def osorakan(html):
         if not m:
             continue
         st = (m.group(1) + " " + m.group(2)).strip()
-        ok = _oso_open(m.group(1)) if not re.search(r"運休|準備中|待ち|中止|停止", m.group(1)) else False
+        ok = _oso_open(st) if not re.search(r"運休|準備中|待ち|中止|停止", m.group(1)) else False   # "営業" + "運行中"
         mm = re.search(r"(\d+)/(\d+)\(.\)\s*(\d+)時より運行開始予定", m.group(2))
         if mm:
             notes.add(f"Lifts começam a funcionar em {mm.group(2)}/{mm.group(1)}, às {mm.group(3)}h")
