@@ -4,7 +4,7 @@ Para cada pista (traçado do OpenStreetMap):
   - inclinação e orientação de pontos ao longo da pista (mapa de altitude GSI, dem_png z14, ~16 m);
   - posição do sol hora a hora e sombra dos morros (o sol de inverno é baixo);
   - radiação prevista (direta + difusa, já com as nuvens) e temperatura (Open-Meteo, altitude de cada ponto);
-  - derretimento (Pellicciotti 2005): água mm/h = 0,05·T + 0,0094·(1−0,7)·radiação na encosta, se T > −1 ℃;
+  - derretimento (Pellicciotti 2005): água mm/h = 0,05·T + 0,0094·(1−0,8)·radiação na encosta, se T > 1 ℃;
     índice = água ÷ 0,05 + 3 × chuva; 10–25 crosta, 25+ gelo duro, se a noite congelar
     (3 h a −1 ℃ ou menos e mínima −2 ℃ ou menos).
 Manhã-alvo: hoje até as 17h; amanhã depois das 17h (igual às páginas). Saída: sunice.json.
@@ -171,8 +171,8 @@ def main():
                             dni = x["dir"] / max(0.1, math.sin(x["el"]))
                             ci = math.cos(s) * math.sin(x["el"]) + math.sin(s) * math.cos(x["el"]) * math.cos(x["az"] - a)
                             I += dni * max(0, ci)
-                        if T > -1:
-                            W += max(0, 0.05 * T + 0.0094 * 0.3 * I)
+                        if T > 1:   # limiar do modelo (Pellicciotti): abaixo de ~1 ℃ o sol quase não derrete neve
+                            W += max(0, 0.05 * T + 0.0094 * 0.2 * I)   # neve de inverno reflete ~80% do sol
                         if T > 0.5:
                             RN += x["pr"]
                     else:
