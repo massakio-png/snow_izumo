@@ -268,6 +268,8 @@ def build_geo():
         geo["st"] = json.load(open(GEO, encoding="utf-8"))["st"]
     allp = {}
     for key, (la, lo, b, t) in ST.items():
+        if only and key not in only and not any(abs(la - ST[o][0]) + abs(lo - ST[o][1]) < 0.12 for o in only):
+            continue   # refazendo só algumas: busca só elas e as vizinhas
         r = RAD.get(key, 0.03); bb = (la - r, lo - r, la + r, lo + r)
         try:
             els = overpass(bb)
