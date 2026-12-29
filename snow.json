@@ -47,7 +47,7 @@
   "daisen": {
    "cm": 80,
    "date": "2026-12-29",
-   "src": "Weathernews",
+   "src": "site oficial",
    "fc": [],
    "season": {
     "st": "一部滑走可",
@@ -64,6 +64,30 @@
     "2026-12-27": 90,
     "2026-12-28": 90,
     "2026-12-29": 80
+   },
+   "pistas": {
+    "d": "2026-12-29",
+    "h": null,
+    "src": "site oficial (print do usuário)",
+    "liftsOnly": true,
+    "open": [
+     "N1 (triple)",
+     "N3 (triple)",
+     "Acesso A·B (pair)",
+     "Arrow Land / Yukiyama Mikkun",
+     "G1"
+    ],
+    "closed": [
+     "N4 (pair)",
+     "U8 (pair)",
+     "K3/K4",
+     "G2"
+    ],
+    "lifts": [
+     5,
+     9
+    ],
+    "note": "Topo 80 cm, base 70 cm"
    }
   },
   "masumizu": {
