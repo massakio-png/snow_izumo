@@ -65,6 +65,22 @@ def main():
             rec["d"][d] = r
         out["points"][c] = rec
     out["official"] = {i: (snow.get(i) or {}).get("newh") for i in st if (snow.get(i) or {}).get("newh")}
+    # previsão do MSM no ponto e altitude (meio da pista) de cada estação, feita na véspera
+    out["resorts"] = {}
+    ids = list(st)
+    for k in range(0, len(ids), 15):
+        cs = ids[k:k + 15]; q = lambda f: ",".join(str(f(st[c])) for c in cs)
+        u = ("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + q(lambda p: p["lat"]) + "&longitude=" + q(lambda p: p["lon"])
+             + "&elevation=" + q(lambda p: p["alt"]["mid"])
+             + "&hourly=precipitation_previous_day1,temperature_2m_previous_day1,freezing_level_height_previous_day1,precipitation,temperature_2m,freezing_level_height"
+             + f"&models=jma_msm&start_date={d0}&end_date={d1}&timezone=Asia%2FTokyo")
+        try:
+            j = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "snow_izumo"}), timeout=90))
+        except Exception as e:
+            print("Open-Meteo (estações) falhou:", e); continue
+        for c, x in zip(cs, j if isinstance(j, list) else [j]):
+            h = x["hourly"]; el = st[c]["alt"]["mid"]
+            out["resorts"][c] = {d: {"msm_v": night(h, "precipitation_previous_day1", d, el), "msm_0": night(h, "precipitation", d, el)} for d in DAYS}
     os.makedirs(os.path.join(ROOT, "verify"), exist_ok=True)
     json.dump(out, open(os.path.join(ROOT, "verify", "msm_check.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("ok", len(pts), "Amedas")
