@@ -340,4 +340,14 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--se-faltar" in sys.argv:
+        # Chamado pelo robô de toda hora: o horário fixo das 16:33 às vezes atrasa até de madrugada no GitHub,
+        # e aí a previsão da véspera não fica guardada. Aqui: entre 16h e 23h59, se a de amanhã ainda não foi guardada, guarda.
+        now = datetime.datetime.now(JST)
+        p = os.path.join(ROOT, "verify", "forecast_log.json")
+        lg = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+        tm = (now.date() + datetime.timedelta(1)).isoformat()
+        feito = any((v.get("lead1") or {}).get("made", "")[:10] == now.date().isoformat() for v in lg.get(tm, {}).values() if isinstance(v, dict))
+        if not (16 <= now.hour <= 23) or feito:
+            print("previsão da véspera: nada a fazer"); sys.exit(0)
     main()
