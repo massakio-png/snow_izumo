@@ -44,6 +44,83 @@ RAD = {"shiga": 0.07, "happo": 0.04, "nozawa": 0.04, "tsugaike": 0.04, "arai": 0
 # Elm termina junto da Cherry, Maple entra no meio da Elm, Rinkan vai para o lado da Oak, Pine desce do topo à base.
 NAMES = {"kotobiki": {451889536: "Cherry", 451889531: "Pine", 451889534: "Elm", 451889532: "Maple",
                       451889529: "Rinkan", 451889530: "Oak", 451889528: "Hickory"}}
+# Nomes postos à mão (traçado do OSM × mapa oficial da temporada; None = trecho antigo, fora das pistas atuais).
+# Mizuho (mizuhohighland.com/course): no topo Beach, Naster e Skyline; Chestnut desce até a gôndola; Rabbit ao lado.
+# A área do sul (antigas Tatami, Deer etc.) não está no mapa atual.
+_C = lambda ja, en: (ja, en)
+NAMES["mizuho"] = {451884720: _C("ナスターコース", "Naster"), 451884732: _C("ビーチコース", "Beach"),
+                   451884734: _C("スカイラインコース", "Skyline"), 451884744: _C("チェスナットコース", "Chestnut"),
+                   451884736: _C("ラビットコース", "Rabbit"),
+                   451884721: None, 451884723: None, 451884724: None, 451884731: None, 451884737: None,
+                   451884740: None, 451884742: None, 451884747: None}
+# Yawata (yawata191.com/course1, mapa visto da base: direita = norte): A pela borda norte, B no meio do alto,
+# C pela borda sul, E (Ipponmatsu, mogul) no centro, D perto do lift 4, F embaixo ao sul.
+NAMES["yawata"] = {451850364: _C("Aコース", "A"), 451850362: _C("Aコース", "A"), 451850366: _C("Bコース", "B"),
+                   451850368: _C("Bコース", "B"), 451850361: _C("Cコース", "C"), 451850367: _C("Eコース（一本松）", "E (Ipponmatsu)"),
+                   451850363: _C("Eコース（一本松）", "E (Ipponmatsu)"), 451850365: _C("Eコース（一本松）", "E (Ipponmatsu)"),
+                   451850369: _C("Dコース", "D"), 1467198938: _C("Dコース", "D"), 1467198939: _C("Dコース", "D"),
+                   1467198940: _C("Dコース", "D"), 451850360: _C("Fコース", "F"), 1467198936: None, 1467198937: None}
+# Saioto (saioto.co.jp/about, mapa oficial): Family perto da lodge, Center do meio à base, Yeti ao norte,
+# Medalist e Techno do cume (1.150 m), Challenge do lado do Fūfu-iwa (1.042 m).
+NAMES["saioto"] = {451861601: _C("ファミリーコース", "Family"), 451861610: _C("センターコース", "Center"),
+                   451861600: _C("イエティコース", "Yeti"), 451861603: _C("メダリストコース", "Medalist"),
+                   451861615: _C("テクノコース", "Techno"), 451861614: _C("チャレンジコース", "Challenge")}
+# Wakasa: pelo lift mais perto (igual à página do vento, drift/); o trecho longo do topo é Challenge acima de 1.004 m e Panorama abaixo.
+NAMES["wakasa"] = {452136019: [(1004, _C("チャレンジコース", "Challenge")), (-9999, _C("パノラマコース", "Panorama"))],
+                   952144999: _C("チャレンジコース", "Challenge"), 952145000: _C("チャレンジコース", "Challenge"),
+                   952145001: _C("チャレンジコース", "Challenge"), 952145005: _C("チャレンジコース", "Challenge"),
+                   452136020: _C("イヌワシコース", "Inuwashi"), 952145003: _C("イヌワシコース", "Inuwashi"),
+                   952147395: _C("イヌワシコース", "Inuwashi"), 452136021: _C("アルパインコース", "Alpine"),
+                   952147394: _C("アルパインコース", "Alpine"), 452136022: _C("ロマンスコース", "Romance"),
+                   952145002: _C("ロマンスコース", "Romance"), 952144997: _C("ロマンスコース", "Romance"),
+                   952144998: _C("ロマンスコース", "Romance")}
+# Osa (osaski.co.jp/course, mapa visto da base: direita = norte): embaixo Platz-mae (sul), Center, Rest House-mae (norte);
+# no alto Giant (norte) e Champion; a trilha verde que dá a volta é o caminho fácil (nara-komichi); as vermelhas do sul descem para a base.
+NAMES["osa"] = {451859169: _C("プラッツ前ゲレンデ", "Platz-mae"), 451859165: _C("センターコース", "Center"),
+                451859162: _C("レストハウス前ゲレンデ", "Rest House-mae"), 451859168: _C("ジャイアントコース", "Giant"),
+                451859166: _C("チャンピオンコース", "Champion"), 116906999: _C("迂回路（なら小径）", "Desvio fácil (Nara-komichi)"),
+                112651603: _C("下山連絡（初・中級）", "Descida para a base"), 451859160: _C("下山連絡（初・中級）", "Descida para a base"),
+                451859161: _C("チャンピオンコース", "Champion"), 451859164: _C("プラッツ前ゲレンデ", "Platz-mae")}
+# Megahira (megahira.co.jp/ski/map): Downhill no cume, Center 2300 (topo e base), Sky ao lado do Sky lift,
+# Challenge embaixo, Family na base, e as trilhas verdes compridas são os rinkan (1000/900/800/700).
+NAMES["megahira"] = {451787829: _C("ダウンヒルコース", "Downhill"), 451787842: _C("センターコース2300トップ", "Center 2300 (alto)"),
+                     451787831: _C("センターコース2300トップ", "Center 2300 (alto)"), 451787830: _C("センターコース2300トップ", "Center 2300 (alto)"),
+                     451787843: _C("センターコース2300ボトム", "Center 2300 (baixo)"), 451787832: _C("スカイコース", "Sky"),
+                     451787838: _C("チャレンジコース", "Challenge"), 451787833: _C("ファミリーゲレンデ", "Family"),
+                     451787839: _C("林間コース", "Rinkan"), 451787840: _C("林間コース", "Rinkan")}
+
+def _off(a, b, d, t0=0.0, t1=1.0, n=12):
+    """Linha paralela a um lift (a = base, b = topo), d metros para o lado (+ = direita de quem sobe), do trecho t0..t1."""
+    dy = (b[0] - a[0]) * 111320; dx = (b[1] - a[1]) * 111320 * math.cos(math.radians(a[0])); L = math.hypot(dx, dy)
+    ox, oy = dy / L * d, -dx / L * d
+    out = []
+    for k in range(n + 1):
+        t = t0 + (t1 - t0) * k / n
+        out.append((a[0] + (b[0] - a[0]) * t + oy / 111320, a[1] + (b[1] - a[1]) * t + ox / (111320 * math.cos(math.radians(a[0])))))
+    return out[::-1]   # de cima para baixo, como uma pista
+
+
+# Daisen: o OSM não tem as pistas, só os lifts. Desenhei cada pista ao lado do seu lift, pelo mapa oficial (Gelande Map):
+# K4 (triple) 451964486, K3 (pair) 451964485, N4 (pair) 451964482, N3 (triple) 451964490, N1 (triple) 451964492,
+# U1 A/B (pair) 451964487, G1/G2 (pair) 451964488/489. Os demais lifts do OSM são antigos.
+_K4 = ((35.40148, 133.54195), (35.39107, 133.54724)); _K3 = ((35.40470, 133.54499), (35.39702, 133.54613))
+_N4 = ((35.39666, 133.54034), (35.39044, 133.54245)); _N3 = ((35.39632, 133.54021), (35.39206, 133.54164))
+_N1 = ((35.40025, 133.53774), (35.39691, 133.53967)); _U1 = ((35.40150, 133.54159), (35.39803, 133.54194))
+_G = ((35.40175, 133.53463), (35.39709, 133.53382))   # entre G1 e G2 (a pista fica no meio)
+SYN = {"daisen": [
+    {"ja": "チャンピオンコース", "en": "Champion", "lv": "advanced", "line": [(35.3913, 133.5480), (35.3940, 133.5474), (35.3970, 133.5466)]},
+    {"ja": "パラダイスコース", "en": "Paradise", "lv": "advanced", "line": _off(*_K4, 50, 0.1, 0.95)},
+    {"ja": "リーゼンコース", "en": "Riesen", "lv": "advanced", "line": _off(*_K4, 150, 0.15, 0.9)},
+    {"ja": "テクニクダスコース", "en": "Technical-das", "lv": "easy", "line": _off(*_K4, -60, 0.0, 0.3, 5)},
+    {"ja": "国際 K3沿い（中級）", "en": "Kokusai K3", "lv": "intermediate", "line": _off(*_K3, -40, 0.3, 1.0)},
+    {"ja": "中の原 上部（上級）", "en": "Nakanohara superior", "lv": "advanced", "line": _off(*_N4, -60, 0.55, 1.0, 6)},
+    {"ja": "中の原 N3沿い（中級）", "en": "Nakanohara N3", "lv": "intermediate", "line": _off(*_N3, -40, 0.05, 0.95)},
+    {"ja": "中の原 N1沿い（初級）", "en": "Nakanohara N1", "lv": "easy", "line": _off(*_N1, -40, 0.0, 0.9)},
+    {"ja": "上の原 U1沿い（初級）", "en": "Uenohara U1", "lv": "easy", "line": _off(*_U1, -40, 0.0, 1.0, 8)},
+    {"ja": "豪円山（初級）", "en": "Goenzan", "lv": "easy", "line": _off(*_G, 0, 0.0, 1.0)},
+]}
+DROP_OSM = {"daisen"}   # estação onde as pistas do OSM não servem (usa só as de SYN)
+
 GEO = os.path.join(ROOT, "cache", "sunice_geo.json")
 NAZ = 24          # horizonte guardado em 24 direções (de 15 em 15°)
 STEP = 40.0       # um ponto a cada ~40 m de pista
@@ -185,7 +262,10 @@ def tidy(en, ja):
 
 def build_geo():
     """Parte lenta (só à mão, quando algo mudar): pistas do OSM + relevo + horizonte de cada ponto."""
+    only = [a for a in sys.argv[1:] if not a.startswith("-")]   # --geo daisen mizuho: refaz só essas (o resto fica)
     geo = {"gen": datetime.datetime.now(JST).strftime("%Y-%m-%d"), "st": {}}
+    if only and os.path.exists(GEO):
+        geo["st"] = json.load(open(GEO, encoding="utf-8"))["st"]
     allp = {}
     for key, (la, lo, b, t) in ST.items():
         r = RAD.get(key, 0.03); bb = (la - r, lo - r, la + r, lo + r)
@@ -196,26 +276,44 @@ def build_geo():
         for e in els:
             if e.get("tags", {}).get("piste:type") == "downhill" and e.get("geometry"):
                 allp.setdefault(e["id"], (e, set()))[1].add(key)
-    by = {}
+    by = {k: [] for k in SYN}
     for pid, (e, keys) in allp.items():
         g = e["geometry"][len(e["geometry"]) // 2]
         k = min(keys, key=lambda kk: (g["lat"] - ST[kk][0]) ** 2 + ((g["lon"] - ST[kk][1]) * 0.8) ** 2)
         by.setdefault(k, []).append(e)
     for key, ps in by.items():
+        if only and key not in only:
+            continue
         la, lo, b, t = ST[key]; r = RAD.get(key, 0.03)
         dem = DEM((la - r, lo - r, la + r, lo + r))
         groups = {}
-        for e in ps:
-            tg = e["tags"]; man = NAMES.get(key, {}).get(e["id"])
-            ja = man or tg.get("piste:name") or tg.get("name")
-            en = man or tg.get("piste:name:en") or tg.get("name:en") or tg.get("name:ja-Latn") or tg.get("name:ja_rm") or (romaji(ja) if ja else None)
-            gk = ja or f"#{e['id']}"
-            G = groups.setdefault(gk, {"ja": ja, "en": en, "lv": tg.get("piste:difficulty"), "osm": [], "pts": []})
-            G["osm"].append(e["id"])
-            for pla, plo in points(e["geometry"], STEP):
+        items = []
+        if key not in DROP_OSM:
+            for e in ps:
+                tg = e["tags"]; NM = NAMES.get(key, {})
+                if e["id"] in NM and NM[e["id"]] is None:
+                    continue   # trecho antigo ou fora das pistas atuais
+                man = NM.get(e["id"])
+                items.append((e["id"], tg, man, points(e["geometry"], STEP)))
+        for sy in SYN.get(key, []):
+            ln = [{"lat": p[0], "lon": p[1]} for p in sy["line"]]
+            items.append((None, {"piste:difficulty": sy["lv"]}, (sy["ja"], sy["en"]), points(ln, STEP)))
+        for oid, tg, man, pts in items:
+            for pla, plo in pts:
                 i, j = dem.ij(pla, plo); z0 = dem.z(i, j)
                 if math.isnan(z0):
                     continue
+                m_ = man
+                if isinstance(m_, list):   # trecho dividido pela altitude: [(z mínimo, nome), ...]
+                    m_ = next(nm for zmin, nm in m_ if z0 >= zmin)
+                if isinstance(m_, str):
+                    m_ = (m_, m_)
+                ja = m_[0] if m_ else (tg.get("piste:name") or tg.get("name"))
+                en = m_[1] if m_ else (tg.get("piste:name:en") or tg.get("name:en") or tg.get("name:ja-Latn") or tg.get("name:ja_rm") or (romaji(ja) if ja else None))
+                gk = ja or f"#{oid}"
+                G = groups.setdefault(gk, {"ja": ja, "en": en, "lv": tg.get("piste:difficulty"), "osm": [], "pts": []})
+                if oid and oid not in G["osm"]:
+                    G["osm"].append(oid)
                 s_, a_ = dem.slope_asp(i, j)
                 hz = []
                 for q in range(NAZ):

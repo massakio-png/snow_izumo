@@ -2,6 +2,11 @@ name: Mapa das pistas para o gelo (só quando pedir)
 
 on:
   workflow_dispatch:   # roda só à mão: quando entrar estação nova ou uma pista mudar (o relevo não muda)
+    inputs:
+      estacoes:
+        description: "Só estas estações (separadas por espaço); vazio = todas"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -20,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q pykakasi
-      - run: python scripts/sun_ice.py --geo
+      - run: python scripts/sun_ice.py --geo ${{ github.event.inputs.estacoes }}
       - run: python scripts/sun_ice.py
       - name: Salvar
         run: |
