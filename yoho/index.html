@@ -225,6 +225,7 @@
 .nupd{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35)}
 .nupd .nt{font-weight:800;font-size:.85rem;margin-bottom:3px}
 .nupd .up{color:#0284c7}.nupd .dn{color:#c2410c}
+.mp{display:block;font-size:.62em;font-weight:600;opacity:.75;margin-top:1px}
 </style>
 </head>
 <body class="noexp">
@@ -420,6 +421,17 @@ function keep(w,t){ if(w==null||t==null||t>-1||w<5) return 1; const dry=t<=-3;
   return w<7?(dry?0.9:0.95):w<10?(dry?0.75:0.88):w<13?(dry?0.55:0.78):(dry?0.4:0.7); }
 function snowP(p,t,sf,fz,el){ const n=Math.max((p||[]).length,(sf||[]).length); return [...Array(n).keys()].map(k=>{ const v=p?p[k]:null; return v==null?(sf&&sf[k]!=null?sf[k]:null):v*sr(t?t[k]:null)*fzf(fz?fz[k]:null,el); }); }
 function rainP(p,t,rn,fz,el){ const n=Math.max((p||[]).length,(rn||[]).length); return [...Array(n).keys()].map(k=>{ const v=p?p[k]:null; return v==null?(rn&&rn[k]!=null?rn[k]:null):v*(1-sfrac(t?t[k]:null,fz?fz[k]:null,el)); }); }
+// ===== Faixa provável da neve da noite (etapa 3) =====
+// Um número exato quase nunca acerta; a faixa diz o quanto o modelo costuma errar.
+// Calibrada com o MSM × medidores de neve da Amedas de 25 a 28/12 (91% dos casos dentro da faixa).
+// Região de Hiroshima/Chūgoku erra mais que Ensei. Com alerta de ar frio + vento do mar, as faixas de neve
+// repentinas podem trazer neve mesmo quando o modelo dá quase 0, então o teto sobe.
+const RANGEP={chugoku:{a:0.4,b:2.0,c:3,cold:10},ensei:{a:0.6,b:1.6,c:2,cold:8}};
+function snowRange(v,reg,cold){ const p=RANGEP[reg]||RANGEP.chugoku; v=v||0; let lo=Math.max(0,p.a*v-1), hi=p.b*v+p.c;
+  if(v<0.5&&!cold) return [0,0]; if(cold) hi=Math.max(hi,p.cold);
+  const st=x=>x<20?1:x<50?5:10; lo=Math.floor(lo/st(lo))*st(lo); hi=Math.ceil(hi/st(hi))*st(hi); return [lo,hi]; }
+function rangeTxt(v,reg,cold,J){ const [lo,hi]=snowRange(v,reg,cold); if(hi<1) return J("quase 0","ほぼ0");
+  return `${lo}–${hi} cm<span class="mp">${J(`mais provável ~${v>=0.5?Math.round(v):0} cm`,`いちばんありそうなのは約${v>=0.5?Math.round(v):0}cm`)}</span>`; }
 // ===== Ar frio em 850 hPa (~1.500 m) e faixas de neve do Mar do Japão =====
 // Com ar muito frio lá em cima (≤ −6 ℃) e vento de oeste a norte, o mar gera faixas de neve que os modelos
 // costumam subestimar nas montanhas. Serve só de ALERTA (não muda mais a conta da neve).
@@ -785,7 +797,8 @@ function nightUpd(id,ds,J){ try{
   const arrow=h0&&Math.abs(df)>=1.5?(df>0?J(` <b class="up">↑ +${f(df)} desde ${h0.t}</b>`,` <b class="up">↑ ${h0.t}から+${f(df)}</b>`):J(` <b class="dn">↓ −${f(-df)} desde ${h0.t}</b>`,` <b class="dn">↓ ${h0.t}から−${f(-df)}</b>`)):"";
   const done=!e.rem&&e.upto&&e.upto>="09:00";
   let L=[];
-  L.push(`<div class="ln"><b>❄️ ${J("Neve da noite ≈ ","夜の新雪 ≈ ")}${f(e.est)}</b>${arrow}</div>`);
+  const er=(()=>{ const fac=e.fac||1, rr=snowRange(e.rem||0,"chugoku",e.sef>1.05&&!done); if(e.src==="jma"&&e.jma&&e.jma.obs){ return [e.jma.obs[0]*fac+rr[0], e.jma.obs[1]*fac+rr[1]]; } return null; })();
+  L.push(`<div class="ln"><b>❄️ ${J("Neve da noite ≈ ","夜の新雪 ≈ ")}${er&&er[1]-er[0]>=2?`${Math.floor(er[0])}–${Math.ceil(er[1])} cm`:f(e.est)}</b>${arrow}</div>`);
   if(e.src==="jma"&&e.jma){ const o=e.jma.obs, fr=a=>!a?"—":a[1]<0.5?J("0 cm","0 cm"):`${a[0]<0.5?"0":f(a[0]).replace(" cm","")}–${f(a[1])}`;
     L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ${fr(o)} (neve analisada pelo JMA: radar + medidores de neve, quadrado de 5 km${e.fac&&Math.abs(e.fac-1)>=0.1?`; × ${String(e.fac).replace(".",",")} aprendido com o site oficial`:""})`,`${e.upto}までの降雪：${fr(o)}（気象庁の解析降雪量・5km四方${e.fac&&Math.abs(e.fac-1)>=0.1?`・公式発表から学習した補正×${e.fac}`:""}）`)}${e.rem>0.4?J(` + falta até 9h: ${f(e.rem)} (${e.jma.fc?"previsão de 6 h do JMA":"modelo MSM"})`,` ＋ 9時までの予報：${f(e.rem)}（${e.jma.fc?"気象庁の降雪短時間予報":"MSM"}）`):""}</div>`); }
   else if(e.obs!=null&&e.am) L.push(`<div class="ln mut">${J(`Já caiu até ${e.upto}: ~${f(e.obs)} (chuva medida na Amedas ${e.am.en||e.am.name}, ${e.am.km} km, ${e.am.alt} m${e.fac&&Math.abs(e.fac-1)>=0.1?`; × ${String(e.fac).replace(".",",")} montanha/vale, aprendido com o site oficial`:""})`,`${e.upto}までに降った量：約${f(e.obs)}（アメダス${e.am.name}・${e.am.km}km・標高${e.am.alt}mの降水量から${e.fac&&Math.abs(e.fac-1)>=0.1?`・公式発表から学習した山/谷の補正×${e.fac}`:""}）`)}${done?"":J(` + falta até 9h: ${f(e.rem)} (modelo MSM)`,` ＋ 9時までの予報：${f(e.rem)}（MSM）`)}</div>`);
@@ -826,7 +839,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
   else r="🛣️ 凍結の心配は少なめ（冬用タイヤで）";
   return `<div class="cbox morn"><div class="ct2">🌅 ${d.time[i]===td?"今朝":"明日の朝"}の予報（${dl(d.time[i])}）</div>
-    <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${sv>=0.5?fmt(sv)+" cm":"ほぼ0"}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
+    <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,(p,j)=>j)}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     <div class="ln">🕑 午後の雪：${pm}</div>
     ${line850(night850(d._h,d.time[i]),(p,j)=>j)}
@@ -834,7 +847,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     ${condAlerts(d,i,(p,j)=>j)}
     <div class="ln">${r}</div>
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
-    <div class="ln mut">予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
+    <div class="ln mut">新雪の幅は、予報がふだんどのくらい外れるかを示します（アメダスの積雪計で確認）。予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
 function showCard(id){
   CARD=id; const s=ST.find(x=>x.id===id); if(!s) return;
   const sp=SNOW&&SNOW.spots&&SNOW.spots[id]||{}, se=sp.season||{}, inf=INFO&&INFO.spots&&INFO.spots[id]||null;
