@@ -286,6 +286,16 @@ def main():
     except Exception as e:
         print("Neve ハチ falhou:", e)
 
+    # Neve nova publicada nos sites oficiais de Ensei (só para conferir a previsão)
+    try:
+        import ensei_new
+        for key_, r_ in ensei_new.fetch_all().items():
+            sp_ = spots.setdefault(key_, {})
+            sp_["new"] = {"cm": r_["cm"], "d": r_["d"], "h": r_.get("h"), "win": r_.get("win")}
+            sp_.setdefault("newh", {})[r_["d"]] = {"cm": r_["cm"], "h": r_.get("h"), "win": r_.get("win")}
+    except Exception as e:
+        print("Neve nova Ensei falhou:", e)
+
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():
         if "pistas" not in sp and old.get(key, {}).get("pistas"):
