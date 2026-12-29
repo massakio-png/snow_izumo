@@ -455,7 +455,10 @@ function pisteList(){ if(!PST.length){ $("plist").innerHTML=`<li><span>コース
       const t=z.p2>=30?`🧊 朝はアイスバーン（約${z.p2}%）`:z.p2+z.p1>=30?`🧊 朝はカリカリ（約${z.p2+z.p1}%）・10時ごろ緩む`:"☀️→🧊 凍結の心配は少なめ";
       rows[ix]=r.replace(/<\/span><\/li>$/,`<br>${dir8(z.asp)}向き・平均${Math.round(z.slp)}°・${t}</span></li>`); }); }
   $("plist").innerHTML=rows.join("");
-  if(SUN&&$("sunnote")) $("sunnote").textContent=`🧊 凍結の目安（${SUN.ds.slice(5).replace("-","/")}の朝）：前日（${SUN.pd.slice(5).replace("-","/")}）の気温・雨と、斜面の向きごとの日差し（${SUN.sunH.length?`日差しが強いのは${SUN.sunH[0]}〜${SUN.sunH[SUN.sunH.length-1]+1}時`:"日差しは弱い"}）、夜の冷え込みから計算。南向きほど日中とけて、夜に凍りやすい。`;
+  if(SUN&&$("sunnote")){ const nm=id=>(PST.find(p=>p.id===id)||{}).name||id, ids=Object.keys(SUN.res);
+    const hard=ids.filter(id=>SUN.res[id].p2>=30).map(nm), crust=ids.filter(id=>SUN.res[id].p2<30&&SUN.res[id].p2+SUN.res[id].p1>=30).map(nm), ok=ids.filter(id=>SUN.res[id].p2+SUN.res[id].p1<30).map(nm);
+    $("sunnote").innerHTML=`<b>🧊 ${SUN.ds.slice(5).replace("-","/")}の朝のコース</b>：${hard.length?`アイスバーン → <b>${hard.join("・")}</b>　`:""}${crust.length?`カリカリ（10時ごろ緩む） → <b>${crust.join("・")}</b>　`:""}${ok.length?`凍結の心配少なめ → ${ok.join("・")}`:""}<br>`; }
+  if(SUN&&$("sunnote")) $("sunnote").insertAdjacentText("beforeend",`凍結の目安（${SUN.ds.slice(5).replace("-","/")}の朝）：前日（${SUN.pd.slice(5).replace("-","/")}）の気温・雨と、斜面の向きごとの日差し（${SUN.sunH.length?`日差しが強いのは${SUN.sunH[0]}〜${SUN.sunH[SUN.sunH.length-1]+1}時`:"日差しは弱い"}）、夜の冷え込みから計算。南向きほど日中とけて、夜に凍りやすい。`);
   $("plist").querySelectorAll("li[data-i]").forEach(li=>li.onclick=()=>{ const p=PST[+li.dataset.i]; map.fitBounds(p.line.getBounds().pad(0.4)); p.line.setStyle({weight:8}); setTimeout(()=>p.line.setStyle({weight:4}),1500); }); }
 // ---------- início ----------
 (async()=>{ try{ [DEM,WX]=await Promise.all([loadDEM(),loadWX(),loadOfficial()]); convSnow(WX,MID); calibrate(WX); scaledSnow(WX); await loadLC(DEM.n); vegetation(DEM.n); $("msg").textContent="地形と風を計算中…"; await new Promise(r=>setTimeout(r,30));
