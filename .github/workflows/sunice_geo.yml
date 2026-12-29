@@ -1,0 +1,32 @@
+name: Mapa das pistas para o gelo (semanal)
+
+on:
+  schedule:
+    - cron: "43 18 * * 0"   # segunda 3:43 (horário do Japão): pistas do OSM + relevo + horizonte
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snow
+  cancel-in-progress: false
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pykakasi
+      - run: python scripts/sun_ice.py --geo
+      - run: python scripts/sun_ice.py
+      - name: Salvar
+        run: |
+          git config user.name "snow-bot"
+          git config user.email "snow-bot@users.noreply.github.com"
+          git add cache/sunice_geo.json sunice.json
+          git diff --cached --quiet || (git commit -m "Gelo por pista: mapa das pistas (semanal)" && (git push || (git pull --rebase && git push)))

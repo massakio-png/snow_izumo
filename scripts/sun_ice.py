@@ -9,6 +9,9 @@ Para cada pista (traçado do OpenStreetMap):
     (1 mm de chuva ou um dia a +1 ℃ só fazem uma casca fina que quebra)
     (3 h a −1 ℃ ou menos e mínima −2 ℃ ou menos).
 Manhã-alvo: hoje até as 17h; amanhã depois das 17h (igual às páginas). Saída: sunice.json.
+
+Duas partes: `--geo` (1 vez por semana, lenta) guarda pistas, relevo e horizonte de cada ponto em cache/sunice_geo.json;
+sem argumento (toda rodada, segundos) só baixa a previsão do tempo e faz a conta.
 """
 import json, math, os, sys, datetime, urllib.request, urllib.parse
 
@@ -20,15 +23,30 @@ OUT = os.path.join(ROOT, "sunice.json")
 JST = datetime.timezone(datetime.timedelta(hours=9))
 Z = 14
 
-# Estações: caixa para buscar as pistas e nomes oficiais por pista do OSM (id do caminho → nome)
-RESORTS = {
-    # Kotobiki: o OSM não tem nomes. Casei pelo site oficial (lift 1 = Cherry; lift 2 = Pine, Elm, Maple, Rinkan;
-    # lift 3 = Oak, Hickory) e pelo traçado: o lift do leste tem 4 pistas (lift 2), o do sul 2 (lift 3);
-    # Elm termina junto da Cherry, Maple entra no meio da Elm, Rinkan vai para o lado da Oak, Pine desce do topo à base.
-    "kotobiki": {"bbox": (35.03, 132.74, 35.08, 132.80), "mid": 620,
-                 "names": {451889536: "Cherry", 451889531: "Pine", 451889534: "Elm", 451889532: "Maple",
-                           451889529: "Rinkan", 451889530: "Oak", 451889528: "Hickory"}},
+# Estações: centro (lat, lon), base e topo (m) — os mesmos das páginas. As pistas do OSM num raio em volta
+# vão para a estação de centro mais perto (Hachi/Hachi Kita, Happo/Goryu/Iwatake, Takasu/Dyna são vizinhas).
+ST = {
+ "kotobiki": (35.0549, 132.7682, 540, 720), "daisen": (35.397, 133.5341, 655, 1120), "masumizu": (35.3688, 133.5163, 740, 950),
+ "mizuho": (34.8159, 132.3999, 491, 1212), "yawata": (34.6945, 132.1598, 770, 960), "saioto": (34.7859, 132.3173, 736, 1150),
+ "osorakan": (34.5953, 132.1457, 845, 1346), "megahira": (34.4983, 132.1438, 592, 1066), "wakasa": (35.3527, 134.4887, 770, 1200),
+ "hachikita": (35.4076, 134.5539, 560, 1221), "osa": (34.7478, 132.22, 720, 1030), "hachi": (35.385, 134.5353, 550, 1221),
+ "nozawa": (36.9208, 138.4526, 565, 1650), "romance": (36.8199, 138.4032, 469, 1271), "togari": (36.9322, 138.3879, 400, 1050),
+ "madarao": (36.8525, 138.2909, 916, 1346), "tangram": (36.8539, 138.2627, 800, 1320), "goryu": (36.6632, 137.8366, 750, 1676),
+ "iwatake": (36.7157, 137.8573, 750, 1289), "cortina": (36.777, 137.8885, 872, 1402), "happo": (36.7022, 137.8333, 760, 1831),
+ "tsugaike": (36.7492, 137.8663, 800, 1704), "arai": (36.9897, 138.1812, 329, 1280), "charmant": (37.0033, 138.0707, 501, 1009),
+ "akakura": (36.8909, 138.1764, 750, 1250), "shiga": (36.7534, 138.5173, 1555, 2000), "meiho": (35.9419, 137.0428, 900, 1600),
+ "takasu": (35.9983, 136.8776, 950, 1550), "dyna": (35.9907, 136.8678, 983, 1430), "whitepia": (35.9559, 136.9349, 1050, 1405),
+ "washigatake": (35.9432, 136.9197, 910, 1350),
 }
+RAD = {"shiga": 0.07, "happo": 0.04, "nozawa": 0.04, "tsugaike": 0.04, "arai": 0.04}   # graus; o resto 0,03
+# Kotobiki: o OSM não tem nomes. Casei pelo site oficial (lift 1 = Cherry; lift 2 = Pine, Elm, Maple, Rinkan;
+# lift 3 = Oak, Hickory) e pelo traçado: o lift do leste tem 4 pistas (lift 2), o do sul 2 (lift 3);
+# Elm termina junto da Cherry, Maple entra no meio da Elm, Rinkan vai para o lado da Oak, Pine desce do topo à base.
+NAMES = {"kotobiki": {451889536: "Cherry", 451889531: "Pine", 451889534: "Elm", 451889532: "Maple",
+                      451889529: "Rinkan", 451889530: "Oak", 451889528: "Hickory"}}
+GEO = os.path.join(ROOT, "cache", "sunice_geo.json")
+NAZ = 24          # horizonte guardado em 24 direções (de 15 em 15°)
+STEP = 40.0       # um ponto a cada ~40 m de pista
 
 
 def get(u, data=None, raw=False):
@@ -115,8 +133,8 @@ def sun_pos(ms, lat, lon):
     return el, (az + 2 * math.pi) % (2 * math.pi)
 
 
-def points(geom, step=25.0):
-    """Pontos a cada ~25 m ao longo da linha."""
+def points(geom, step=STEP):
+    """Pontos a cada ~40 m ao longo da linha."""
     out = []
     for a, b in zip(geom, geom[1:]):
         dy = (b["lat"] - a["lat"]) * 111320; dx = (b["lon"] - a["lon"]) * 111320 * math.cos(math.radians(a["lat"]))
@@ -127,48 +145,117 @@ def points(geom, step=25.0):
     return out
 
 
+def romaji(t):
+    try:
+        import pykakasi
+        k = pykakasi.kakasi()
+        r = " ".join(x["hepburn"] for x in k.convert(t)).replace("  ", " ").strip()
+        return r[:1].upper() + r[1:]
+    except Exception:
+        return None
+
+
+def build_geo():
+    """Parte lenta (1 vez por semana): pistas do OSM + relevo + horizonte de cada ponto."""
+    geo = {"gen": datetime.datetime.now(JST).strftime("%Y-%m-%d"), "st": {}}
+    allp = {}
+    for key, (la, lo, b, t) in ST.items():
+        r = RAD.get(key, 0.03); bb = (la - r, lo - r, la + r, lo + r)
+        try:
+            els = overpass(bb)
+        except Exception as e:
+            print("Overpass", key, e); continue
+        for e in els:
+            if e.get("tags", {}).get("piste:type") == "downhill" and e.get("geometry"):
+                allp.setdefault(e["id"], (e, set()))[1].add(key)
+    by = {}
+    for pid, (e, keys) in allp.items():
+        g = e["geometry"][len(e["geometry"]) // 2]
+        k = min(keys, key=lambda kk: (g["lat"] - ST[kk][0]) ** 2 + ((g["lon"] - ST[kk][1]) * 0.8) ** 2)
+        by.setdefault(k, []).append(e)
+    for key, ps in by.items():
+        la, lo, b, t = ST[key]; r = RAD.get(key, 0.03)
+        dem = DEM((la - r, lo - r, la + r, lo + r))
+        groups = {}
+        for e in ps:
+            tg = e["tags"]; man = NAMES.get(key, {}).get(e["id"])
+            ja = man or tg.get("piste:name") or tg.get("name")
+            en = man or tg.get("piste:name:en") or tg.get("name:en") or tg.get("name:ja-Latn") or tg.get("name:ja_rm") or (romaji(ja) if ja else None)
+            gk = ja or f"#{e['id']}"
+            G = groups.setdefault(gk, {"ja": ja, "en": en, "lv": tg.get("piste:difficulty"), "osm": [], "pts": []})
+            G["osm"].append(e["id"])
+            for pla, plo in points(e["geometry"], STEP):
+                i, j = dem.ij(pla, plo); z0 = dem.z(i, j)
+                if math.isnan(z0):
+                    continue
+                s_, a_ = dem.slope_asp(i, j)
+                hz = []
+                for q in range(NAZ):
+                    az = 2 * math.pi * q / NAZ; dx = math.sin(az); dy = -math.cos(az); d = dem.cell * 2; m = 0.0
+                    while d < 4000:
+                        x = round(i + dx * d / dem.cell); y = round(j + dy * d / dem.cell)
+                        if not (0 <= x < dem.W and 0 <= y < dem.H):
+                            break
+                        zz = dem.E[y][x]
+                        if not math.isnan(zz):
+                            m = max(m, (zz - z0) / d)
+                        d += dem.cell * 2
+                    hz.append(round(math.degrees(math.atan(m)) * 10))
+                G["pts"].append([round(z0), round(math.degrees(s_), 1), round(math.degrees(a_)), hz])
+        geo["st"][key] = [G for G in groups.values() if G["pts"]]
+        print(key, len(ps), "trechos,", len(geo["st"][key]), "pistas,", sum(len(G["pts"]) for G in geo["st"][key]), "pontos")
+    os.makedirs(os.path.dirname(GEO), exist_ok=True)
+    json.dump(geo, open(GEO, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
+    """Parte rápida (toda rodada): só a previsão do tempo + a conta, usando o mapa guardado."""
+    geo = json.load(open(GEO, encoding="utf-8"))["st"]
     now = datetime.datetime.now(JST)
     target = now.date() + datetime.timedelta(1) if now.hour >= 17 else now.date()
     prev = target - datetime.timedelta(1)
     out = {"gen": now.strftime("%Y-%m-%d %H:%M"), "target": target.isoformat(), "spots": {}}
-    for key, R in RESORTS.items():
-        try:
-            els = overpass(R["bbox"])
-        except Exception as e:
-            print("Overpass", key, e); continue
-        pist = [e for e in els if e.get("tags", {}).get("piste:type") == "downhill" and e.get("geometry")]
-        lifts = [e for e in els if e.get("tags", {}).get("aerialway") and e.get("geometry")]
-        dem = DEM(R["bbox"])
-        lat_c = (R["bbox"][0] + R["bbox"][2]) / 2; lon_c = (R["bbox"][1] + R["bbox"][3]) / 2
-        u = (f"https://api.open-meteo.com/v1/forecast?latitude={lat_c}&longitude={lon_c}&elevation={R['mid']}"
-             "&hourly=temperature_2m,precipitation,direct_radiation,diffuse_radiation,cloud_cover"
+    keys = [k for k in ST if k in geo]
+    W8 = {}
+    for c in range(0, len(keys), 10):   # 10 estações por pedido ao Open-Meteo
+        ks = keys[c:c + 10]
+        u = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(str(ST[k][0]) for k in ks)
+             + "&longitude=" + ",".join(str(ST[k][1]) for k in ks)
+             + "&elevation=" + ",".join(str((ST[k][2] + ST[k][3]) // 2) for k in ks)
+             + "&hourly=temperature_2m,precipitation,direct_radiation,diffuse_radiation"
              "&past_days=2&forecast_days=2&timezone=Asia%2FTokyo")
-        h = get(u)["hourly"]
-        hrs = []
-        for k, t in enumerate(h["time"]):
-            d = t[:10]; hh = int(t[11:13])
+        try:
+            r = get(u)
+        except Exception as e:
+            print("Open-Meteo", e); continue
+        for k, x in zip(ks, r if isinstance(r, list) else [r]):
+            W8[k] = x["hourly"]
+    for key in keys:
+        if key not in W8:
+            continue
+        la, lo, b, t = ST[key]; mid = (b + t) // 2; h = W8[key]; hrs = []
+        for k, tt in enumerate(h["time"]):
+            d = tt[:10]; hh = int(tt[11:13])
             day = d == prev.isoformat() and 6 <= hh <= 19
             night = (d == prev.isoformat() and hh >= 20) or (d == target.isoformat() and hh <= 8)
             if not (day or night) or h["temperature_2m"][k] is None:
                 continue
-            ms = datetime.datetime.fromisoformat(t).replace(tzinfo=JST).timestamp() * 1000 - 18e5
-            el, az = sun_pos(ms, lat_c, lon_c)
+            ms = datetime.datetime.fromisoformat(tt).replace(tzinfo=JST).timestamp() * 1000 - 18e5
+            el, az = sun_pos(ms, la, lo)
             hrs.append({"day": day, "hh": hh, "el": el, "az": az, "T": h["temperature_2m"][k],
                         "dir": h["direct_radiation"][k] or 0, "dif": h["diffuse_radiation"][k] or 0, "pr": h["precipitation"][k] or 0})
         res = []
-        for p in pist:
-            pts = points(p["geometry"]); n2 = n1 = c = 0; ss = sc = 0.0; zs = []
-            for la, lo in pts:
-                i, j = dem.ij(la, lo); z0 = dem.z(i, j)
-                if math.isnan(z0):
-                    continue
-                s, a = dem.slope_asp(i, j); dT = -0.0065 * (z0 - R["mid"]); W = RN = 0.0; NF = 0; TN = 99
+        for G in geo[key]:
+            n2 = n1 = c = 0; ss = sc = 0.0; zs = []
+            for z0, sd, ad, hz in G["pts"]:
+                s = math.radians(sd); a = math.radians(ad); dT = -0.0065 * (z0 - mid); W = RN = 0.0; NF = 0; TN = 99
                 for x in hrs:
                     T = x["T"] + dT
                     if x["day"]:
                         I = x["dif"] * (1 + math.cos(s)) / 2
-                        if x["el"] > 0.05 and x["dir"] > 0 and not dem.shaded(i, j, x["el"], x["az"]):
+                        q = x["az"] / (2 * math.pi) * NAZ; q0 = int(q) % NAZ; f = q - int(q)
+                        hor = math.radians((hz[q0] * (1 - f) + hz[(q0 + 1) % NAZ] * f) / 10)
+                        if x["el"] > 0.05 and x["dir"] > 0 and x["el"] > hor:
                             dni = x["dir"] / max(0.1, math.sin(x["el"]))
                             ci = math.cos(s) * math.sin(x["el"]) + math.sin(s) * math.cos(x["el"]) * math.cos(x["az"] - a)
                             I += dni * max(0, ci)
@@ -182,19 +269,14 @@ def main():
                 wat = W + RN; frz = NF >= 3 and TN <= -2   # água (mm) que entrou na neve: derretimento + chuva
                 c += 1; n2 += frz and wat >= 5; n1 += frz and 2 <= wat < 5
                 ss += math.sin(a) * math.sin(s); sc += math.cos(a) * math.sin(s); zs.append(z0)
-            if not c:
-                continue
-            g0, g1 = p["geometry"][0], p["geometry"][-1]
-            res.append({"osm": p["id"], "name": R["names"].get(p["id"]), "lv": p["tags"].get("piste:difficulty"),
-                        "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
+            res.append({"name": G["ja"], "en": G["en"], "lv": G["lv"], "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
                         "asp": round(math.degrees(math.atan2(ss, sc)) % 360), "slp": round(math.degrees(math.atan(math.hypot(ss, sc) / c))),
-                        "zmin": round(min(zs)), "zmax": round(max(zs)), "a": [round(g0["lat"], 5), round(g0["lon"], 5)], "b": [round(g1["lat"], 5), round(g1["lon"], 5)]})
+                        "zmin": min(zs), "zmax": max(zs)})
         sunh = [x["hh"] for x in hrs if x["day"] and x["dir"] > 150]
-        out["spots"][key] = {"courses": res, "sunH": sunh, "prev": prev.isoformat(),
-                             "lifts": [{"osm": l["id"], "a": [l["geometry"][0]["lat"], l["geometry"][0]["lon"]], "b": [l["geometry"][-1]["lat"], l["geometry"][-1]["lon"]]} for l in lifts]}
-        print(key, json.dumps(out["spots"][key], ensure_ascii=False))
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        out["spots"][key] = {"courses": res, "sunH": sunh, "prev": prev.isoformat()}
+    print(len(out["spots"]), "estações")
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":
-    main()
+    build_geo() if "--geo" in sys.argv else main()
