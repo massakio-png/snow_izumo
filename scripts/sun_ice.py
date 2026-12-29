@@ -168,6 +168,21 @@ def romaji(t):
         return None
 
 
+def tidy(en, ja):
+    """Romaji automático mais legível: koosu → course, gerende → gelände, vogais longas com acento."""
+    if not en or not ja or ja.isascii():
+        return en
+    import re
+    t = en
+    for a, b in (("koosu", " #C# "), ("gerende", " #G# "), ("Koosu", "#C# "), ("Gerende", "#G# ")):
+        t = t.replace(a, b)
+    for a, b in (("ou", "ō"), ("oo", "ō"), ("uu", "ū"), ("aa", "ā"), ("ee", "ē")):
+        t = t.replace(a, b)
+    t = t.replace("#C#", "course").replace("#G#", "gelände")
+    t = re.sub(r"\s+", " ", t).replace("( ", "(").replace(" )", ")").replace(" .", ".").strip()
+    return t[:1].upper() + t[1:]
+
+
 def build_geo():
     """Parte lenta (só à mão, quando algo mudar): pistas do OSM + relevo + horizonte de cada ponto."""
     geo = {"gen": datetime.datetime.now(JST).strftime("%Y-%m-%d"), "st": {}}
@@ -286,7 +301,7 @@ def main():
                 wat = W + RN; frz = NF >= 3 and TN <= -2   # água (mm) que entrou na neve: derretimento + chuva
                 c += 1; n2 += frz and wat >= 5; n1 += frz and 2 <= wat < 5
                 ss += math.sin(a) * math.sin(s); sc += math.cos(a) * math.sin(s); zs.append(z0)
-            res.append({"name": G["ja"], "en": G["en"], "lv": G["lv"], "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
+            res.append({"name": G["ja"], "en": tidy(G["en"], G["ja"]), "lv": G["lv"], "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
                         "asp": round(math.degrees(math.atan2(ss, sc)) % 360), "slp": round(math.degrees(math.atan(math.hypot(ss, sc) / c))),
                         "zmin": min(zs), "zmax": max(zs)})
         sunh = [x["hh"] for x in hrs if x["day"] and x["dir"] > 150]
