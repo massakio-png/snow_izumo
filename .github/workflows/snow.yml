@@ -29,10 +29,11 @@ jobs:
       - run: python scripts/update_grid.py || true
       - run: python scripts/update_drift.py || true
       - run: python scripts/nowcast.py || true
+      - run: python scripts/sun_ice.py || true
       - run: python scripts/landcover.py --check || (pip install -q rasterio numpy && python scripts/landcover.py) || true
       - name: Salvar se mudou
         run: |
           git config user.name "snow-bot"
           git config user.email "snow-bot@users.noreply.github.com"
-          for f in snow.json info.json grid.json drift.json drift_lc.json nowcast.json verify/nowcast_hist.json verify/nowcast_fac.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in snow.json info.json grid.json drift.json drift_lc.json nowcast.json sunice.json verify/nowcast_hist.json verify/nowcast_fac.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || (git commit -m "Neve acumulada: atualização automática" && (git push || (git pull --rebase && git push)))

@@ -21,12 +21,13 @@ Z = 14
 
 # Estações: caixa para buscar as pistas e nomes oficiais por pista do OSM (id do caminho → nome)
 RESORTS = {
+    # Kotobiki: o OSM não tem nomes. Casei pelo site oficial (lift 1 = Cherry; lift 2 = Pine, Elm, Maple, Rinkan;
+    # lift 3 = Oak, Hickory) e pelo traçado: o lift do leste tem 4 pistas (lift 2), o do sul 2 (lift 3);
+    # Elm termina junto da Cherry, Maple entra no meio da Elm, Rinkan vai para o lado da Oak, Pine desce do topo à base.
     "kotobiki": {"bbox": (35.03, 132.74, 35.08, 132.80), "mid": 620,
-                 "names": {}},   # o OSM não tem nomes; ver GROUPS
+                 "names": {451889536: "Cherry", 451889531: "Pine", 451889534: "Elm", 451889532: "Maple",
+                           451889529: "Rinkan", 451889530: "Oak", 451889528: "Hickory"}},
 }
-# Kotobiki: o OSM não dá os nomes; agrupamos pelo lift (site oficial: lift 1 = Cherry e Family Park;
-# lift 2 = Pine, Elm, Maple, Rinkan; lift 3 = Oak, Hickory)
-GROUPS = {"kotobiki": None}
 
 
 def get(u, data=None, raw=False):
