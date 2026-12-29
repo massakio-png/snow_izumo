@@ -401,7 +401,7 @@ async function loadPistes(){ let els=null;
 // sombra dos morros (o sol de inverno é baixo), radiação prevista (direta + difusa, já com as nuvens).
 // Derretimento (modelo "temperatura + radiação", Pellicciotti et al. 2005):
 //   água (mm/h) = 0,05 × T + 0,0094 × (1 − albedo 0,8) × radiação na encosta     (quando T > 1 ℃, limiar do modelo)
-// e a conta do gelo das outras páginas: índice = água ÷ 0,05 + 3 × chuva; 10–25 crosta, 25+ gelo duro,
+// água total = derretimento + chuva (mm): 2–5 mm crosta, 5 mm ou mais gelo duro,
 // desde que a noite congele (3 h a −1 ℃ ou menos e mínima −2 ℃ ou menos).
 function sunPos(ms,lat,lon){ const d=ms/864e5-10957.5, g=(357.529+0.98560028*d)*Math.PI/180, q=280.459+0.98564736*d,
     L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*Math.PI/180, e=(23.439-0.00000036*d)*Math.PI/180,
@@ -433,7 +433,7 @@ function sunIce(){ if(!DEM||!WX||!WX.direct_radiation||!PST.length) return null;
           if(x.el>0.05&&x.dir>0&&!shaded(DEM,k,x.el,x.az)){ const dni=x.dir/Math.max(0.1,Math.sin(x.el)), ci=Math.cos(s)*Math.sin(x.el)+Math.sin(s)*Math.cos(x.el)*Math.cos(x.az-a); I+=dni*Math.max(0,ci); }
           if(I>Imax) Imax=I; if(T>1) W+=Math.max(0,0.05*T+0.0094*(1-0.8)*I); if(T>0.5) R+=x.pr; }
         else { if(T<=-1) NF++; if(T<TN) TN=T; } }
-      const idx=W/0.05+3*R, frz=NF>=3&&TN<=-2; c++; if(frz&&idx>=25) n2++; else if(frz&&idx>=10) n1++;
+      const wat=W+R, frz=NF>=3&&TN<=-2; c++; if(frz&&wat>=5) n2++; else if(frz&&wat>=2) n1++;
       ss+=Math.sin(a)*Math.sin(s); sc+=Math.cos(a)*Math.sin(s); if(Imax>mx) mx=Imax; }
     const asp=(Math.atan2(ss,sc)*180/Math.PI+360)%360, slp=Math.atan(Math.hypot(ss,sc)/c)*180/Math.PI;
     res[pst.id]={p2:Math.round(n2/c*100),p1:Math.round(n1/c*100),asp,slp,mx:Math.round(mx)}; }
