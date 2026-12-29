@@ -316,7 +316,7 @@
  "2026-12-29": {
   "nozawa": {
    "raw": 16.3,
-   "msm": 10.0,
+   "msm": 10.1,
    "am": "Nozawa Onsen",
    "jma": [
     7.0,
@@ -388,7 +388,7 @@
   },
   "happo": {
    "raw": 37.0,
-   "msm": 34.0,
+   "msm": 34.1,
    "am": "Hakuba",
    "jma": [
     28.0,
@@ -397,7 +397,7 @@
   },
   "tsugaike": {
    "raw": 37.0,
-   "msm": 25.4,
+   "msm": 25.5,
    "am": "Hakuba",
    "jma": [
     28.0,
@@ -450,7 +450,7 @@
    ]
   },
   "takasu": {
-   "raw": 31.3,
+   "raw": 31.4,
    "msm": 32.9,
    "am": "Hirugano",
    "jma": [
@@ -459,8 +459,8 @@
    ]
   },
   "dyna": {
-   "raw": 30.9,
-   "msm": 32.3,
+   "raw": 31.0,
+   "msm": 32.4,
    "am": "Hirugano",
    "jma": [
     23.0,
@@ -469,7 +469,7 @@
   },
   "whitepia": {
    "raw": 31.3,
-   "msm": 22.3,
+   "msm": 22.4,
    "am": "Hirugano",
    "jma": [
     18.0,
@@ -478,7 +478,7 @@
   },
   "washigatake": {
    "raw": 30.0,
-   "msm": 21.3,
+   "msm": 21.4,
    "am": "Hirugano",
    "jma": [
     15.0,
@@ -514,7 +514,7 @@
   },
   "mizuho": {
    "raw": 15.4,
-   "msm": 0.9,
+   "msm": 0.8,
    "am": "Oasa",
    "jma": [
     0.0,
@@ -549,7 +549,7 @@
    ]
   },
   "megahira": {
-   "raw": 2.2,
+   "raw": 2.1,
    "msm": 0.0,
    "am": "Mt. Uchiguro",
    "jma": [
