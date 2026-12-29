@@ -98,7 +98,11 @@ HKN = {"パノラマゲレンデ": "Panorama", "中央ゲレンデ": "Chūō", "
        "アルペン林間コース": "Alpen Rinkan", "山麓林間コース": "Sanroku Rinkan", "ネイチャーゾーン": "Nature Zone",
        "ミニスノーパーク": "Mini Snow Park", "クッションキッカー　トンデミー": "Kicker Tondemii", "タイムチャレンジ": "Time Challenge",
        "パノラマこぶコース": "Panorama (bumps)", "上級者向けトレーニングこぶコース": "Bumps (avançado)", "ハチ北キッズパーク": "Kids Park",
-       "ハチキッズパーク": "Kids Park", "ハチスノーランド": "Snow Land", "林間コース": "Rinkan", "ジャイアントコース": "Giant"}
+       "ハチキッズパーク": "Kids Park", "ハチスノーランド": "Snow Land", "林間コース": "Rinkan", "ジャイアントコース": "Giant",
+       "中央ゲレンデクワッドコース": "Chūō Quad", "中央ゲレンデトリプルコース": "Chūō Triple", "中央ゲレンデペアコース": "Chūō Pair",
+       "ハイランドビューコース": "Highland View", "スーパースターコース": "Super Star", "千石平コース": "Sengokudaira",
+       "ハチハイランドコース": "Hachi Highland", "ハチ林間コース": "Hachi Rinkan", "ダウンヒルコース": "Downhill",
+       "大久保ゲレンデ": "Ōkubo", "THE PARKS": "The Parks", "ミニデュアルスラローム": "Mini Dual Slalom", "スノーランド": "Snow Land"}
 
 
 def hachi(raw):
@@ -117,15 +121,16 @@ def hachikita(raw, idx=2):
         return None  # relatório antigo (fora da temporada)
     cs, ls = [], []
     for i in range(1, 31):
-        n, v = c.get(f"couse_name{i}"), str(c.get(f"couse_condition{i}", "0"))
-        if not n or v == "0":
+        n, v = c.get(f"couse_name{i}"), str(c.get(f"couse_condition{i}") or "0")
+        if not n:
             continue
+        # 3 = aberto, 2 = parcial, 1 = fechado, 0 = sem operação hoje (também fechado)
         (ls if "リフト" in n else cs).append((n, v))
     if not cs and not ls:
         return None
     return {"d": day, "h": None, "src": "site oficial",
             "open": [HKN.get(n, n) + (" (parcial)" if v == "2" else "") for n, v in cs if v in ("2", "3")],
-            "closed": [HKN.get(n, n) for n, v in cs if v == "1"],
+            "closed": [HKN.get(n, n) for n, v in cs if v in ("0", "1")],
             "lifts": [sum(1 for _, v in ls if v in ("2", "3")), len(ls)] if ls else None}
 
 
@@ -172,6 +177,20 @@ def hachi_snow(raw):
         try:
             if a.get("date") == today and a.get("snow_cover") not in (None, ""):
                 out[{"1": "hachi", "2": "hachikita"}.get(str(a.get("course")))] = int(float(a["snow_cover"]))
+        except Exception:
+            pass
+    out.pop(None, None)
+    return out
+
+
+def hachi_new(raw):
+    """Neve nova oficial (new_snow) de ハチ e ハチ北, só se for de hoje: {chave: cm}."""
+    j = json.loads(raw); out = {}
+    today = _now().strftime("%Y.%m.%d")
+    for a in j.get("Account") or []:
+        try:
+            if a.get("date") == today and a.get("new_snow") not in (None, ""):
+                out[{"1": "hachi", "2": "hachikita"}.get(str(a.get("course")))] = int(round(float(a["new_snow"])))
         except Exception:
             pass
     out.pop(None, None)

@@ -283,6 +283,10 @@ def main():
             spots.setdefault(key_, {}).update({"cm": cm_, "date": today, "src": "site oficial"})
             spots[key_].setdefault("hist", {})[today] = cm_
         print("Neve ハチ/ハチ北:", hs)
+        for key_, nw_ in PX.hachi_new(get("https://www.hachi-hachikita.co.jp/sys/ajaxconnections/index/")).items():
+            spots.setdefault(key_, {})["new"] = {"cm": nw_, "d": today, "h": None}
+            spots[key_].setdefault("newh", {})[today] = {"cm": nw_, "h": None}
+            print("Neve nova", key_, nw_)
     except Exception as e:
         print("Neve ハチ falhou:", e)
 
