@@ -882,7 +882,7 @@ function nightUpd(id,ds,J){ try{
 // ===== Gelo (aisu-bān): quanto a neve derreteu na véspera × quanto a noite congelou, por altitude =====
 // 1 mm de chuva ou 1 h acima de 0 ℃ fazem só uma crosta fina, que a máquina e a primeira prancha quebram.
 // Gelo que atrapalha precisa de água bastante: "derretimento" M = Σ(graus acima de 0 ℃ × horas, 6h–19h da véspera) + 3 × chuva (mm).
-// M ≥ 25 → gelo grosso; 10–25 → crosta dura que amolece até ~10h; < 10 → sem efeito. A noite precisa congelar:
+// (hora em que amolece: dayWin, 1–2 h depois que o ar passa de 0 ℃) A noite precisa congelar:
 // 3 h ou mais a −1 ℃ ou menos e mínima de −2 ℃ ou menos. Base e topo: temperatura corrigida 0,65 ℃ a cada 100 m.
 function iceZones(d,i){ const h=d&&d._h; if(!h||!h.temperature_2m||d._el==null) return null;
   const ds=d.time[i], p=new Date(ds+"T12:00:00Z"); p.setUTCDate(p.getUTCDate()-1); const pd=p.toISOString().slice(0,10);
@@ -900,9 +900,10 @@ function iceAlert(d,i,J,sn){ const z=iceZones(d,i); if(!z) return null; const R=
   const k0=(L2[0]||L1[0]), e=z[k0], lst=a=>{ const n=a.map(k=>nm[k]); return n.length>2?J(n.slice(0,-1).join(", ")+" e "+n[n.length-1],n.join("・")):n.join(J(" e ","・")); };
   const why=J(`na véspera ficou ${e.hrs} h acima de 0 ℃ (até ${R(e.TX)} ℃)${e.RN>=1?` e choveu ${R(e.RN)} mm`:""}, cerca de ${e.W.toFixed(1).replace(".",",")} mm de água na neve; a noite congela (mín. ${R(e.TN)} ℃)`,`前日は0℃以上が${e.hrs}時間（最高${R(e.TX)}℃）${e.RN>=1?`、雨${R(e.RN)}mm`:""}、雪にしみた水は約${e.W.toFixed(1)}mm。夜は${R(e.TN)}℃まで冷えて凍結`);
   const pre=sn>=3?J("Por baixo da neve nova: ","新雪の下に"):"";
+  const sf=lv=>{ const w=dayWin(d,i,lv); return w&&w.a!=null?J(`amolece por volta das ${w.a}h`,`${w.a}時ごろ緩む`):J("o dia fica frio e continua dura","日中も冷えて固いまま"); };
   let s="";
-  if(L2.length) s+=`<div class="ln al">🧊 ${pre}${J(`${pre?"gelo":"Gelo"} duro (aisu-bān) ${lst(L2)}: ${why}. Camada grossa, não quebra com a prancha → borda afiada e cuidado de manhã`,`${lst(L2)}はアイスバーン：${why}。厚い氷の層で板では割れない → エッジを立てて朝は注意`)}</div>`;
-  if(L1.length) s+=`<div class="ln al">🧊 ${L2.length?"":pre}${J(`${L2.length||!pre?"Crosta":"crosta"} dura de manhã ${lst(L1)}: ${L2.length?"derreteu menos":why}. Camada fina: a máquina e as primeiras descidas quebram; melhora até ~10h`,`${lst(L1)}は朝カリカリ：${L2.length?"とけた量は少なめ":why}。薄い層で、圧雪車や最初の数本で割れ、10時ごろまでに緩む`)}</div>`;
+  if(L2.length) s+=`<div class="ln al">🧊 ${pre}${J(`${pre?"gelo":"Gelo"} duro (aisu-bān) ${lst(L2)}: ${why}. Camada grossa, não quebra com a prancha → borda afiada e cuidado de manhã (${sf(2)})`,`${lst(L2)}はアイスバーン：${why}。厚い氷の層で板では割れない → エッジを立てて朝は注意（${sf(2)}）`)}</div>`;
+  if(L1.length) s+=`<div class="ln al">🧊 ${L2.length?"":pre}${J(`${L2.length||!pre?"Crosta":"crosta"} dura de manhã ${lst(L1)}: ${L2.length?"derreteu menos":why}. Camada fina: a máquina e as primeiras descidas quebram; ${sf(1)}`,`${lst(L1)}は朝カリカリ：${L2.length?"とけた量は少なめ":why}。薄い層で、圧雪車や最初の数本で割れ、${sf(1)}`)}</div>`;
   return s; }
 let SUNICE=null;
 (async()=>{ try{ const r=await fetch("https://massakio-png.github.io/snow_izumo/sunice.json?t="+Math.floor(Date.now()/6e5)); if(r.ok){ SUNICE=await r.json(); try{ render(); }catch(e){} } }catch(e){} })();
@@ -915,13 +916,15 @@ function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id
   const cnt={}; S.courses.forEach(c=>{ const k=dir(c.asp); cnt[k]=(cnt[k]||0)+1; }); const asp=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).join(J(" / ","・"));
   const sun=S.sunH.length?J(`sol forte das ${S.sunH[0]}h às ${S.sunH[S.sunH.length-1]+1}h`,`日差しが強いのは${S.sunH[0]}〜${S.sunH[S.sunH.length-1]+1}時`):J("pouco sol","日差しは弱め");
   const any=hard.length||crust.length||uh||uc;
+  const dd=typeof DAY!=="undefined"&&DAY&&DAY[id], di=dd&&dd.time?dd.time.indexOf(ds):-1;
+  const sf=lv=>{ const w=di>=0?dayWin(dd,di,lv):null; return w&&w.a!=null?J(`amolece por volta das ${w.a}h`,`${w.a}時ごろ緩む`):w?J("dia frio, continua dura","日中も固いまま"):J("amolece no fim da manhã","昼前に緩む"); };
   let t=`<div class="ln ${any?"al":"mut"}">🧊 ${J("Gelo da manhã por pista","朝のコース別の凍結")}: `;
   if(!any) t+=J("pouco risco em todas as pistas","どのコースも凍結の心配少なめ");
   else{
-    if(hard.length) t+=J(`aisu-bān → <b>${lst(hard,12)}</b>; `,`アイスバーン → <b>${lst(hard,12)}</b>　`);
-    if(crust.length) t+=J(`crosta (amolece até ~10h) → <b>${lst(crust,12)}</b>; `,`カリカリ（10時ごろ緩む）→ <b>${lst(crust,12)}</b>　`);
+    if(hard.length) t+=J(`aisu-bān (${sf(2)}) → <b>${lst(hard,12)}</b>; `,`アイスバーン（${sf(2)}）→ <b>${lst(hard,12)}</b>　`);
+    if(crust.length) t+=J(`crosta (${sf(1)}) → <b>${lst(crust,12)}</b>; `,`カリカリ（${sf(1)}）→ <b>${lst(crust,12)}</b>　`);
     if(ok.length) t+=J(`pouco risco → ${lst(ok,6)}`,`凍結の心配少なめ → ${lst(ok,6)}`);
-    if(uh||uc) t+=J(` · pistas sem nome no mapa: ${uh?uh+" com aisu-bān":""}${uh&&uc?", ":""}${uc?uc+" com crosta":""}`,`　名前のないコース：${uh?"アイスバーン"+uh:""}${uh&&uc?"・":""}${uc?"カリカリ"+uc:""}`);
+    if(uh||uc) t+=J(`${C.length&&(hard.length||crust.length||ok.length)?" · ":""}pistas sem nome no mapa: ${uh?uh+" com aisu-bān":""}${uh&&uc?", ":""}${uc?uc+" com crosta":""}`,`　名前のないコース：${uh?"アイスバーン"+uh:""}${uh&&uc?"・":""}${uc?"カリカリ"+uc:""}`);
   }
   t+=`<br><small>${J(`Pistas viradas mais para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは主に${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
   return t; }catch(e){ return ""; } }
