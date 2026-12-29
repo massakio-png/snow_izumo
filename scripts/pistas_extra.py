@@ -48,6 +48,10 @@ def osorakan(html):
             continue
         st = (m.group(1) + " " + m.group(2)).strip()
         ok = _oso_open(st) if not re.search(r"運休|準備中|待ち|中止|停止", m.group(1)) else False   # "営業" + "運行中"
+        # À noite o site mostra "準備中 / 8時以降準備出来次第OPEN" para os lifts que abrem na manhã seguinte:
+        # contam como abertos (marcados "abre de manhã"); "運休 / 降雪待ち" continua fechado.
+        if not ok and "準備中" in m.group(1) and re.search(r"準備.{0,4}出来次第|OPEN|運行予定", m.group(2)) and not re.search(r"待ち|中止", m.group(2)):
+            ok = "m"
         mm = re.search(r"(\d+)/(\d+)\(.\)\s*(\d+)時より運行開始予定", m.group(2))
         if mm:
             notes.add(f"Lifts começam a funcionar em {mm.group(2)}/{mm.group(1)}, às {mm.group(3)}h")
@@ -59,7 +63,7 @@ def osorakan(html):
         return None
     n = _now()
     return {"d": n.strftime("%Y-%m-%d"), "h": None, "src": "site oficial",
-            "open": [OSO.get(k, k) + (" (parcial)" if v == "p" else "") for k, v in course.items() if v],
+            "open": [OSO.get(k, k) + (" (parcial)" if v == "p" else " (abre de manhã)" if v == "m" else "") for k, v in course.items() if v],
             "closed": [OSO.get(k, k) for k, v in course.items() if not v],
             "lifts": [sum(1 for v in lifts.values() if v), len(lifts)],
             "note": sorted(notes)[0] if notes else None}
