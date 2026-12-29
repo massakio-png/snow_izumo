@@ -843,13 +843,33 @@ function iceAlert(d,i,J,sn){ const z=iceZones(d,i); if(!z) return null; const R=
   return s; }
 let SUNICE=null;
 (async()=>{ try{ const r=await fetch("https://massakio-png.github.io/snow_izumo/sunice.json?t="+Math.floor(Date.now()/6e5)); if(r.ok){ SUNICE=await r.json(); try{ render(); }catch(e){} } }catch(e){} })();
+// Pistas fechadas no último relatório oficial não entram no gelo por pista (algumas nem têm neve).
+// Os nomes do relatório nem sempre são os do mapa: ALIAS liga os dois; OPENONLY = estações onde vale só a lista das abertas.
+const SI_ALIAS={daisen:{"N4 (pair)":["Nakanohara superior"],"U1B (pair)":["Uenohara U1"],"K3/K4":["Champion","Paradise","Riesen","Technical-das","Kokusai K3"]},
+  wakasa:{"Wakasa Kankō":["Alpine"]}}, SI_OPENONLY={megahira:1,hachi:1,hachikita:1,osorakan:1};
+const SI_JA={"Bunazaka 1":"ブナ坂第1","Bunazaka 2":"ブナ坂第2","Rinkan":"林間","Hiebata 1":"ヒエ畑第1","Pole Park":"ポールパーク","Hiebata 2":"ヒエ畑第2","Nikengoya":"二軒小屋","Furuyashiki":"古屋敷","Tateyama One":"立山尾根","Tateyama Tani":"立山谷","Horiwari":"堀割","Tateyama Taira":"立山平","Ushigoya":"牛小屋","Snow Park":"スノーパーク","Ecology":"エコロジー","Toishigō":"砥石郷","Natsuyake":"夏焼","Romance":"ロマンス","Panorama":"パノラマ","Challenge":"チャレンジ","Inuwashi":"いぬわし","Wakasa Kankō":"若桜観光","Chūō":"中央ゲレンデ","Family":"ファミリーゲレンデ","Noma":"野間ゲレンデ","Sky Road (alto)":"スカイロード（上部）","Sky Road (baixo)":"スカイロード（下部）","Juhyō":"樹氷コース","Hokuheki":"北壁","Alpen":"アルペンコース","Challenge (desvio)":"チャレンジ迂回コース","Alpen Rinkan":"アルペン林間コース","Sanroku Rinkan":"山麓林間コース","Nature Zone":"ネイチャーゾーン","Mini Snow Park":"ミニスノーパーク","Kicker Tondemii":"クッションキッカー　トンデミー","Time Challenge":"タイムチャレンジ","Panorama (bumps)":"パノラマこぶコース","Bumps (avançado)":"上級者向けトレーニングこぶコース","Kids Park":"ハチ北キッズパーク","Snow Land":"ハチスノーランド","Giant":"ジャイアントコース","Chūō Quad":"中央ゲレンデクワッドコース","Chūō Triple":"中央ゲレンデトリプルコース","Chūō Pair":"中央ゲレンデペアコース","Highland View":"ハイランドビューコース","Super Star":"スーパースターコース","Sengokudaira":"千石平コース","Hachi Highland":"ハチハイランドコース","Hachi Rinkan":"ハチ林間コース","Downhill":"ダウンヒルコース","Ōkubo":"大久保ゲレンデ","Mini Dual Slalom":"ミニデュアルスラローム","Beach":"ビーチ","Skyline":"スカイライン","Naster":"ナスター","Chestnut":"チェスナット","Rabbit":"ラビット"};   // nome do relatório → nome japonês do site (de scripts/pistas_extra.py)
+function siNorm(s){ return String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|（.*?）/g,"").replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]/g,""); }
+function siMatch(c,label,id){ const al=(SI_ALIAS[id]||{})[label]; if(al) return al.includes(c.en)||al.includes(c.name);
+  const lab=String(label).replace(/\s*\((parcial|alto|baixo)\)$/,""), jl=SI_JA[lab]||SI_JA[label];
+  if(jl&&c.name&&(()=>{ const a=siNorm(c.name), b=siNorm(jl); return a===b||(b.length>=2&&a.includes(b))||(a.length>=2&&b.includes(a)); })()) return true;
+  const b=siNorm(label); if(!b) return false;
+  return [c.en,c.name].some(x=>{ const a=siNorm(x); if(!a) return false; if(a===b) return true;
+    const s=a.length<b.length?a:b, l=a.length<b.length?b:a; return (s.length>=3&&l.includes(s))||(s.length>=4&&a.slice(0,4)===b.slice(0,4)); }); }
+function siOpen(id,courses){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].pistas; if(!p) return {c:courses,n:0};
+  const cl=p.closed||[], op=p.open||[];
+  const keep=courses.filter(c=>{ if(!c.name) return true;
+    if(SI_OPENONLY[id]) return op.some(o=>siMatch(c,o,id));
+    if(cl.some(x=>siMatch(c,x,id))&&!op.some(o=>siMatch(c,o,id)&&!(SI_ALIAS[id]||{})[o]&&siNorm(o)===siNorm(c.en))) return false;
+    return true; });
+  return {c:keep,n:courses.length-keep.length}; }catch(e){ return {c:courses,n:0}; } }
 function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id]; if(!S||SUNICE.target!==ds||!S.courses.length) return "";
-  const nm=c=>J(c.en||c.name,c.name), C=S.courses.filter(c=>c.name), U=S.courses.filter(c=>!c.name), sep=J(", ","・");
+  const SO=siOpen(id,S.courses), CC=SO.c; if(!CC.length) return "";
+  const nm=c=>J(c.en||c.name,c.name), C=CC.filter(c=>c.name), U=CC.filter(c=>!c.name), sep=J(", ","・");
   const lst=(a,n)=>a.length>n?a.slice(0,n).join(sep)+J(` e mais ${a.length-n}`,` ほか${a.length-n}`):a.join(sep);
   const hard=C.filter(c=>c.p2>=30).map(nm), crust=C.filter(c=>c.p2<30&&c.p2+c.p1>=30).map(nm), ok=C.filter(c=>c.p2+c.p1<30).map(nm);
   const uh=U.filter(c=>c.p2>=30).length, uc=U.filter(c=>c.p2<30&&c.p2+c.p1>=30).length;
   const D=J(["N","NE","L","SE","S","SO","O","NO"],["北","北東","東","南東","南","南西","西","北西"]), dir=a=>D[Math.round(a/45)%8];
-  const cnt={}; S.courses.forEach(c=>{ const k=dir(c.asp); cnt[k]=(cnt[k]||0)+1; }); const asp=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).join(J(" / ","・"));
+  const cnt={}; CC.forEach(c=>{ const k=dir(c.asp); cnt[k]=(cnt[k]||0)+1; }); const asp=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).join(J(" / ","・"));
   const sun=S.sunH.length?J(`sol forte das ${S.sunH[0]}h às ${S.sunH[S.sunH.length-1]+1}h`,`日差しが強いのは${S.sunH[0]}〜${S.sunH[S.sunH.length-1]+1}時`):J("pouco sol","日差しは弱め");
   const any=hard.length||crust.length||uh||uc;
   const dd=typeof DAY!=="undefined"&&DAY&&DAY[id], di=dd&&dd.time?dd.time.indexOf(ds):-1;
@@ -862,10 +882,10 @@ function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id
     if(ok.length) t+=J(`pouco risco → ${lst(ok,6)}`,`凍結の心配少なめ → ${lst(ok,6)}`);
     if(uh||uc) t+=J(`${C.length&&(hard.length||crust.length||ok.length)?" · ":""}pistas sem nome no mapa: ${uh?uh+" com aisu-bān":""}${uh&&uc?", ":""}${uc?uc+" com crosta":""}`,`　名前のないコース：${uh?"アイスバーン"+uh:""}${uh&&uc?"・":""}${uc?"カリカリ"+uc:""}`);
   }
-  t+=`<br><small>${J(`Pistas viradas mais para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは主に${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
+  t+=`<br><small>${SO.n?J(`Só as pistas abertas no último relatório oficial (${SO.n} fechada${SO.n>1?"s":""} fora da conta). `,`最新の公式発表で滑走可のコースのみ（クローズ${SO.n}本は除外）。`):""}${J(`Pistas viradas mais para ${asp}; na véspera ${sun}. Conta com a temperatura, a chuva, o sol em cada encosta e a sombra dos morros.`,`コースは主に${asp}向き。前日は${sun}。気温・雨・斜面ごとの日差しと山の影から計算。`)}</small></div>`;
   return t; }catch(e){ return ""; } }
 function iceLv(d,i){ try{ const S=typeof SUNICE!=="undefined"&&SUNICE&&SUNICE.spots&&d._id&&SUNICE.spots[d._id];
-  if(S&&SUNICE.target===d.time[i]&&S.courses.length){ const C=S.courses; return C.some(c=>c.p2>=30)?2:C.some(c=>c.p2+c.p1>=30)?1:0; }
+  if(S&&SUNICE.target===d.time[i]&&S.courses.length){ const C=siOpen(d._id,S.courses).c; return C.some(c=>c.p2>=30)?2:C.some(c=>c.p2+c.p1>=30)?1:0; }
   const z=iceZones(d,i); if(!z) return 0; return Math.max(0,...Object.values(z).map(e=>e&&e.lv||0)); }catch(e){ return 0; } }
 // Juntando gelo da manhã e neve pesada da tarde: a pista amolece ~1 h (crosta) ou ~2 h (gelo) depois que o ar passa de 0 ℃;
 // fica pesada (shaba) a partir da hora em que passa de +3 ℃. Temperatura hora a hora na altitude do meio da pista.
