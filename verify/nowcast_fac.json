@@ -1,27 +1,13 @@
 {
  "fac": {
-  "nozawa": 1.17,
-  "tsugaike": 0.88,
   "wakasa": 1.27,
-  "madarao": 1.0,
+  "happo": 1.09,
+  "nozawa": 1.17,
   "iwatake": 0.93,
-  "happo": 1.09
+  "madarao": 1.0,
+  "tsugaike": 0.88
  },
  "base": {
-  "nozawa": [
-   {
-    "d": "2026-12-29",
-    "real": 19,
-    "medido": 12.5
-   }
-  ],
-  "tsugaike": [
-   {
-    "d": "2026-12-29",
-    "real": 20,
-    "medido": 31.5
-   }
-  ],
   "wakasa": [
    {
     "d": "2026-12-27",
@@ -29,11 +15,18 @@
     "medido": 16.6
    }
   ],
-  "madarao": [
+  "happo": [
    {
     "d": "2026-12-29",
-    "real": 11,
-    "medido": 11.0
+    "real": 40,
+    "medido": 31.5
+   }
+  ],
+  "nozawa": [
+   {
+    "d": "2026-12-29",
+    "real": 19,
+    "medido": 12.5
    }
   ],
   "iwatake": [
@@ -43,10 +36,17 @@
     "medido": 31.5
    }
   ],
-  "happo": [
+  "madarao": [
    {
     "d": "2026-12-29",
-    "real": 40,
+    "real": 11,
+    "medido": 11.0
+   }
+  ],
+  "tsugaike": [
+   {
+    "d": "2026-12-29",
+    "real": 20,
     "medido": 31.5
    }
   ]
