@@ -50,7 +50,7 @@ NAMES = {"kotobiki": {451889536: "Cherry", 451889531: "Pine", 451889534: "Elm", 
 _C = lambda ja, en: (ja, en)
 NAMES["mizuho"] = {451884720: _C("ナスターコース", "Naster"), 451884732: _C("ビーチコース", "Beach"),
                    451884734: _C("スカイラインコース", "Skyline"), 451884744: _C("チェスナットコース", "Chestnut"),
-                   451884736: _C("ラビットコース", "Rabbit"),
+                   451884736: _C("ラビットコース", "Rabbit"), 451879079: _C("チェスナットコース", "Chestnut"),
                    451884721: None, 451884723: None, 451884724: None, 451884731: None, 451884737: None,
                    451884740: None, 451884742: None, 451884747: None}
 # Yawata (yawata191.com/course1, mapa visto da base: direita = norte): A pela borda norte, B no meio do alto,
@@ -313,7 +313,7 @@ def build_geo():
                 ja = m_[0] if m_ else (tg.get("piste:name") or tg.get("name"))
                 en = m_[1] if m_ else (tg.get("piste:name:en") or tg.get("name:en") or tg.get("name:ja-Latn") or tg.get("name:ja_rm") or (romaji(ja) if ja else None))
                 gk = ja or f"#{oid}"
-                G = groups.setdefault(gk, {"ja": ja, "en": en, "lv": tg.get("piste:difficulty"), "osm": [], "pts": []})
+                G = groups.setdefault(gk, {"ja": ja, "en": en, "lv": tg.get("piste:difficulty"), "osm": [], "pts": [], "man": bool(m_)})
                 if oid and oid not in G["osm"]:
                     G["osm"].append(oid)
                 s_, a_ = dem.slope_asp(i, j)
@@ -401,7 +401,7 @@ def main():
                 wat = W + RN; frz = NF >= 3 and TN <= -2   # água (mm) que entrou na neve: derretimento + chuva
                 c += 1; n2 += frz and wat >= 5; n1 += frz and 2 <= wat < 5
                 ss += math.sin(a) * math.sin(s); sc += math.cos(a) * math.sin(s); zs.append(z0)
-            res.append({"name": G["ja"], "en": tidy(G["en"], G["ja"]), "lv": G["lv"], "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
+            res.append({"name": G["ja"], "en": G["en"] if G.get("man") else tidy(G["en"], G["ja"]), "lv": G["lv"], "p2": round(100 * n2 / c), "p1": round(100 * n1 / c),
                         "asp": round(math.degrees(math.atan2(ss, sc)) % 360), "slp": round(math.degrees(math.atan(math.hypot(ss, sc) / c))),
                         "zmin": min(zs), "zmax": max(zs)})
         sunh = [x["hh"] for x in hrs if x["day"] and x["dir"] > 150]
