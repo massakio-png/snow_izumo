@@ -148,7 +148,7 @@ def hours_of(target):
 
 def main():
     now = datetime.datetime.now(JST)
-    target = now.date() + datetime.timedelta(1) if now.hour >= 16 else now.date()
+    target = now.date() + datetime.timedelta(1) if now.hour >= 17 else now.date()   # igual às páginas: amanhã só depois das 17h
     out_path = OUT
     if len(sys.argv) > 1:   # conferência de manhãs passadas: python nowcast.py 2026-12-27 verify/x.json
         target = datetime.date.fromisoformat(sys.argv[1]); now = datetime.datetime.combine(target, datetime.time(9, 59), JST)
