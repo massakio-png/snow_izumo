@@ -224,3 +224,21 @@ def mizuho(html):
     note = (" · ".join(wait) + ": abre depois da checagem de segurança") if wait else None
     return {"d": _now().strftime("%Y-%m-%d"), "h": None, "src": "site oficial", "open": opn, "closed": cls,
             "lifts": [lu, lt] if lt else None, "note": note, "cm": cm}
+
+
+# ---------- Daisen (daisen-mountain.jp/snow-conditions) ----------
+# Só lê o texto da página pública (sem chamar a API do site).
+def daisen(html):
+    t = _txt(html)
+    lifts = re.findall(r"((?:[A-Z]\d[A-Z]?|K3 ?/ ?K4|アクセス|アロー|G\d)[^ ]{0,30}?リフト[^ ]{0,12}|アローラ[^ ]{0,20}(?: [^ ]{0,20})?) (オープン|クローズ)", t)
+    if not lifts:
+        return None
+    up = re.search(r"(\d{4})/(\d{1,2})/(\d{1,2}) (\d{1,2}:\d\d)", t)
+    top = re.search(r"山頂 ?(\d+) ?cm", t); base = re.search(r"山麓 ?(\d+) ?cm", t)
+    op = [re.sub(r"リフト", "", n).strip() for n, s in lifts if s == "オープン"]
+    cl = [re.sub(r"リフト", "", n).strip() for n, s in lifts if s == "クローズ"]
+    d = f"{up.group(1)}-{int(up.group(2)):02d}-{int(up.group(3)):02d}" if up else _now().strftime("%Y-%m-%d")
+    return {"d": d, "h": up.group(4) if up else None, "src": "site oficial", "liftsOnly": True,
+            "open": op, "closed": cl, "lifts": [len(op), len(op) + len(cl)],
+            "cm": int(top.group(1)) if top else None,
+            "note": (f"Topo {top.group(1)} cm, base {base.group(1)} cm" if top and base else None)}
