@@ -593,5 +593,286 @@
     3.0
    ]
   }
+ },
+ "2026-12-30": {
+  "nozawa": {
+   "raw": 29.6,
+   "msm": 46.5,
+   "am": "Nozawa Onsen",
+   "jma": [
+    25.0,
+    30.0
+   ]
+  },
+  "romance": {
+   "raw": 27.3,
+   "msm": 27.6,
+   "am": "Nozawa Onsen",
+   "jma": [
+    30.0,
+    40.0
+   ]
+  },
+  "togari": {
+   "raw": 25.6,
+   "msm": 45.2,
+   "am": "Nozawa Onsen",
+   "jma": [
+    20.0,
+    25.0
+   ]
+  },
+  "madarao": {
+   "raw": 26.8,
+   "msm": 30.7,
+   "am": "Shinano-Machi",
+   "jma": [
+    30.0,
+    43.0
+   ]
+  },
+  "tangram": {
+   "raw": 26.8,
+   "msm": 32.5,
+   "am": "Shinano-Machi",
+   "jma": [
+    30.0,
+    43.0
+   ]
+  },
+  "goryu": {
+   "raw": 7.2,
+   "msm": 29.8,
+   "am": "Hakuba",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "iwatake": {
+   "raw": 6.7,
+   "msm": 14.5,
+   "am": "Hakuba",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "cortina": {
+   "raw": 7.1,
+   "msm": 28.7,
+   "am": "Hakuba",
+   "jma": [
+    7.0,
+    15.0
+   ]
+  },
+  "happo": {
+   "raw": 7.2,
+   "msm": 34.3,
+   "am": "Hakuba",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "tsugaike": {
+   "raw": 7.2,
+   "msm": 21.5,
+   "am": "Hakuba",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "arai": {
+   "raw": 37.4,
+   "msm": 66.8,
+   "am": "Sekiyama",
+   "jma": [
+    20.0,
+    25.0
+   ]
+  },
+  "charmant": {
+   "raw": 36.2,
+   "msm": 66.2,
+   "am": "Sekiyama",
+   "jma": [
+    20.0,
+    25.0
+   ]
+  },
+  "akakura": {
+   "raw": 26.8,
+   "msm": 41.8,
+   "am": "Shinano-Machi",
+   "jma": [
+    15.0,
+    20.0
+   ]
+  },
+  "shiga": {
+   "raw": 24.0,
+   "msm": 31.2,
+   "am": "Kasadake",
+   "jma": [
+    25.0,
+    30.0
+   ]
+  },
+  "meiho": {
+   "raw": 10.2,
+   "msm": 3.6,
+   "am": "Mumaya",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "takasu": {
+   "raw": 11.5,
+   "msm": 12.1,
+   "am": "Hirugano",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "dyna": {
+   "raw": 11.3,
+   "msm": 11.8,
+   "am": "Hirugano",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "whitepia": {
+   "raw": 11.6,
+   "msm": 8.4,
+   "am": "Hirugano",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "washigatake": {
+   "raw": 11.2,
+   "msm": 8.0,
+   "am": "Hirugano",
+   "jma": [
+    0.0,
+    7.0
+   ]
+  },
+  "kotobiki": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Akana",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "daisen": {
+   "raw": 0.6,
+   "msm": 0.0,
+   "am": "Mt. Daisen",
+   "jma": [
+    0.0,
+    3.0
+   ]
+  },
+  "masumizu": {
+   "raw": 0.7,
+   "msm": 0.0,
+   "am": "Mt. Daisen",
+   "jma": [
+    0.0,
+    3.0
+   ]
+  },
+  "mizuho": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Oasa",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "yawata": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Yawata",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "saioto": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Yawata",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "osorakan": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Mt. Uchiguro",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "megahira": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Mt. Uchiguro",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "wakasa": {
+   "raw": 5.1,
+   "msm": 0.6,
+   "am": "Uwano Highlands",
+   "jma": [
+    3.0,
+    12.0
+   ]
+  },
+  "osa": {
+   "raw": 0.0,
+   "msm": 0.0,
+   "am": "Yawata",
+   "jma": [
+    0.0,
+    0.0
+   ]
+  },
+  "hachikita": {
+   "raw": 4.8,
+   "msm": 0.5,
+   "am": "Uwano Highlands",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  },
+  "hachi": {
+   "raw": 4.8,
+   "msm": 0.5,
+   "am": "Uwano Highlands",
+   "jma": [
+    0.0,
+    10.0
+   ]
+  }
  }
 }
