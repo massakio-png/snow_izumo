@@ -942,7 +942,8 @@ function condAlerts(d,i,J){ try{
 }catch(e){ return ""; } }
 function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const now=new Date(Date.now()+9*3600e3), td=now.toISOString().slice(0,10), h=now.getUTCHours();
-  let i=d.time.indexOf(td); if(i<0) return ""; if(h>=17) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
+  // dia escolhido no painel; em "hoje", depois das 17h já mostra o dia seguinte (o dia de hoje acabou)
+  let i=d.time.indexOf(DSEL>0?selYMD():td); if(i<0) return ""; if(DSEL===0&&h>=17) i++; if(i>=d.time.length||d.sn_night[i]==null) return "";
   const sv=d.sn_night[i]||0, dv=d.sn_day?d.sn_day[i]:null, tmin=d.temperature_2m_min[i], rain=(d.rain_c&&d.rain_c[i])||0;
   const prv=(()=>{ let t=0; for(const k of [i-1,i-2]){ if(k<0) continue; t+=((d.sn_night&&d.sn_night[k])||0)+((d.sn_day&&d.sn_day[k])||0); } return Math.max(t*0.7, histNew(r.id,d.time[i])*0.7); })(); const {q,qc,pm}=snowQ(sv,dv,tmin,d.temperature_2m_max[i],rain,ISJA,prv);
   let rd;
@@ -962,7 +963,9 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const k9=CA.indexOf('<div class="det">'), caDet=k9>=0?CA.slice(k9+17).replace(/<\/div><\/div>$/,""):(CA.includes("resumo")?"":CA);   // só os detalhes (o resumo já está em cima)
   const det=[caDet, line850(night850(d._h,d.time[i]),PJ), nightUpd(r.id,d.time[i],PJ),
     `<div class="ln mut">${PJ("A faixa da neve mostra o quanto a previsão costuma errar. Estimativa para o meio da pista; confira as estradas no site da estação.","新雪の幅は予報のふだんの誤差。ゲレンデ中腹の目安です。道路は公式情報で確認を。")}</div>`].join("");
-  return `<div class="morn"><div class="mt">${d.time[i]===td?PJ(`🌅 Hoje (${dLab(d.time[i])})`,`🌅 今日（${dLab(d.time[i])}）`):PJ(`🌅 Amanhã (${dLab(d.time[i])})`,`🌅 明日（${dLab(d.time[i])}）`)}</div>
+  const tm=new Date(Date.parse(td)+864e5).toISOString().slice(0,10);
+  const ttl=d.time[i]===td?PJ(`🌅 Hoje (${dLab(d.time[i])})`,`🌅 今日（${dLab(d.time[i])}）`):d.time[i]===tm?PJ(`🌅 Amanhã (${dLab(d.time[i])})`,`🌅 明日（${dLab(d.time[i])}）`):PJ(`🌅 Previsão para ${dLab(d.time[i])}`,`🌅 ${dLab(d.time[i])}の予報`);
+  return `<div class="morn"><div class="mt">${ttl}</div>
     <div class="vdbig">${verdict(r.id,d,i,sv,PJ)}</div>
     <ul class="mlist">
       <li>❄️ <b>${PJ("Neve nova","新雪")}:</b> ${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,PJ)}${dvt}</li>
