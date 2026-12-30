@@ -1041,10 +1041,10 @@ function condAlerts(d,i,J){ try{
     else if(e0-s0>=1) win=J(`janela curta, por volta das ${s0}h`,`良い時間は短く${s0}時ごろ`);
     else win=J("não há um horário realmente bom","滑りやすい時間はほとんどない");
     {   // sempre: o resumo é o centro do quadro da manhã
-      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte no alto da montanha.":""}${rain?" Leve roupa impermeável.":""}`,
-        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"山の上部は強風。":""}${rain?"防水ウェアを。":""}`)); } }
+      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
+        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
   // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
-  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり`));
+  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
   if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
   // Tudo numa coisa só: o resumo do dia em cima e o resto (gelo por pista, porquê do gelo, vento) como detalhe dele.
   const si=typeof sunIceLine==="function"&&d._id?sunIceLine(d._id,d.time[i],J):"";

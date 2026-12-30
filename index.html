@@ -926,10 +926,10 @@ function condAlerts(d,i,J){ try{
     if(dsnS>=3) pmS=(pmS?pmS+"; ":"")+J(`neva durante o dia`,`日中も雪`);
     d._plan=d._plan||{}; d._plan[i]={am:amS,pm:pmS,win,windy,rain:!!rain};
     {   // sempre: o resumo é o centro do quadro da manhã
-      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte no alto da montanha.":""}${rain?" Leve roupa impermeável.":""}`,
-        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"山の上部は強風。":""}${rain?"防水ウェアを。":""}`)); } }
+      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
+        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
   // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
-  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり`));
+  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
   if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
   // Tudo numa coisa só: o resumo do dia em cima e o resto (gelo por pista, porquê do gelo, vento) como detalhe dele.
   const si=typeof sunIceLine==="function"&&d._id?sunIceLine(d._id,d.time[i],J):"";
@@ -972,7 +972,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
       ${P.am?`<li>🎿 <b>${PJ("Pista cedo","朝のゲレンデ")}:</b> ${up(P.am)}</li>`:""}
       ${P.pm?`<li>${P.rain?"🌧️":"🕑"} <b>${PJ("Depois","その後")}:</b> ${up(P.pm)}</li>`:""}
       ${win?`<li>⏰ <b>${PJ("Melhor horário","おすすめ")}:</b> ${win}</li>`:""}
-      ${P.windy?`<li>🌬️ <b>${PJ("Vento forte","強風")}:</b> ${PJ("sobretudo no alto da montanha","特に山の上部")}</li>`:""}
+      ${P.windy?`<li>🌬️ <b>${PJ("Vento forte","強風")}:</b> ${PJ("os lifts do alto podem parar","上部リフトは運休の可能性")}</li>`:""}
       ${P.rain?`<li>🧥 ${PJ("Leve roupa impermeável","防水ウェアを")}</li>`:""}
       <li>🚗 <b>${PJ("Estrada","道路")}:</b> ${road}</li>
     </ul>
