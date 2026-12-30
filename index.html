@@ -856,10 +856,11 @@ function verdict(id,d,i,sv,J){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SN
   const wd=d.wind_speed_10m_max&&d.wind_speed_10m_max[i], gu=d.wind_gusts_10m_max&&d.wind_gusts_10m_max[i];
   const wn=wd!=null&&(wd>=8||(wd>=5&&gu!=null&&gu>=15))?J(" · vento forte","・強風"):"";
   let v;
-  if(sd&&sd.rain>=1&&sd.r0<=10) v=J("👎 Dia ruim: chuva quase o dia todo","👎 ほぼ一日中雨で滑走には不向き");
-  else if(sd&&sd.rain>=1) v=J(`👌 Vale só de manhã (até as ${sd.r0}h)`,`👌 行くなら午前中（${sd.r0}時まで）`);
+  if(sd&&sd.rain>=1&&sd.r0<=10) v=J("👎 Chuva o dia todo: melhor não ir","👎 一日中雨：行かないほうがよい");
+  else if(sd&&sd.rain>=1) v=J(`👌 Bom até as ${sd.r0}h; depois chove`,`👌 ${sd.r0}時まではよい、その後は雨`);
   else if(lv===2&&w&&w.a==null&&d.sn_day&&(d.sn_day[i]||0)>=5) v=J("⚠️ Gelo cedo; melhora com a neve que cai durante o dia","⚠️ 朝はアイスバーン、日中の雪で少しずつ回復");
-  else if(lv===2&&w&&w.a==null) v=J("⚠️ Só para quem tem boa técnica: gelo o dia todo","⚠️ 一日中アイスバーン：上級者向け");
+  else if(lv===2&&w&&w.a==null) v=J("⚠️ Pista dura o dia todo: só para quem tem boa técnica","⚠️ 一日中固いバーン：上級者向け");
+  else if(sd&&sd.tx!=null&&sd.tx>=3&&sd.t3&&sv<3) v=J(`🙂 Bom até as ${sd.t3}h; depois a neve fica pesada`,`🙂 ${sd.t3}時まではよい、その後は重い雪`);
   else if(sv>=3&&iceLv(d,i)&&sv<10) v=J("⚠️ Neve nova fina sobre gelo: bom só cedo","⚠️ 薄い新雪の下はアイスバーン：朝のうちだけ");
   else if(sv>=3&&iceLv(d,i)) v=J("👍 Neve nova, com gelo por baixo","👍 新雪あり（下はアイスバーン）");
   else if(sv>=10) v=J("👍 Dia bom: neve nova","👍 新雪で良い日");
