@@ -856,8 +856,7 @@ function verdict(id,d,i,sv,J){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SN
   const wd=d.wind_speed_10m_max&&d.wind_speed_10m_max[i], gu=d.wind_gusts_10m_max&&d.wind_gusts_10m_max[i];
   const wn=wd!=null&&(wd>=8||(wd>=5&&gu!=null&&gu>=15))?J(" · vento forte","・強風"):"";
   let v;
-  if(L&&L[0]===0) v=J("⛔ Nenhum lift funcionando no último relatório","⛔ 最新発表では運行リフトなし");
-  else if(sd&&sd.rain>=1&&sd.r0<=10) v=J("👎 Dia ruim: chuva quase o dia todo","👎 ほぼ一日中雨で滑走には不向き");
+  if(sd&&sd.rain>=1&&sd.r0<=10) v=J("👎 Dia ruim: chuva quase o dia todo","👎 ほぼ一日中雨で滑走には不向き");
   else if(sd&&sd.rain>=1) v=J(`👌 Vale só de manhã (até as ${sd.r0}h)`,`👌 行くなら午前中（${sd.r0}時まで）`);
   else if(lv===2&&w&&w.a==null&&d.sn_day&&(d.sn_day[i]||0)>=5) v=J("⚠️ Gelo cedo; melhora com a neve que cai durante o dia","⚠️ 朝はアイスバーン、日中の雪で少しずつ回復");
   else if(lv===2&&w&&w.a==null) v=J("⚠️ Só para quem tem boa técnica: gelo o dia todo","⚠️ 一日中アイスバーン：上級者向け");
@@ -867,7 +866,7 @@ function verdict(id,d,i,sv,J){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SN
   else if(sv>=3) v=J("🙂 Bom: um pouco de neve nova","🙂 少し新雪あり");
   else if(lv) v=J("🙂 Normal: dura cedo, melhora depois","🙂 朝は固いが、その後は滑りやすい");
   else v=J("🙂 Dia normal","🙂 普通のコンディション");
-  return `<b>${v}</b>${wn}${lt}`; }catch(e){ return ""; } }
+  return `<b>${v}</b>${wn}`; }catch(e){ return ""; } }
 function mergeMorn(CA,vd,extra){ const ex=extra.filter(x=>x&&x.replace(/<[^>]+>/g,"").trim()).map(x=>`<div>${x}</div>`).join("");
   if(!CA.includes("resumo")) return CA+extra.join("");
   let h=CA.replace('<div class="ln al resumo">',`<div class="ln al resumo"><div class="vd">${vd}</div>`);
@@ -927,10 +926,10 @@ function condAlerts(d,i,J){ try{
     if(dsnS>=3) pmS=(pmS?pmS+"; ":"")+J(`neva durante o dia`,`日中も雪`);
     d._plan=d._plan||{}; d._plan[i]={am:amS,pm:pmS,win,windy,rain:!!rain};
     {   // sempre: o resumo é o centro do quadro da manhã
-      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
-        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
+      out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte no alto da montanha.":""}${rain?" Leve roupa impermeável.":""}`,
+        `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"山の上部は強風。":""}${rain?"防水ウェアを。":""}`)); } }
   // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
-  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas; os lifts do alto podem parar`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり。上部リフトは運休の可能性`));
+  if(wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15))) out.push(J(`🌬️ Vento forte (médio até ${R(wind)} m/s${gust!=null?`, rajadas ${R(gust)} m/s`:""}): crosta de vento nas áreas abertas e acúmulo (fukidamari) atrás das cristas`,`🌬️ 強風（平均${R(wind)}m/s${gust!=null?`・最大瞬間${R(gust)}m/s`:""}）：開けた斜面はウインドクラスト、尾根の陰は吹き溜まり`));
   if(spring&&tmax!=null&&tmax>=5&&tmin!=null&&tmin<=-1) out.push(J(`🌸 Zarame (neve granulada): dia quente e noite fria → dura de manhã cedo, boa perto do meio-dia`,`🌸 ザラメ雪：暖かい日中と冷える夜。朝いちは固く、昼前後が滑りやすい`));
   // Tudo numa coisa só: o resumo do dia em cima e o resto (gelo por pista, porquê do gelo, vento) como detalhe dele.
   const si=typeof sunIceLine==="function"&&d._id?sunIceLine(d._id,d.time[i],J):"";
@@ -973,7 +972,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
       ${P.am?`<li>🎿 <b>${PJ("Pista cedo","朝のゲレンデ")}:</b> ${up(P.am)}</li>`:""}
       ${P.pm?`<li>${P.rain?"🌧️":"🕑"} <b>${PJ("Depois","その後")}:</b> ${up(P.pm)}</li>`:""}
       ${win?`<li>⏰ <b>${PJ("Melhor horário","おすすめ")}:</b> ${win}</li>`:""}
-      ${P.windy?`<li>🌬️ <b>${PJ("Vento forte","強風")}:</b> ${PJ("os lifts do alto podem parar","上部リフトは運休の可能性")}</li>`:""}
+      ${P.windy?`<li>🌬️ <b>${PJ("Vento forte","強風")}:</b> ${PJ("sobretudo no alto da montanha","特に山の上部")}</li>`:""}
       ${P.rain?`<li>🧥 ${PJ("Leve roupa impermeável","防水ウェアを")}</li>`:""}
       <li>🚗 <b>${PJ("Estrada","道路")}:</b> ${road}</li>
     </ul>
