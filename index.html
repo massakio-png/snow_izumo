@@ -915,7 +915,17 @@ function condAlerts(d,i,J){ try{
     else if(e0-s0>=2) win=J(`melhor das ${s0}h às ${e0}h`,`おすすめは${s0}時〜${e0}時`);
     else if(e0-s0>=1) win=J(`janela curta, por volta das ${s0}h`,`良い時間は短く${s0}時ごろ`);
     else win=J("não há um horário realmente bom","滑りやすい時間はほとんどない");
-    d._plan=d._plan||{}; d._plan[i]={am,pm,win,windy,rain:!!rain};   // para o quadro simples da manhã
+    // versão curta e sem termos técnicos, para o quadro simples da manhã
+    const amS=sn>=3&&under?(sn<10?J("pouca neve nova sobre gelo","薄い新雪の下は氷"):J(`neve nova (~${R(sn)} cm) sobre gelo`,`新雪（約${R(sn)}cm）の下は氷`))
+      :sn>=3?J(`neve nova (~${R(sn)} cm)`,`新雪（約${R(sn)}cm）`)
+      :lvI&&soft==null?J(`${lvI===2?"gelo":"crosta dura"} o dia todo (frio)`,`一日中${lvI===2?"アイスバーン":"カリカリ"}`)
+      :lvI?J(`${lvI===2?"gelo":"crosta dura"} até umas ${soft}h`,`${soft}時ごろまで${lvI===2?"アイスバーン":"カリカリ"}`)
+      :noFrz?J("neve mole e úmida","緩く湿った雪"):J("boa","良好");
+    const dsnS=d.sn_day?d.sn_day[i]||0:0;
+    let pmS=rain?(r0<=10?J("chuva quase o dia todo","ほぼ一日中雨"):J(`chuva a partir das ${r0}h, a neve fica encharcada`,`${r0}時ごろから雨で雪はびしょびしょ`))
+      :heavy?J(`a partir das ${heavy}h a neve fica pesada`,`${heavy}時ごろから重い雪に`):"";
+    if(dsnS>=3) pmS=(pmS?pmS+"; ":"")+J(`neva durante o dia`,`日中も雪`);
+    d._plan=d._plan||{}; d._plan[i]={am:amS,pm:pmS,win,windy,rain:!!rain};
     {   // sempre: o resumo é o centro do quadro da manhã
       out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
         `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
@@ -948,7 +958,7 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const P=(d._plan||{})[i]||{}, up=t=>t?t[0].toUpperCase()+t.slice(1):"";
   const dvt=dv!=null&&dv>=0.5?PJ(` · mais ~${fmtM(dv)} cm durante o dia`,`・日中も約${fmtM(dv)}cm`):"";
   const road=sv>=0.5?PJ("neve e gelo: pneu de neve obrigatório, leve correntes","雪道・凍結：スタッドレス必須、チェーン携行"):tmin<=0?PJ("gelo de manhã e à noite: pneu de neve obrigatório","朝晩は凍結：スタッドレス必須"):PJ("pouco risco de gelo","凍結の心配は少なめ");
-  const win=P.win?up(P.win.replace(/^melhor /,"")):"";
+  const win=P.win?up(P.win.replace(/^melhor /,"").replace(/ \(.*\)$/,"").replace(/: borda afiada.*$/,"")):"";
   const k9=CA.indexOf('<div class="det">'), caDet=k9>=0?CA.slice(k9+17).replace(/<\/div><\/div>$/,""):(CA.includes("resumo")?"":CA);   // só os detalhes (o resumo já está em cima)
   const det=[caDet, line850(night850(d._h,d.time[i]),PJ), nightUpd(r.id,d.time[i],PJ),
     `<div class="ln mut">${PJ("A faixa da neve mostra o quanto a previsão costuma errar. Estimativa para o meio da pista; confira as estradas no site da estação.","新雪の幅は予報のふだんの誤差。ゲレンデ中腹の目安です。道路は公式情報で確認を。")}</div>`].join("");
