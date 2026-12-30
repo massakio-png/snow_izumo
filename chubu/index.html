@@ -929,7 +929,8 @@ function siOpen(id,courses){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW
   return {c:keep,n:courses.length-keep.length}; }catch(e){ return {c:courses,n:0}; } }
 function sunIceLine(id,ds,J){ try{ const S=SUNICE&&SUNICE.spots&&SUNICE.spots[id]; if(!S||SUNICE.target!==ds||!S.courses.length) return "";
   const SO=siOpen(id,S.courses), CC=SO.c; if(!CC.length) return "";
-  const nm=c=>J(c.en||c.name,c.name), C=CC.filter(c=>c.name), U=CC.filter(c=>!c.name), sep=J(", ","・");
+  const PTN=(()=>{ const m={}; for(const [pt,ja] of Object.entries(SI_JA)) m[siNorm(ja).replace(/(コース|ゲレンデ)$/,"")]=pt; return m; })();   // nome oficial do relatório, quando houver
+  const nm=c=>J(PTN[siNorm(c.name).replace(/(コース|ゲレンデ)$/,"")]||c.en||c.name,c.name), C=CC.filter(c=>c.name), U=CC.filter(c=>!c.name), sep=J(", ","・");
   const lst=(a,n)=>a.length>n?a.slice(0,n).join(sep)+J(` e mais ${a.length-n}`,` ほか${a.length-n}`):a.join(sep);
   const hard=C.filter(c=>c.p2>=30).map(nm), crust=C.filter(c=>c.p2<30&&c.p2+c.p1>=30).map(nm), ok=C.filter(c=>c.p2+c.p1<30).map(nm);
   const uh=U.filter(c=>c.p2>=30).length, uc=U.filter(c=>c.p2<30&&c.p2+c.p1>=30).length;
