@@ -966,8 +966,12 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
   else if(tmin<=0) r="🧊 朝晩は路面凍結に注意：スタッドレス必須";
   else r="🛣️ 凍結の心配は少なめ（冬用タイヤで）";
   const CA=condAlerts(d,i,(p,j)=>j);   // resumo do dia + detalhes (o resumo já fala da tarde)
+  // "Tipo de neve" combinando com o resumo: se a manhã tem crosta/gelo ou a noite não congela, diz isso (e a chuva da tarde)
+  const QQ=(()=>{ if(!CA.includes("resumo")) return q; const Jx=((p,j)=>j); const sd=skiDay(d,d.time[i]), lv=sv<3?iceLv(d,i):0;
+    let t=q; if(lv===2) t=Jx("Gelo (aisu-bān) cedo","朝はアイスバーン"); else if(lv===1) t=Jx("Crosta dura cedo","朝はカリカリ"); else if(sd&&sd.nmin!=null&&sd.nmin>0&&sv<3) t=Jx("Mole e úmida","緩く湿った雪");
+    if(sd&&sd.rain>=1) t+=Jx(` · chuva ${sd.r0<=10?"o dia todo":"a partir das "+sd.r0+"h"}`,`・${sd.r0<=10?"一日中雨":sd.r0+"時から雨"}`); return t; })();
   return `<div class="cbox morn"><div class="ct2">🌅 ${d.time[i]===td?"今朝":"明日の朝"}の予報（${dl(d.time[i])}）</div>
-    <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,(p,j)=>j)}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${q}</b></div></div>
+    <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,(p,j)=>j)}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${QQ}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     ${CA.includes("resumo")?"":`<div class="ln">🕑 午後の雪：${pm}</div>`}
     ${line850(night850(d._h,d.time[i]),(p,j)=>j)}
