@@ -333,6 +333,7 @@
 .nupd .up{color:#0284c7}.nupd .dn{color:#c2410c}
 .mp{display:block;font-size:.62em;font-weight:600;opacity:.75;margin-top:1px}
 .resumo .vd{margin-bottom:3px}.resumo .det{margin-top:4px;padding-left:8px;border-left:2px solid rgba(128,128,128,.35);font-size:.9em;opacity:.9}.resumo .det>div{margin:2px 0}
+.vdbig{font-size:1.05em;margin:6px 0 4px}.mlist{margin:4px 0 6px;padding-left:4px;list-style:none}.mlist li{margin:3px 0;line-height:1.4}.mdet{margin-top:6px}.mdet summary{cursor:pointer;font-size:.9em;opacity:.8}.mdet .ln{font-size:.92em}
 </style>
 </head>
 <body>
@@ -914,6 +915,7 @@ function condAlerts(d,i,J){ try{
     else if(e0-s0>=2) win=J(`melhor das ${s0}h às ${e0}h`,`おすすめは${s0}時〜${e0}時`);
     else if(e0-s0>=1) win=J(`janela curta, por volta das ${s0}h`,`良い時間は短く${s0}時ごろ`);
     else win=J("não há um horário realmente bom","滑りやすい時間はほとんどない");
+    d._plan=d._plan||{}; d._plan[i]={am,pm,win,windy,rain:!!rain};   // para o quadro simples da manhã
     {   // sempre: o resumo é o centro do quadro da manhã
       out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
         `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
@@ -942,13 +944,27 @@ function morningBlock(r){ const d=DAY&&DAY[r.id]; if(!d||!d.sn_night) return "";
   const QQ=(()=>{ if(!CA.includes("resumo")) return q; const Jx=PJ; const sd=skiDay(d,d.time[i]), lv=sv<3?iceLv(d,i):0;
     let t=q; if(lv===2) t=Jx("Gelo (aisu-bān) cedo","朝はアイスバーン"); else if(lv===1) t=Jx("Crosta dura cedo","朝はカリカリ"); else if(sd&&sd.nmin!=null&&sd.nmin>0&&sv<3) t=Jx("Mole e úmida","緩く湿った雪");
     if(sd&&sd.rain>=1) t+=Jx(` · chuva ${sd.r0<=10?"o dia todo":"a partir das "+sd.r0+"h"}`,`・${sd.r0<=10?"一日中雨":sd.r0+"時から雨"}`); return t; })();
-  return `<div class="morn"><div class="mt">${d.time[i]===td?PJ(`🌅 Previsão para hoje cedo (${dLab(d.time[i])})`,`🌅 今朝の予報（${dLab(d.time[i])}）`):PJ(`🌅 Previsão para amanhã cedo (${dLab(d.time[i])})`,`🌅 明日の朝の予報（${dLab(d.time[i])}）`)}</div>
-    <div class="mgr"><div><small>${PJ("🌙 Neve nova da noite (16h da véspera–9h)","🌙 夜のあいだの新雪（前日16時〜9時）")}</small><b>${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,PJ)}</b></div><div><small>${PJ("Tipo de neve","雪質")}</small><b class="q${qc}">${QQ}</b></div></div>
-    ${dv!=null?`<div class="ln">${PJ("☀️ Neve durante o dia (9h–16h): ","☀️ この日の日中（9時〜16時）に降る雪：")}<b>${dv>=0.5?fmtM(dv)+" cm":PJ("quase 0","ほぼ0")}</b></div>`:""}
-    ${CA.includes("resumo")?"":`<div class="ln">${PJ("🕑 Neve à tarde: ","🕑 午後の雪：")}${pm}</div>`}
-    ${mergeMorn(CA,verdict(r.id,d,i,sv,PJ),[line850(night850(d._h,d.time[i]),PJ),`<div class="ln">${rd}</div>`,nightUpd(r.id,d.time[i],PJ)])}
+  // ===== Quadro simples: o veredito e 5 linhas curtas; o técnico fica em "Ver detalhes" =====
+  const P=(d._plan||{})[i]||{}, up=t=>t?t[0].toUpperCase()+t.slice(1):"";
+  const dvt=dv!=null&&dv>=0.5?PJ(` · mais ~${fmtM(dv)} cm durante o dia`,`・日中も約${fmtM(dv)}cm`):"";
+  const road=sv>=0.5?PJ("neve e gelo: pneu de neve obrigatório, leve correntes","雪道・凍結：スタッドレス必須、チェーン携行"):tmin<=0?PJ("gelo de manhã e à noite: pneu de neve obrigatório","朝晩は凍結：スタッドレス必須"):PJ("pouco risco de gelo","凍結の心配は少なめ");
+  const win=P.win?up(P.win.replace(/^melhor /,"")):"";
+  const k9=CA.indexOf('<div class="det">'), caDet=k9>=0?CA.slice(k9+17).replace(/<\/div><\/div>$/,""):(CA.includes("resumo")?"":CA);   // só os detalhes (o resumo já está em cima)
+  const det=[caDet, line850(night850(d._h,d.time[i]),PJ), nightUpd(r.id,d.time[i],PJ),
+    `<div class="ln mut">${PJ("A faixa da neve mostra o quanto a previsão costuma errar. Estimativa para o meio da pista; confira as estradas no site da estação.","新雪の幅は予報のふだんの誤差。ゲレンデ中腹の目安です。道路は公式情報で確認を。")}</div>`].join("");
+  return `<div class="morn"><div class="mt">${d.time[i]===td?PJ(`🌅 Hoje (${dLab(d.time[i])})`,`🌅 今日（${dLab(d.time[i])}）`):PJ(`🌅 Amanhã (${dLab(d.time[i])})`,`🌅 明日（${dLab(d.time[i])}）`)}</div>
+    <div class="vdbig">${verdict(r.id,d,i,sv,PJ)}</div>
+    <ul class="mlist">
+      <li>❄️ <b>${PJ("Neve nova","新雪")}:</b> ${rangeTxt(sv,"chugoku",(night850(d._h,d.time[i])||{}).f>1.05,PJ)}${dvt}</li>
+      ${P.am?`<li>🎿 <b>${PJ("Pista cedo","朝のゲレンデ")}:</b> ${up(P.am)}</li>`:""}
+      ${P.pm?`<li>${P.rain?"🌧️":"🕑"} <b>${PJ("Depois","その後")}:</b> ${up(P.pm)}</li>`:""}
+      ${win?`<li>⏰ <b>${PJ("Melhor horário","おすすめ")}:</b> ${win}</li>`:""}
+      ${P.windy?`<li>🌬️ <b>${PJ("Vento forte","強風")}:</b> ${PJ("os lifts do alto podem parar","上部リフトは運休の可能性")}</li>`:""}
+      ${P.rain?`<li>🧥 ${PJ("Leve roupa impermeável","防水ウェアを")}</li>`:""}
+      <li>🚗 <b>${PJ("Estrada","道路")}:</b> ${road}</li>
+    </ul>
     ${departBlock(r,d.time[i],sv,tmin)}
-    <div class="ln mut">${PJ("A faixa mostra o quanto a previsão costuma errar (conferida com os medidores de neve). ","幅は、予報がふだんどのくらい外れるかを示します（積雪計で確認）。")}${PJ("Estimativa pela temperatura e neve previstas na altitude do meio da pista. Confira a situação real das estradas no site da estação e nas informações de trânsito.","予報（ゲレンデ中腹の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。")}</div></div>`; }
+    <details class="mdet"><summary>${PJ("Ver detalhes (gelo por pista, madrugada, explicação)","くわしく（コース別の凍結・夜間の更新・説明）")}</summary>${det}</details></div>`; }
 // ===== Comparar previsões (modelos), igual à página 遠征 =====
 const MODELS=[["jma_seamless",PJ("Japão (JMA)","日本（気象庁）")],["ecmwf_ifs025",PJ("Europa (ECMWF)","欧州（ECMWF）")],["gfs_seamless",PJ("EUA (GFS)","米国（GFS）")],["metno",PJ("Noruega (MET)","ノルウェー")]];
 const MODC={};
