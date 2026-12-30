@@ -267,7 +267,7 @@
 .nupd .nt{font-weight:800;font-size:.85rem;margin-bottom:3px}
 .nupd .up{color:#0284c7}.nupd .dn{color:#c2410c}
 .mp{display:block;font-size:.62em;font-weight:600;opacity:.75;margin-top:1px}
-.resumo .det{margin-top:4px;padding-left:8px;border-left:2px solid rgba(128,128,128,.35);font-size:.9em;opacity:.9}.resumo .det>div{margin:2px 0}
+.resumo .vd{margin-bottom:3px}.resumo .det{margin-top:4px;padding-left:8px;border-left:2px solid rgba(128,128,128,.35);font-size:.9em;opacity:.9}.resumo .det>div{margin:2px 0}
 </style>
 </head>
 <body class="noexp">
@@ -968,6 +968,26 @@ function skiDay(d,ds){ try{ const h=d._h; if(!h) return null; const pd=new Date(
     if((dd===pd&&hh>=20)||(dd===ds&&hh<=7)){ if(nmin==null||T<nmin) nmin=T; } });
   let t3=null; h.time.forEach((t,k)=>{ const hh=+t.slice(11,13); if(t3==null&&t.slice(0,10)===ds&&hh>=10&&hh<=16&&h.temperature_2m[k]>=3) t3=hh; });
   return {tx,rain,r0,rh,nmin,fl,t3}; }catch(e){ return null; } }
+// ===== Veredito do dia + juntar tudo num bloco só (resumo, gelo, chuva, vento, neve, estrada, atualização da madrugada) =====
+function verdict(id,d,i,sv,J){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].pistas, sd=skiDay(d,d.time[i]), lv=sv<3?iceLv(d,i):0, w=lv?dayWin(d,i,lv):null;
+  const L=p&&p.lifts, lt=L?J(` · ${L[0]} de ${L[1]} lifts no último relatório`,`・最新発表のリフト${L[0]}/${L[1]}基`):"";
+  const wd=d.wind_speed_10m_max&&d.wind_speed_10m_max[i], gu=d.wind_gusts_10m_max&&d.wind_gusts_10m_max[i];
+  const wn=wd!=null&&(wd>=8||(wd>=5&&gu!=null&&gu>=15))?J(" · vento forte","・強風"):"";
+  let v;
+  if(L&&L[0]===0) v=J("⛔ Nenhum lift funcionando no último relatório","⛔ 最新発表では運行リフトなし");
+  else if(sd&&sd.rain>=1&&sd.r0<=10) v=J("👎 Dia ruim: chuva quase o dia todo","👎 ほぼ一日中雨で滑走には不向き");
+  else if(sd&&sd.rain>=1) v=J(`👌 Vale só de manhã (até as ${sd.r0}h)`,`👌 行くなら午前中（${sd.r0}時まで）`);
+  else if(lv===2&&w&&w.a==null) v=J("⚠️ Só para quem tem boa técnica: gelo o dia todo","⚠️ 一日中アイスバーン：上級者向け");
+  else if(sv>=10) v=J("👍 Dia bom: neve nova","👍 新雪で良い日");
+  else if(sv>=3) v=J("🙂 Bom: um pouco de neve nova","🙂 少し新雪あり");
+  else if(lv) v=J("🙂 Normal: dura cedo, melhora depois","🙂 朝は固いが、その後は滑りやすい");
+  else v=J("🙂 Dia normal","🙂 普通のコンディション");
+  return `<b>${v}</b>${wn}${lt}`; }catch(e){ return ""; } }
+function mergeMorn(CA,vd,extra){ const ex=extra.filter(x=>x&&x.replace(/<[^>]+>/g,"").trim()).map(x=>`<div>${x}</div>`).join("");
+  if(!CA.includes("resumo")) return CA+extra.join("");
+  let h=CA.replace('<div class="ln al resumo">',`<div class="ln al resumo"><div class="vd">${vd}</div>`);
+  if(!ex) return h;
+  return h.includes('<div class="det">')?h.replace(/<\/div><\/div>$/,`${ex}</div></div>`):h.replace(/<\/div>$/,`<div class="det">${ex}</div></div>`); }
 function condAlerts(d,i,J){ try{
   const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
   const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
@@ -1006,7 +1026,7 @@ function condAlerts(d,i,J){ try{
     else if(e0-s0>=2) win=J(`melhor das ${s0}h às ${e0}h`,`おすすめは${s0}時〜${e0}時`);
     else if(e0-s0>=1) win=J(`janela curta, por volta das ${s0}h`,`良い時間は短く${s0}時ごろ`);
     else win=J("não há um horário realmente bom","滑りやすい時間はほとんどない");
-    if(lvI||under||rain||heavy||noFrz||windy||sn>=3){
+    {   // sempre: o resumo é o centro do quadro da manhã
       out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
         `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
   // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
@@ -1038,10 +1058,7 @@ function morningBox(id){ const d=DAY&&DAY[id]; if(!d) return "";
     <div class="mgr"><div><small>🌙 夜のあいだの新雪（前日16時〜9時）</small><b>${rangeTxt(sv,"ensei",(night850(d._h,d.time[i])||{}).f>1.05,(p,j)=>j)}</b>${(()=>{ const w=d.sn_night_w&&d.sn_night_w[i]; const r=wrange(sv,w); return sv>=1&&r?`<em><span class="wl">風が当たる場所 約${fmt(sv-r.l)}cm</span>／<span style="color:#1864ab">吹きだまり 約${fmt(sv+r.g)}cm</span></em>`:""; })()}</div><div><small>雪質</small><b class="q${qc}">${QQ}</b></div></div>
     ${(()=>{ const dv=d.sn_day&&d.sn_day[i]; if(dv==null) return ""; return `<div class="ln">☀️ この日の日中（9時〜16時）に降る雪：<b>${dv>=0.5?fmt(dv)+" cm":"ほぼ0"}</b>${SM==="day"?"<br><span class=\"mut\">※ いま表は「☀️ 日中の降雪」を表示中なので、表の数字はこちらと同じです。上の🌙は夜のあいだの分です。</span>":""}</div>`; })()}
     ${CA.includes("resumo")?"":`<div class="ln">🕑 午後の雪：${pm}</div>`}
-    ${line850(night850(d._h,d.time[i]),(p,j)=>j)}
-    ${nightUpd(id,d.time[i],(p,j)=>j)}
-    ${CA}
-    <div class="ln">${r}</div>
+    ${mergeMorn(CA,verdict(id,d,i,sv,(p,j)=>j),[line850(night850(d._h,d.time[i]),(p,j)=>j),`<div class="ln">${r}</div>`,nightUpd(id,d.time[i],(p,j)=>j)])}
     ${(()=>{ const raw=d.sn_night_raw&&d.sn_night_raw[i]; return raw!=null&&raw-sv>=1?`<div class="ln">🌧️ 降ったあとの雨や気温上昇で、新雪のうち約${fmt(raw-sv)}cmがとけたり沈んだりする見込み（降った量は約${fmt(raw)}cm）</div>`:""; })()}
     <div class="ln mut">新雪の幅は、予報がふだんどのくらい外れるかを示します（アメダスの積雪計で確認）。予報（${ALT==="base"?"山麓":ALT==="top"?"山頂":"中腹"}の標高）の気温と雪の量から出した目安です。道路の実際の状況はスキー場や道路情報で確認してください。</div></div>`; }
 function showCard(id){
