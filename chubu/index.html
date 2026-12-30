@@ -986,7 +986,10 @@ function condAlerts(d,i,J){ try{
     const noFrz=SD&&SD.nmin!=null&&SD.nmin>0, windy=wind!=null&&(wind>=8||(wind>=5&&gust!=null&&gust>=15));
     const ic=lvI===2?J("com gelo (aisu-bān)","アイスバーン"):J("com crosta dura","カリカリ");
     let am;   // como a pista está de manhã
-    if(sn>=3) am=J(`neve nova (~${R(sn)} cm)`,`新雪（約${R(sn)}cm）`);
+    const under=sn>=3?iceLv(d,i):0;   // gelo por baixo da neve nova
+    if(sn>=3&&under) am=sn<10?J(`neve nova fina (~${R(sn)} cm) sobre base de gelo: nas partes mais usadas e nas curvas o gelo aparece logo`,`薄い新雪（約${R(sn)}cm）の下はアイスバーン：よく滑られる所やターンで氷が出やすい`)
+                               :J(`neve nova (~${R(sn)} cm) sobre base de gelo: boa camada, mas onde for raspada aparece o gelo`,`新雪（約${R(sn)}cm）の下はアイスバーン：層は十分だが削れた所は氷`);
+    else if(sn>=3) am=J(`neve nova (~${R(sn)} cm)`,`新雪（約${R(sn)}cm）`);
     else if(lvI&&soft==null) am=J(`${ic} que não amolece (dia frio)`,`${ic}、日中も緩まない`);
     else if(lvI) am=J(`${ic}, que amolece por volta das ${soft}h`,`${ic}、${soft}時ごろ緩む`);
     else if(noFrz) am=J("neve mole e úmida (a noite não congela)","前夜も凍らず緩く湿った雪");
@@ -998,10 +1001,11 @@ function condAlerts(d,i,J){ try{
     const s0=lvI&&soft!=null&&sn<3?soft:8, e0=rain?r0:heavy?heavy:17;
     let win;
     if(lvI&&soft==null&&sn<3) win=J("pista dura o dia todo: borda afiada, só para quem tem boa técnica","一日中固い：エッジを立てて、上級者向け");
+    else if(under&&sn<10) win=J(`melhor logo cedo, enquanto a neve nova cobre o gelo (das ${s0}h até perto do meio-dia)`,`新雪が氷を覆っている朝のうちがおすすめ（${s0}時〜昼ごろ）`);
     else if(e0-s0>=2) win=J(`melhor das ${s0}h às ${e0}h`,`おすすめは${s0}時〜${e0}時`);
     else if(e0-s0>=1) win=J(`janela curta, por volta das ${s0}h`,`良い時間は短く${s0}時ごろ`);
     else win=J("não há um horário realmente bom","滑りやすい時間はほとんどない");
-    if(lvI||rain||heavy||noFrz||windy||sn>=3){
+    if(lvI||under||rain||heavy||noFrz||windy||sn>=3){
       out.unshift(J(`🗓️ Resumo do dia: cedo, ${am}${pm?`; ${pm}`:""}. ${win[0].toUpperCase()+win.slice(1)}.${windy?" Vento forte: os lifts do alto podem parar.":""}${rain?" Leve roupa impermeável.":""}`,
         `🗓️ 一日のまとめ：朝は${am}${pm?`。${pm}`:""}。${win}。${windy?"強風で上部リフトは運休の可能性。":""}${rain?"防水ウェアを。":""}`)); } }
   // rajada sozinha não basta: o modelo às vezes dá rajadas altas com vento médio fraco (ex.: Daisen 28/12: médio 3 m/s, rajada 18 m/s)
