@@ -958,7 +958,8 @@ function iceLv(d,i){ try{ const S=typeof SUNICE!=="undefined"&&SUNICE&&SUNICE.sp
 // Juntando gelo da manhã e neve pesada da tarde: a pista amolece ~1 h (crosta) ou ~2 h (gelo) depois que o ar passa de 0 ℃;
 // fica pesada (shaba) a partir da hora em que passa de +3 ℃. Temperatura hora a hora na altitude do meio da pista.
 function dayWin(d,i,lv){ try{ const h=d._h, ds=d.time[i]; if(!h) return null; let a=null,b=null;
-  h.time.forEach((t,k)=>{ if(t.slice(0,10)!==ds) return; const hh=+t.slice(11,13), T=h.temperature_2m[k]; if(T==null||hh<7||hh>16) return;
+  const zz=typeof iceZones==="function"?iceZones(d,i):null, fh=zz&&zz.mid&&zz.mid.FH!=null?zz.mid.FH:-1;   // só amolece depois de congelar
+  h.time.forEach((t,k)=>{ if(t.slice(0,10)!==ds) return; const hh=+t.slice(11,13), T=h.temperature_2m[k]; if(T==null||hh<7||hh>16||hh<=fh) return;
     if(a==null&&T>=0) a=hh+lv; if(b==null&&hh>=a&&T>=3) b=hh; });
   if(a==null) return {a:null,b:null}; return {a:Math.max(9,a),b}; }catch(e){ return null; } }
 // Tempo do dia de esqui, hora a hora (altitude do meio da pista): máxima das 9h às 16h (a máxima do dia pode cair
@@ -1024,6 +1025,8 @@ function condAlerts(d,i,J){ try{
     if(rain) pm=r0<=10?J(`chuva quase o dia todo (~${R(SD.rain)} mm até as 17h${allTop?", até o topo":""}) deixa a neve encharcada`,`ほぼ一日中雨（17時までに約${R(SD.rain)}mm${allTop?"、山頂まで":""}）で雪はびしょびしょ`)
                  :J(`a partir das ${r0}h chove (~${R(SD.rain)} mm até as 17h${allTop?", até o topo":""}) e a neve fica encharcada`,`${r0}時ごろから雨（17時までに約${R(SD.rain)}mm${allTop?"、山頂まで":""}）で雪はびしょびしょ`);
     else if(heavy) pm=J(`a partir das ${heavy}h a neve fica pesada e aguada (máx. ${R(txd)} ℃)`,`${heavy}時ごろから重く水っぽいシャバ雪（最高${R(txd)}℃）`);
+    const dsn=d.sn_day?d.sn_day[i]||0:0;
+    if(dsn>=3) pm=(pm?pm+"; ":"")+J(`neva durante o dia (~${R(dsn)} cm), o que cobre a pista aos poucos`,`日中も雪（約${R(dsn)}cm）で少しずつ覆われる`);
     const s0=lvI&&soft!=null&&sn<3?soft:8, e0=rain?r0:heavy?heavy:17;
     let win;
     if(lvI&&soft==null&&sn<3) win=J("pista dura o dia todo: borda afiada, só para quem tem boa técnica","一日中固い：エッジを立てて、上級者向け");
