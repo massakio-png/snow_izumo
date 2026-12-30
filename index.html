@@ -830,6 +830,15 @@ function dayWin(d,i,lv){ try{ const h=d._h, ds=d.time[i]; if(!h) return null; le
   h.time.forEach((t,k)=>{ if(t.slice(0,10)!==ds) return; const hh=+t.slice(11,13), T=h.temperature_2m[k]; if(T==null||hh<7||hh>16) return;
     if(a==null&&T>=0) a=hh+lv; if(b==null&&hh>=a&&T>=3) b=hh; });
   if(a==null) return {a:null,b:null}; return {a:Math.max(9,a),b}; }catch(e){ return null; } }
+// Tempo do dia de esqui, hora a hora (altitude do meio da pista): máxima das 9h às 16h (a máxima do dia pode cair
+// de madrugada, antes de uma frente fria), chuva das 8h às 17h (precipitação com mais de +0,5 ℃) e a mínima da noite.
+function skiDay(d,ds){ try{ const h=d._h; if(!h) return null; const pd=new Date(Date.parse(ds)-864e5).toISOString().slice(0,10);
+  let tx=null,rain=0,r0=null,rh=0,nmin=null,fl=null;
+  h.time.forEach((t,k)=>{ const dd=t.slice(0,10), hh=+t.slice(11,13), T=h.temperature_2m[k], p=(h.precipitation||[])[k]||0; if(T==null) return;
+    if(dd===ds&&hh>=9&&hh<=16){ if(tx==null||T>tx) tx=T; const f=(h.freezing_level_height||[])[k]; if(f!=null) fl=fl==null?f:Math.max(fl,f); }
+    if(dd===ds&&hh>=8&&hh<=17&&T>0.5&&p>=0.2){ rain+=p; rh++; if(r0==null) r0=hh; }
+    if((dd===pd&&hh>=20)||(dd===ds&&hh<=7)){ if(nmin==null||T<nmin) nmin=T; } });
+  return {tx,rain,r0,rh,nmin,fl}; }catch(e){ return null; } }
 function condAlerts(d,i,J){ try{
   const g=(k,x)=>{ const a=d[k]; if(x>=0) return a?a[x]:null; return d.y?d.y[k]:null; };
   const tmin=g("temperature_2m_min",i), tmax=g("temperature_2m_max",i), pmax=g("temperature_2m_max",i-1);
@@ -841,7 +850,14 @@ function condAlerts(d,i,J){ try{
   else if(ia===null&&(pmax!=null&&pmax>=3||prain>=2)&&tmin!=null&&tmin<=-2){   // sem dados hora a hora: regra simples, mais exigente const why=prain>=1?J("choveu","雨が降り"):J(`passou de 0 ℃ (máx. ${R(pmax)} ℃)`,`0℃を超え（最高${R(pmax)}℃）`);
     out.push(sn>=3?J(`🧊 Gelo por baixo da neve nova: na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃); a neve nova cobre uma base dura`,`🧊 新雪の下はアイスバーン：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。新雪の下が固い`)
       :J(`🧊 Alerta de gelo (aisu-bān): na véspera ${why} e a noite congela (mín. ${R(tmin)} ℃) → pista dura e escorregadia de manhã`,`🧊 アイスバーン注意：前日に${why}、夜は${R(tmin)}℃まで冷えて凍結。朝はカチカチで滑りやすい`)); }
-  if(tmax!=null&&tmax>=3&&!(spring&&tmin!=null&&tmin<=-1)){ const lvI=sn<3?iceLv(d,i):0, w=lvI?dayWin(d,i,lvI):null;
+  const SD=skiDay(d,d.time[i]), txd=SD&&SD.tx!=null?SD.tx:tmax;   // máxima durante o horário de esqui
+  let rainMsg=false;
+  if(SD&&SD.rain>=1){ rainMsg=true; const top=d._t||null, allTop=SD.fl!=null&&top&&SD.fl>top+150;
+    const quando=SD.r0<=10?J("praticamente o dia todo","ほぼ一日中"):J(`a partir das ${SD.r0}h`,`${SD.r0}時ごろから`);
+    const noite=SD.nmin!=null&&SD.nmin>0?J(` A noite antes não congela (mín. ~${R(SD.nmin)} ℃): a neve já começa mole e úmida, sem crosta.`,`前夜も凍らず（最低約${R(SD.nmin)}℃）、朝から緩く湿った雪。`):"";
+    out.push(J(`🌧️ Chuva ${quando} (cerca de ${R(SD.rain)} mm até as 17h${allTop?", chovendo até o topo":""}): neve encharcada e pesada, roupa e luvas molham. ${SD.r0>10?`Melhor esquiar antes das ${SD.r0}h.`:"Dia ruim para esquiar."}${noite}`,
+      `🌧️ 雨：${quando}（17時までに約${R(SD.rain)}mm${allTop?"、山頂まで雨":""}）。雪はびしょびしょで重く、ウェアや手袋がぬれる。${SD.r0>10?`滑るなら${SD.r0}時まで。`:"滑走には不向きな日。"}${noite}`)); }
+  if(!rainMsg&&txd!=null&&txd>=3&&!(spring&&tmin!=null&&tmin<=-1)){ const tmax=txd; const lvI=sn<3?iceLv(d,i):0, w=lvI?dayWin(d,i,lvI):null;
     const ic=lvI===2?J("com gelo (aisu-bān)","アイスバーン"):J("com crosta dura","カリカリ");
     if(w&&w.a!=null&&(w.b==null||w.b-w.a>=2)) out.push(J(`⏰ Melhor horário: das ${w.a}h ${w.b?`às ${w.b}h`:"em diante"}. Cedo a pista está ${ic} e amolece por volta das ${w.a}h${w.b?`; a partir das ${w.b}h a neve fica pesada e aguada (shaba-yuki, máx. ${R(tmax)} ℃)`:""}`,`⏰ 滑りやすい時間：${w.a}時〜${w.b?w.b+"時":""}。朝いちは${ic}で、${w.a}時ごろ緩む${w.b?`。${w.b}時ごろからシャバ雪（最高${R(tmax)}℃）`:""}`));
     else if(w&&w.a!=null) out.push(J(`⏰ Janela curta: cedo a pista está ${ic}, amolece por volta das ${w.a}h e logo fica pesada e aguada (shaba-yuki, máx. ${R(tmax)} ℃). Não há um horário realmente bom; perto das ${w.a}h é o menos ruim`,`⏰ 良い時間は短め：朝いちは${ic}、${w.a}時ごろ緩むとすぐシャバ雪（最高${R(tmax)}℃）。${w.a}時前後がまし`));
