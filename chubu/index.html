@@ -445,7 +445,7 @@ function openChip(id){ const u=offSite(id), se=SNOW&&SNOW.spots&&SNOW.spots[id]&
   const l=`<span class="l1">🎊${d1}</span><span class="l2">${se.open?"オープン":se.openTxt?"オープン予定":"オープン日"}${u?"↗":""}</span>`;
   return u?`<a class="tot pre olink" href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${l}</a>`:`<span class="tot pre">${l}</span>`; }
 function preOpen(id){ const sp=SNOW&&SNOW.spots&&SNOW.spots[id]; const st=sp&&sp.season&&sp.season.st; return st&&!/(一部|全面)?滑走可$/.test(st.replace("滑走不可",""))&&!/^(一部|全面)滑走可/.test(st)?st:""; }
-// ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12/2026) =====
+// ===== Onde a neve acumulada é medida (conferido nos sites oficiais em 22/12 e 31/12/2026) =====
 const SNOWPT={
   tsugaike:{s:"山頂駅",d:"公式サイトは「山頂駅」と「山麓駅」の2か所の積雪を発表。この数値は山頂駅の積雪です。"},
   happo:{s:"黒菱",d:"公式サイトは黒菱（1,680m）・兎平（1,400m）・ゴンドラ山麓駅（770m）の3か所を発表。この数値は黒菱（1,680m）の積雪です。"},
@@ -459,7 +459,12 @@ const SNOWPT={
   washigatake:{s:"人工雪",d:"公式サイトの雪質は「人工造雪（アイスクラッシャー）」。この数値は人工雪で作ったコースの積雪で、測定地点の記載はありません。"},
   dyna:{s:"人工雪混",d:"公式サイトの雪質は「人工雪と天然雪のミックス」。滑走できるのは第1ゲレンデ（山麓）のみで、測定地点の記載はありません。"},
   osa:{s:"コース別",d:"公式サイトはコースごと（センターコース・プラッツ前ゲレンデなど）に積雪を発表しています。"},
-  shiga:{s:"焼額山",d:"志賀高原は18のスキー場がつながったエリア。予報と積雪は焼額山スキー場（1,555〜2,000m、志賀高原プリンスホテル前）の値です。"},
+  shiga:{s:"焼額山",d:"志賀高原は18のスキー場がつながったエリア。予報と積雪は焼額山スキー場（1,555〜2,000m、志賀高原プリンスホテル前）の値です。焼額山の公式サイトは「山頂」と「山麓」の2か所を発表しています。"},
+  takasu:{s:"中腹",d:"公式サイトは「中腹」の積雪を1か所だけ発表しています。"},
+  arai:{s:"総降雪量",d:"公式サイトは今ある雪の深さ（積雪）ではなく、「総降雪量」（シーズンに降った雪の合計）と「新雪」を発表しています。総降雪量は雪が締まっても減らないため、積雪より大きな数字になります。"},
+  charmant:{s:"",d:"公式サイトは積雪を1か所（測定地点の記載なし）と、「パウダー」（新しく積もったやわらかい雪の深さ）を発表しています。"},
+  akakura:{s:"",d:"公式サイトには積雪の数値がありません（リフト・コース状況のみ）。"},
+  cortina:{s:"",d:"公式サイトはメンテナンス中で、積雪の発表を確認できませんでした（12/31）。"},
   daisen:{s:"山頂",d:"公式サイトは「山頂積雪量」と「山麓積雪量」の2か所を発表。この数値は山頂の積雪です。"},
 };
 const SNOWPT_NONE="公式サイトに測定地点の記載はありません（1か所の数値のみ発表）。";
