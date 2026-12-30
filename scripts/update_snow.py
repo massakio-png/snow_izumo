@@ -299,6 +299,20 @@ def main():
             sp_.setdefault("newh", {})[r_["d"]] = {"cm": r_["cm"], "h": r_.get("h"), "win": r_.get("win")}
     except Exception as e:
         print("Neve nova Ensei falhou:", e)
+    # Estações que só publicam a altura: guarda a 1ª leitura do dia; neve nova = aumento de ontem para hoje
+    try:
+        import ensei_new
+        hoje_ = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date(); ont_ = (hoje_ - datetime.timedelta(1)).isoformat(); hoje_ = hoje_.isoformat()
+        for key_, r_ in ensei_new.fetch_depths().items():
+            sp_ = spots.setdefault(key_, {})
+            od = dict(old.get(key_, {}).get("odepth", {})); od.setdefault(hoje_, r_["cm"])
+            sp_["odepth"] = {k: od[k] for k in sorted(od)[-8:]}
+            if ont_ in od and not sp_.get("new", {}).get("d") == hoje_:
+                cm_ = max(0, od[hoje_] - od[ont_]); w_ = "aumento da altura, ontem → hoje (aprox.)"
+                sp_["new"] = {"cm": cm_, "d": hoje_, "h": None, "win": w_}
+                sp_.setdefault("newh", {})[hoje_] = {"cm": cm_, "h": None, "win": w_}
+    except Exception as e:
+        print("Altura oficial Ensei falhou:", e)
 
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():
@@ -314,6 +328,7 @@ def main():
         nh = dict(old.get(key, {}).get("newh", {})); nh.update(sp.get("newh", {}))   # neve nova oficial: não perder o histórico
         if nh: sp["newh"] = {d: nh[d] for d in sorted(nh)[-10:]}
         if not sp.get("new") and old.get(key, {}).get("new"): sp["new"] = old[key]["new"]
+        if not sp.get("odepth") and old.get(key, {}).get("odepth"): sp["odepth"] = old[key]["odepth"]   # altura oficial (Ensei)
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "spots": spots}

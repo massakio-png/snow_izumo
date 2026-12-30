@@ -6,6 +6,12 @@ Cada site mede numa janela um pouco diferente; guardamos a janela junto ('win').
   iwatake  : "降雪 N cm (山頂) M cm (山麓)" → topo
   happo    : "新雪 N cm" do primeiro ponto (Kurobishi, 1.680 m)
   tsugaike : calendário de altura da neve do site → aumento de ontem para hoje (oficial)
+  arai     : "新雪 N ㎝" do site da Lotte Arai (com data e hora)
+  charmant : coluna "パウダー" (neve fofa) da tabela do site
+Estações que só publicam a altura da neve (DEPTH): o robô guarda a 1ª leitura de cada dia e a neve nova
+é o aumento de ontem para hoje (aproximado: a neve assenta, então tende a dar um pouco menos).
+  romance (Kijimadaira, 積雪量), goryu (Alps-daira, topo), shiga (Yakebitai, topo), meiho, takasu (meio),
+  dyna, washigatake
 """
 import re, datetime, urllib.request
 
@@ -67,11 +73,51 @@ def tsugaike(t):
     return None
 
 
+def arai(t):
+    m = re.search(r"(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d).{0,300}?新雪\s*(\d+)\s*(?:㎝|cm)", t)
+    if not m:
+        return None
+    return {"cm": int(m.group(5)), "md": (int(m.group(2)), int(m.group(3))), "h": m.group(4), "win": "neve nova do dia"}
+
+
+def charmant(t):
+    m = re.search(r"天気\s*気温\s*積雪\s*雪質\s*パウダー\s*\S+\s*-?[\d.]+\s*℃\s*(\d+)\s*cm\s*\S+\s*(\d+)\s*cm", t)
+    if not m:
+        return None
+    return {"cm": int(m.group(2)), "h": None, "win": "neve fofa (powder) informada", "depth": int(m.group(1))}
+
+
+# só altura da neve: (chave, endereço, expressão com o número)
+DEPTH = [("romance", "https://kijimadaira-ski.com/", r"積雪量\s*(\d+)\s*cm"),
+         ("goryu", "https://www.hakubagoryu.jp/mountain-report-and-forecast/", r"アルプス平.{0,60}?積雪量\s*(\d+)\s*cm"),
+         ("shiga", "https://www.princehotels.co.jp/ski/shiga/winter/", r"積雪量\s*山頂\s*(\d+)\s*cm"),
+         ("meiho", "https://www.meihoski.co.jp/winter/", r"積雪\s*(\d+)\s*cm"),
+         ("takasu", "https://www.takasu.gr.jp/", r"滑走可\s*中腹\s*(\d+)\s*cm"),
+         ("dyna", "https://www.dynaland.co.jp/", r"滑走可\s*(\d+)\s*cm"),
+         ("washigatake", "https://ski.washigatake.jp/", r"滑走可\s*(\d+)\s*cm")]
+
+
+def fetch_depths():
+    out = {}
+    for key, url, rx in DEPTH:
+        try:
+            m = re.search(rx, _txt(_get(url)))
+        except Exception as e:
+            print("Altura", key, "falhou:", e); continue
+        if m:
+            out[key] = {"cm": int(m.group(1)), "src": url}; print("Altura", key, out[key])
+        else:
+            print("Altura", key, ": não achei")
+    return out
+
+
 SITES = [("nozawa", "https://nozawaski.com/winter/course/", nozawa),
          ("madarao", "https://www.madarao.jp/ski/conditions", madarao),
          ("iwatake", "https://iwatake-mountain-resort.com/winter", iwatake),
          ("happo", "https://www.happo-one.jp/", happo),
-         ("tsugaike", "https://www.tsugaike.gr.jp/", tsugaike)]
+         ("tsugaike", "https://www.tsugaike.gr.jp/", tsugaike),
+         ("arai", "https://www.lottehotel.com/arai-resort/ja", arai),
+         ("charmant", "https://charmant-hiuchi.jp/", charmant)]
 
 
 def fetch_all():
@@ -93,4 +139,4 @@ def fetch_all():
 
 
 if __name__ == "__main__":
-    print(fetch_all())
+    print(fetch_all()); print(fetch_depths())
