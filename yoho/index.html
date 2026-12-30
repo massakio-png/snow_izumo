@@ -855,7 +855,7 @@ function siMatch(c,label,id){ const al=(SI_ALIAS[id]||{})[label]; if(al) return 
   if(jl&&c.name&&(()=>{ const a=siNorm(c.name), b=siNorm(jl); return a===b||(b.length>=2&&a.includes(b))||(a.length>=2&&b.includes(a)); })()) return true;
   const b=siNorm(label); if(!b) return false;
   return [c.en,c.name].some(x=>{ const a=siNorm(x); if(!a) return false; if(a===b) return true;
-    const s=a.length<b.length?a:b, l=a.length<b.length?b:a; return (s.length>=3&&l.includes(s))||(s.length>=4&&a.slice(0,4)===b.slice(0,4)); }); }
+    const s=a.length<b.length?a:b, l=a.length<b.length?b:a; return (s.length>=3&&l.includes(s))||(s.length>=4&&/[^\x00-\x7f]/.test(a+b)&&!/^[a-z0-9]+$/.test(a)&&!/^[a-z0-9]+$/.test(b)&&a.slice(0,4)===b.slice(0,4)); }); }   // começo igual só vale para nomes em japonês
 function siOpen(id,courses){ try{ const p=SNOW&&SNOW.spots&&SNOW.spots[id]&&SNOW.spots[id].pistas; if(!p) return {c:courses,n:0};
   const cl=p.closed||[], op=p.open||[];
   const keep=courses.filter(c=>{ if(!c.name) return true;
