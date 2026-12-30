@@ -373,7 +373,7 @@ def main():
         for k, tt in enumerate(h["time"]):
             d = tt[:10]; hh = int(tt[11:13])
             day = d == prev.isoformat() and 6 <= hh <= 19
-            night = (d == prev.isoformat() and hh >= 20) or (d == target.isoformat() and hh <= 8)
+            night = (d == prev.isoformat() and hh >= 20) or (d == target.isoformat() and hh <= 12)   # até 12h: o gelo pode se formar de manhã
             if not (day or night) or h["temperature_2m"][k] is None:
                 continue
             ms = datetime.datetime.fromisoformat(tt).replace(tzinfo=JST).timestamp() * 1000 - 18e5
@@ -384,7 +384,7 @@ def main():
         for G in geo[key]:
             n2 = n1 = c = 0; ss = sc = 0.0; zs = []
             for z0, sd, ad, hz in G["pts"]:
-                s = math.radians(sd); a = math.radians(ad); dT = -0.0065 * (z0 - mid); W = RN = 0.0; NF = 0; TN = 99
+                s = math.radians(sd); a = math.radians(ad); dT = -0.0065 * (z0 - mid); W = RN = 0.0; NF = 0; TN = 99; fz = False
                 for x in hrs:
                     T = x["T"] + dT
                     if x["day"]:
@@ -399,8 +399,11 @@ def main():
                             W += max(0, 0.05 * T + 0.0094 * 0.2 * I)   # neve de inverno reflete ~80% do sol
                         if T > 0.5:
                             RN += x["pr"]
-                    else:
-                        if T <= -1: NF += 1
+                    else:   # noite: chuva antes de congelar também molha a neve
+                        if T <= -1:
+                            NF += 1; fz = True
+                        elif not fz and T > 0.5:
+                            RN += x["pr"]
                         TN = min(TN, T)
                 wat = W + RN; frz = NF >= 3 and TN <= -2   # água (mm) que entrou na neve: derretimento + chuva
                 c += 1; n2 += frz and wat >= 5; n1 += frz and 2 <= wat < 5

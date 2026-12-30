@@ -760,18 +760,20 @@ function nightUpd(id,ds,J){ try{
 function iceZones(d,i){ const h=d&&d._h; if(!h||!h.temperature_2m||d._el==null) return null;
   const ds=d.time[i], p=new Date(ds+"T12:00:00Z"); p.setUTCDate(p.getUTCDate()-1); const pd=p.toISOString().slice(0,10);
   const Z=[["base",d._b],["mid",d._el],["top",d._t]].filter(z=>z[1]!=null), out={};
-  for(const [zn,alt] of Z){ const dT=-0.0065*(alt-d._el); let DH=0,RN=0,TX=-99,NF=0,TN=99,nh=0,MW=0;
+  for(const [zn,alt] of Z){ const dT=-0.0065*(alt-d._el); let DH=0,RN=0,TX=-99,NF=0,TN=99,nh=0,MW=0,fz=false,FH=null;
     h.time.forEach((t,k)=>{ const dd=t.slice(0,10), hh=+t.slice(11,13), T=h.temperature_2m[k]; if(T==null) return; const tz=T+dT, pr=(h.precipitation||[])[k]||0, sw=(h.shortwave_radiation||[])[k]||0;
       if(dd===pd&&hh>=6&&hh<=19){ nh++; if(tz>0) DH+=tz; if(tz>TX) TX=tz; if(tz>0.5) RN+=pr; if(tz>1) MW+=0.05*tz+0.0094*0.2*sw; }
-      if((dd===pd&&hh>=20)||(dd===ds&&hh<=8)){ if(tz<=-1) NF++; if(tz<TN) TN=tz; } });
+      // a noite (e a manhã até 12h): chuva antes de congelar também entra na neve; o gelo pode se formar já de manhã,
+      // quando uma frente fria chega depois da chuva (ex.: Kotobiki 1/1: chove até as 4h, congela às 7h e fica −5 ℃ o dia todo)
+      if((dd===pd&&hh>=20)||(dd===ds&&hh<=12)){ if(tz<=-1){ NF++; if(!fz){ fz=true; FH=dd===ds?hh:null; } } else if(!fz&&tz>0.5) RN+=pr; if(tz<TN) TN=tz; } });
     if(nh<8) return null; const M=MW+RN, frz=NF>=3&&TN<=-2;   // água (mm) que entrou na neve
-    out[zn]={lv:!frz?0:M>=5?2:M>=2?1:0, W:M, DH, RN, TX, TN, hrs:h.time.filter((t,k)=>t.slice(0,10)===pd&&+t.slice(11,13)>=6&&+t.slice(11,13)<=19&&h.temperature_2m[k]!=null&&h.temperature_2m[k]+dT>0).length}; }
+    out[zn]={lv:!frz?0:M>=5?2:M>=2?1:0, W:M, DH, RN, TX, TN, FH, hrs:h.time.filter((t,k)=>t.slice(0,10)===pd&&+t.slice(11,13)>=6&&+t.slice(11,13)<=19&&h.temperature_2m[k]!=null&&h.temperature_2m[k]+dT>0).length}; }
   return out; }
 function iceAlert(d,i,J,sn){ const z=iceZones(d,i); if(!z) return null; const R=v=>Math.round(v);
   const nm={base:J("na base","山麓"),mid:J("no meio","中腹"),top:J("no topo","山頂")}, ord=["base","mid","top"];
   const L2=ord.filter(k=>z[k]&&z[k].lv===2), L1=ord.filter(k=>z[k]&&z[k].lv===1); if(!L2.length&&!L1.length) return "";
   const k0=(L2[0]||L1[0]), e=z[k0], lst=a=>{ const n=a.map(k=>nm[k]); return n.length>2?J(n.slice(0,-1).join(", ")+" e "+n[n.length-1],n.join("・")):n.join(J(" e ","・")); };
-  const why=J(`na véspera ficou ${e.hrs} h acima de 0 ℃ (até ${R(e.TX)} ℃)${e.RN>=1?` e choveu ${R(e.RN)} mm`:""}, cerca de ${e.W.toFixed(1).replace(".",",")} mm de água na neve; a noite congela (mín. ${R(e.TN)} ℃)`,`前日は0℃以上が${e.hrs}時間（最高${R(e.TX)}℃）${e.RN>=1?`、雨${R(e.RN)}mm`:""}、雪にしみた水は約${e.W.toFixed(1)}mm。夜は${R(e.TN)}℃まで冷えて凍結`);
+  const why=J(`na véspera ficou ${e.hrs} h acima de 0 ℃ (até ${R(e.TX)} ℃)${e.RN>=1?` e choveu ${R(e.RN)} mm`:""}, cerca de ${e.W.toFixed(1).replace(".",",")} mm de água na neve; ${e.FH!=null&&e.FH>=6?`congela de manhã, por volta das ${e.FH}h (mín. ${R(e.TN)} ℃)`:`a noite congela (mín. ${R(e.TN)} ℃)`}`,`前日は0℃以上が${e.hrs}時間（最高${R(e.TX)}℃）${e.RN>=1?`、雨${R(e.RN)}mm`:""}、雪にしみた水は約${e.W.toFixed(1)}mm。${e.FH!=null&&e.FH>=6?`朝${e.FH}時ごろ凍結（最低${R(e.TN)}℃）`:`夜は${R(e.TN)}℃まで冷えて凍結`}`);
   const pre=sn>=3?J("Por baixo da neve nova: ","新雪の下に"):"";
   const sf=lv=>{ const w=dayWin(d,i,lv); return w&&w.a!=null?J(`amolece por volta das ${w.a}h`,`${w.a}時ごろ緩む`):J("o dia fica frio e continua dura","日中も冷えて固いまま"); };
   let s="";
