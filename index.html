@@ -1128,6 +1128,8 @@ const PISTAS = {
     open:["Cherry"], closed:["Pine","Elm","Maple","Oak","Hickory","Rinkan","Family"]},
   megahira:{d:"2026-12-18", h:"manhã", src:"Weathernews", noTot:true, note:"Demais pistas fechadas · largura de 3 a 5 m",
     open:["Center (parte baixa)","Family"], closed:["Center (parte alta)","Pista de trenó","700 Rinkan"]}};
+// Um dado estranho de uma estação não pode quebrar a página inteira (ordenação, filtros): o bloco some e o resto continua
+function safe(fn){ try{ return fn(); }catch(e){ console.log("bloco com erro:",e); return ""; } }
 function pistasBlock(r){
   const live=typeof SNOW!=="undefined"&&SNOW&&SNOW.spots[r.id]&&SNOW.spots[r.id].pistas;
   const p=live||PISTAS[r.id]; if(!p) return "";
@@ -1259,8 +1261,8 @@ function render(){
         <div class="stat park"><small>Estacionamento</small><b>${c.park==null?"—":"🅿️ "+(c.park?yen(c.park):"Grátis")}</b></div>
         ${tollBox(r)}
         <div class="stat trip"><small>Viagem (de ${FROM_NAME[state.from]})${trip(r).nt?" "+NT_ICO:""}</small><b>⏱ ${hm(trip(r).min)}</b><em>🚗 ${trip(r).km} km</em></div>
-        ${pistasBlock(r)}
-        ${morningBlock(r)}
+        ${safe(()=>pistasBlock(r))}
+        ${safe(()=>morningBlock(r))}
         ${modelBlock(r)}
         ${snowBlock(r)}
       </div>
