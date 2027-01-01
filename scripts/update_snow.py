@@ -64,6 +64,7 @@ def saioto_pistas(html, sp):
     allc = [(SN[n], m) for n, m in cs + pk]
     hoje = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
     d_ = f"{tm.group(1)}-{int(tm.group(2)):02d}-{int(tm.group(3)):02d}" if tm else hoje   # sem data na página: é o de hoje
+    if d_[5:] == hoje[5:] and d_[:4] != hoje[:4]: d_ = hoje   # o site às vezes esquece de trocar o ano em janeiro (2026.01.01)
     sp["pistas"] = {"d": d_, "h": tm.group(4) if tm else None,
         "src": "site oficial",
         "open": [n + (" (parcial)" if m == "△" else "") for n, m in allc if m in "◯△"],
