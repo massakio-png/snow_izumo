@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02 06:31",
+ "updated": "2027-01-02 07:02",
  "spots": {
   "kotobiki": {
    "cm": 60,
@@ -14,8 +14,8 @@
     "closeTxt": "2027年03月07日"
    },
    "pistas": {
-    "d": "2027-01-01",
-    "h": "17:00",
+    "d": "2027-01-02",
+    "h": "6:00",
     "src": "site oficial",
     "open": [
      "Cherry",
@@ -56,28 +56,30 @@
     "closeTxt": "2027年03月28日"
    },
    "pistas": {
-    "d": "2026-12-29",
-    "h": null,
+    "d": "2027-01-02",
+    "h": "manhã",
     "src": "site oficial (print do usuário)",
     "liftsOnly": true,
     "open": [
      "N1 (triple)",
      "N3 (triple)",
-     "Acesso A·B (pair)",
-     "Arrow Land / Yukiyama Himitsu Kichi (kids)",
-     "G1"
+     "K4",
+     "Acesso A (pair)",
+     "G1",
+     "Arrow Land / Yukiyama Himitsu Kichi (kids)"
     ],
     "closed": [
      "N4 (pair)",
      "U1B (pair)",
-     "K3/K4",
+     "K3",
+     "Acesso B (pair, em conserto)",
      "G2"
     ],
     "lifts": [
      5,
-     9
+     10
     ],
-    "note": "Topo 80 cm, base 70 cm"
+    "note": "Abre às 8h30 · neve 82 cm (medidor AMeDAS de Daisen, fora da pista)"
    },
    "hist": {
     "2026-12-27": 90,
@@ -90,9 +92,9 @@
    }
   },
   "masumizu": {
-   "cm": 30,
+   "cm": 50,
    "date": "2027-01-02",
-   "src": "Weathernews",
+   "src": "site oficial",
    "fc": [],
    "season": {
     "st": "全面滑走可",
@@ -101,25 +103,6 @@
     "close": null,
     "closeTxt": "2027年3月上旬"
    },
-   "pistas": {
-    "d": "2027-01-01",
-    "h": "06:41",
-    "src": "site oficial",
-    "open": [
-     "Main",
-     "Área de neve (kids)"
-    ],
-    "closed": [
-     "Rinkan",
-     "Itens (park)"
-    ],
-    "lifts": [
-     1,
-     1
-    ],
-    "note": "Hoje: lift a partir das 9:00",
-    "openSt": "open"
-   },
    "hist": {
     "2026-12-27": 70,
     "2026-12-28": 70,
@@ -127,7 +110,26 @@
     "2026-12-30": 40,
     "2026-12-31": 35,
     "2027-01-01": 30,
-    "2027-01-02": 30
+    "2027-01-02": 50
+   },
+   "pistas": {
+    "d": "2027-01-02",
+    "h": "06:54",
+    "src": "site oficial",
+    "open": [
+     "Main",
+     "Rinkan (parcial)",
+     "Área de neve (kids)"
+    ],
+    "closed": [
+     "Itens (park)"
+    ],
+    "lifts": [
+     1,
+     1
+    ],
+    "note": null,
+    "openSt": "open"
    }
   },
   "mizuho": {
@@ -424,40 +426,24 @@
    "fc": [
     {
      "d": "2027-01-02",
-     "wx": 204,
-     "max": -3,
-     "min": -7,
-     "pop": 60,
+     "wx": 200,
+     "max": -1,
+     "min": -5,
+     "pop": 40,
      "g": 999
     },
     {
      "d": "2027-01-03",
      "wx": 204,
-     "max": -1,
-     "min": -6,
+     "max": 0,
+     "min": -4,
      "pop": 60,
      "g": 999
     },
     {
      "d": "2027-01-04",
-     "wx": 200,
+     "wx": 204,
      "max": 2,
-     "min": -3,
-     "pop": 40,
-     "g": 999
-    },
-    {
-     "d": "2027-01-05",
-     "wx": 200,
-     "max": 1,
-     "min": -3,
-     "pop": 40,
-     "g": 999
-    },
-    {
-     "d": "2027-01-06",
-     "wx": 205,
-     "max": -1,
      "min": -4,
      "pop": 60,
      "g": 999
@@ -862,7 +848,16 @@
    "cm": 60,
    "date": "2027-01-02",
    "src": "Weathernews",
-   "fc": [],
+   "fc": [
+    {
+     "d": "2027-01-02",
+     "wx": 200,
+     "max": -6,
+     "min": -15,
+     "pop": 40,
+     "g": 999
+    }
+   ],
    "season": {
     "st": "ほぼ全面滑走可",
     "open": "2026-12-04",
@@ -1010,9 +1005,9 @@
     "closeTxt": "2027年03月28日"
    },
    "new": {
-    "cm": 26,
+    "cm": 45,
     "d": "2027-01-02",
-    "h": "11:26",
+    "h": "6:47",
     "win": "24h"
    },
    "newh": {
@@ -1037,8 +1032,8 @@
      "win": "24h"
     },
     "2027-01-02": {
-     "cm": 26,
-     "h": "11:26",
+     "cm": 45,
+     "h": "6:47",
      "win": "24h"
     }
    },
@@ -1056,24 +1051,7 @@
    "cm": 50,
    "date": "2027-01-02",
    "src": "Weathernews",
-   "fc": [
-    {
-     "d": "2027-01-02",
-     "wx": 205,
-     "max": -2,
-     "min": -8,
-     "pop": 60,
-     "g": 999
-    },
-    {
-     "d": "2027-01-03",
-     "wx": 205,
-     "max": 1,
-     "min": -9,
-     "pop": 60,
-     "g": 999
-    }
-   ],
+   "fc": [],
    "season": {
     "st": "ほぼ全面滑走可",
     "open": "2026-12-22",
