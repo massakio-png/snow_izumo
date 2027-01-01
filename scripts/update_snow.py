@@ -60,9 +60,11 @@ def saioto_pistas(html, sp):
     pk = re.findall(r"(SAIOTO SNOW PARK|デビューパーク)\s*([◯△×])", t)
     ls = re.findall(r"第(\d)リフト\s*(?:\d{1,2}[:：]\d{2}\s*[～~\-]\s*\d{1,2}[:：]\d{2}\s*)?([◯△×])", t)
     if not cs: return
-    tm = re.search(r"(\d{4})\.(\d{2})\.(\d{2})\s+(\d{1,2}:\d{2})", t)
+    tm = re.search(r"(\d{4})[./年](\d{1,2})[./月](\d{1,2})日?(?:\s*\([^)]*\))?\s*(\d{1,2}:\d{2})?", t)
     allc = [(SN[n], m) for n, m in cs + pk]
-    sp["pistas"] = {"d": f"{tm.group(1)}-{tm.group(2)}-{tm.group(3)}" if tm else None, "h": tm.group(4) if tm else None,
+    hoje = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    d_ = f"{tm.group(1)}-{int(tm.group(2)):02d}-{int(tm.group(3)):02d}" if tm else hoje   # sem data na página: é o de hoje
+    sp["pistas"] = {"d": d_, "h": tm.group(4) if tm else None,
         "src": "site oficial",
         "open": [n + (" (parcial)" if m == "△" else "") for n, m in allc if m in "◯△"],
         "closed": [n for n, m in allc if m == "×"],

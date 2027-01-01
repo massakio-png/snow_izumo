@@ -1131,7 +1131,7 @@ const PISTAS = {
 function pistasBlock(r){
   const live=typeof SNOW!=="undefined"&&SNOW&&SNOW.spots[r.id]&&SNOW.spots[r.id].pistas;
   const p=live||PISTAS[r.id]; if(!p) return "";
-  const hoje=ymdJST()===p.d, dm=p.d.slice(8)+"/"+p.d.slice(5,7);
+  const pd=p.d||ymdJST(), hoje=ymdJST()===pd, dm=pd.slice(8)+"/"+pd.slice(5,7);   // sem data: trata como de hoje (não quebrar a página)
   const n=p.open.length, tot=n+p.closed.length;
   return `<div class="pistas${hoje?"":" old"}">
     <div class="ph1"><b>${p.liftsOnly?`🚡 Lifts funcionando: ${n} de ${tot}`:`🎿 Pistas abertas: ${n}${p.noTot?"":" de "+tot}`}</b>${p.lifts&&!p.liftsOnly?` · 🚡 lifts ${p.lifts[0]} de ${p.lifts[1]}`:""}<span class="pdt">${hoje?"hoje":"em "+dm}${p.h?" · "+p.h:""}</span></div>
