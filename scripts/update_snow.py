@@ -317,6 +317,18 @@ def main():
     except Exception as e:
         print("Altura oficial Ensei falhou:", e)
 
+    # Relatório posto à mão (manual_pistas.json): vale só no dia dele e só se o site ainda não publicou o desse dia
+    try:
+        man = json.loads((OUT.parent / "manual_pistas.json").read_text("utf-8"))
+        hj = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+        for key_, p_ in man.items():
+            if key_.startswith("_") or p_.get("d") != hj: continue
+            sp_ = spots.setdefault(key_, {})
+            if (sp_.get("pistas") or {}).get("d") != hj:
+                sp_["pistas"] = p_; print("Pistas à mão:", key_)
+    except Exception as e:
+        print("manual_pistas:", e)
+
     # Se o site de pistas falhar, mantém o último relatório
     for key, sp in spots.items():
         if "pistas" not in sp and old.get(key, {}).get("pistas"):

@@ -1,0 +1,6 @@
+{
+ "_nota": "Relatórios postos à mão (ex.: Instagram da estação). Valem só no dia 'd' e só enquanto o site oficial não publicar o relatório desse dia.",
+ "wakasa": {"d": "2027-01-02", "h": "8:00", "src": "Instagram oficial (1/1 à noite)", "liftsOnly": true,
+   "open": ["Romance", "Wakasa Kankō"], "closed": ["Panorama", "Inuwashi", "Challenge"], "lifts": [2, 5],
+   "note": "Panorama e Inuwashi em preparação (dependem do tempo); com vento forte os lifts podem parar"}
+}
