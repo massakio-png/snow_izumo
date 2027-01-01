@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02 00:49",
+ "updated": "2027-01-02 06:31",
  "spots": {
   "kotobiki": {
    "cm": 60,
@@ -172,8 +172,8 @@
    }
   },
   "osorakan": {
-   "cm": 55,
-   "date": "2027-01-01",
+   "cm": 70,
+   "date": "2027-01-02",
    "src": "site oficial",
    "fc": [],
    "season": {
@@ -196,17 +196,17 @@
      "Hiebata 2 (abre de manhã)",
      "Nikengoya (abre de manhã)",
      "Furuyashiki (abre de manhã)",
-     "Tateyama One (abre de manhã)",
-     "Tateyama Tani (abre de manhã)"
+     "Ushigoya (abre de manhã)",
+     "Snow Park (abre de manhã)",
+     "Ecology (abre de manhã)",
+     "Toishigō (abre de manhã)",
+     "Natsuyake (abre de manhã)"
     ],
     "closed": [
+     "Tateyama One",
+     "Tateyama Tani",
      "Horiwari",
-     "Tateyama Taira",
-     "Ushigoya",
-     "Snow Park",
-     "Ecology",
-     "Toishigō",
-     "Natsuyake"
+     "Tateyama Taira"
     ],
     "lifts": [
      4,
@@ -220,7 +220,8 @@
     "2026-12-29": 70,
     "2026-12-30": 65,
     "2026-12-31": 50,
-    "2027-01-01": 55
+    "2027-01-01": 55,
+    "2027-01-02": 70
    }
   },
   "megahira": {
@@ -236,13 +237,18 @@
     "closeTxt": "2027年03月14日"
    },
    "pistas": {
-    "d": "2027-01-01",
-    "h": "8:48",
+    "d": "2027-01-02",
+    "h": "5:50",
     "src": "site oficial",
     "open": [
+     "【圧雪あり】",
      "Center (alto e baixo)",
      "Family",
-     "そりゲレンデ幅5m"
+     "Pista de trenó",
+     "点検中",
+     "チャレンジコース",
+     "スカイコース",
+     "ダウンヒルコース"
     ],
     "closed": [],
     "noTot": true,
@@ -259,44 +265,21 @@
    }
   },
   "wakasa": {
-   "cm": 20,
+   "cm": 50,
    "date": "2027-01-02",
-   "src": "Weathernews",
+   "src": "site oficial",
    "fc": [],
    "season": {
-    "st": "滑走不可",
+    "st": "一部滑走可",
     "open": "2026-12-27",
     "openTxt": "2026年12月27日",
     "close": null,
     "closeTxt": "2027年3月下旬"
    },
-   "pistas": {
-    "d": "2027-01-01",
-    "h": "6:25",
-    "src": "site oficial",
-    "liftsOnly": true,
-    "open": [],
-    "closed": [
-     "Romance",
-     "Panorama",
-     "Challenge",
-     "Inuwashi",
-     "Wakasa Kankō"
-    ],
-    "lifts": [
-     0,
-     5
-    ],
-    "note": null
-   },
-   "hist": {
-    "2026-12-27": 50,
-    "2026-12-28": 35,
-    "2026-12-29": 35,
-    "2026-12-30": 35,
-    "2026-12-31": 35,
-    "2027-01-01": 20,
-    "2027-01-02": 20
+   "new": {
+    "cm": 45,
+    "d": "2027-01-02",
+    "h": "6:25"
    },
    "newh": {
     "2026-12-27": {
@@ -322,12 +305,38 @@
     "2027-01-01": {
      "cm": 0,
      "h": "6:25"
+    },
+    "2027-01-02": {
+     "cm": 45,
+     "h": "6:25"
     }
    },
-   "new": {
-    "cm": 0,
-    "d": "2027-01-01",
-    "h": "6:25"
+   "hist": {
+    "2026-12-27": 50,
+    "2026-12-28": 35,
+    "2026-12-29": 35,
+    "2026-12-30": 35,
+    "2026-12-31": 35,
+    "2027-01-01": 20,
+    "2027-01-02": 50
+   },
+   "pistas": {
+    "d": "2027-01-02",
+    "h": "6:25",
+    "src": "site oficial",
+    "liftsOnly": true,
+    "open": [
+     "Romance",
+     "Wakasa Kankō"
+    ],
+    "closed": [
+     "Inuwashi"
+    ],
+    "lifts": [
+     2,
+     3
+    ],
+    "note": null
    }
   },
   "hachikita": {
@@ -415,24 +424,40 @@
    "fc": [
     {
      "d": "2027-01-02",
-     "wx": 200,
-     "max": -1,
-     "min": -5,
-     "pop": 40,
+     "wx": 204,
+     "max": -3,
+     "min": -7,
+     "pop": 60,
      "g": 999
     },
     {
      "d": "2027-01-03",
      "wx": 204,
-     "max": 0,
-     "min": -4,
+     "max": -1,
+     "min": -6,
      "pop": 60,
      "g": 999
     },
     {
      "d": "2027-01-04",
-     "wx": 204,
+     "wx": 200,
      "max": 2,
+     "min": -3,
+     "pop": 40,
+     "g": 999
+    },
+    {
+     "d": "2027-01-05",
+     "wx": 200,
+     "max": 1,
+     "min": -3,
+     "pop": 40,
+     "g": 999
+    },
+    {
+     "d": "2027-01-06",
+     "wx": 205,
+     "max": -1,
      "min": -4,
      "pop": 60,
      "g": 999
@@ -1031,7 +1056,24 @@
    "cm": 50,
    "date": "2027-01-02",
    "src": "Weathernews",
-   "fc": [],
+   "fc": [
+    {
+     "d": "2027-01-02",
+     "wx": 205,
+     "max": -2,
+     "min": -8,
+     "pop": 60,
+     "g": 999
+    },
+    {
+     "d": "2027-01-03",
+     "wx": 205,
+     "max": 1,
+     "min": -9,
+     "pop": 60,
+     "g": 999
+    }
+   ],
    "season": {
     "st": "ほぼ全面滑走可",
     "open": "2026-12-22",
