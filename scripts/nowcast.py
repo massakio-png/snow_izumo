@@ -107,6 +107,7 @@ def real_new(sp, d):
     if not sp:
         return None
     nh = (sp.get("newh") or {}).get(d)
+    if nh and "aumento da altura" in (nh.get("win") or ""): nh = None   # diferença de altura não é medição de neve nova
     if nh and nh.get("cm") is not None:
         return nh["cm"]
     return None

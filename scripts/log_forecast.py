@@ -248,6 +248,7 @@ def report(log, snow):
             am = e.get("amedas") or {}
             jm = (NH.get(target, {}).get(i) or {}).get("jma")
             nw = ((spots.get(i) or {}).get("newh") or {}).get(target)
+            if nw and "aumento da altura" in (nw.get("win") or ""): nw = None   # diferença de altura não é medição de neve nova
             # "real" (por ordem): neve nova publicada pelo site oficial > neve analisada pelo JMA > medidor da Amedas.
             # A diferença de altura (Weathernews/site) não é mais usada: a neve assenta e a atualização atrasa.
             if nw and nw.get("cm") is not None:
@@ -347,7 +348,8 @@ if __name__ == "__main__":
         p = os.path.join(ROOT, "verify", "forecast_log.json")
         lg = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
         tm = (now.date() + datetime.timedelta(1)).isoformat()
-        feito = any((v.get("lead1") or {}).get("made", "")[:10] == now.date().isoformat() for v in lg.get(tm, {}).values() if isinstance(v, dict))
+        feito = any((v.get("lead1") or {}).get("made", "")[:10] == now.date().isoformat() and (v.get("lead1") or {}).get("made", "")[11:13] >= "16"
+                    for v in lg.get(tm, {}).values() if isinstance(v, dict))   # a feita de madrugada (horário atrasado) não conta
         if not (16 <= now.hour <= 23) or feito:
             print("previsão da véspera: nada a fazer"); sys.exit(0)
     main()

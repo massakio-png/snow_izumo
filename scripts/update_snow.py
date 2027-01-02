@@ -310,7 +310,9 @@ def main():
             sp_ = spots.setdefault(key_, {})
             od = dict(old.get(key_, {}).get("odepth", {})); od.setdefault(hoje_, r_["cm"])
             sp_["odepth"] = {k: od[k] for k in sorted(od)[-8:]}
-            if ont_ in od and not sp_.get("new", {}).get("d") == hoje_:
+            # A altura oficial destas estações fica dias sem mudar (70, 130, 100 cm…), então a diferença NÃO serve como
+            # neve nova: só guardamos a altura (odepth) e não criamos "new"/"newh" (teste de 31/12 a 2/1)
+            if False and ont_ in od and not sp_.get("new", {}).get("d") == hoje_:
                 cm_ = max(0, od[hoje_] - od[ont_]); w_ = "aumento da altura, ontem → hoje (aprox.)"
                 sp_["new"] = {"cm": cm_, "d": hoje_, "h": None, "win": w_}
                 sp_.setdefault("newh", {})[hoje_] = {"cm": cm_, "h": None, "win": w_}
