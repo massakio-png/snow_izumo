@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02 11:54",
+ "updated": "2027-01-02 18:00",
  "spots": {
   "kotobiki": {
    "cm": 60,
@@ -44,12 +44,12 @@
    }
   },
   "daisen": {
-   "cm": 66,
+   "cm": 88,
    "date": "2027-01-02",
    "src": "Weathernews",
    "fc": [],
    "season": {
-    "st": "滑走不可",
+    "st": "ほぼ全面滑走可",
     "open": "2026-12-28",
     "openTxt": "2026年12月28日",
     "close": "2027-03-28",
@@ -88,7 +88,7 @@
     "2026-12-30": 50,
     "2026-12-31": 69,
     "2027-01-01": 54,
-    "2027-01-02": 66
+    "2027-01-02": 88
    }
   },
   "masumizu": {
@@ -133,7 +133,7 @@
    }
   },
   "mizuho": {
-   "cm": 80,
+   "cm": 90,
    "date": "2027-01-02",
    "src": "Weathernews",
    "fc": [],
@@ -170,11 +170,11 @@
     "2026-12-30": 75,
     "2026-12-31": 75,
     "2027-01-01": 80,
-    "2027-01-02": 80
+    "2027-01-02": 90
    }
   },
   "osorakan": {
-   "cm": 70,
+   "cm": 75,
    "date": "2027-01-02",
    "src": "site oficial",
    "fc": [],
@@ -190,14 +190,16 @@
     "h": null,
     "src": "site oficial",
     "open": [
-     "Bunazaka 1",
-     "Bunazaka 2",
-     "Rinkan",
-     "Hiebata 1",
-     "Pole Park",
-     "Hiebata 2",
-     "Nikengoya",
-     "Furuyashiki",
+     "Bunazaka 1 (abre de manhã)",
+     "Bunazaka 2 (abre de manhã)",
+     "Rinkan (abre de manhã)",
+     "Hiebata 1 (abre de manhã)",
+     "Pole Park (abre de manhã)",
+     "Hiebata 2 (abre de manhã)",
+     "Nikengoya (abre de manhã)",
+     "Furuyashiki (abre de manhã)",
+     "Tateyama One (abre de manhã)",
+     "Tateyama Tani (abre de manhã)",
      "Ushigoya (abre de manhã)",
      "Snow Park (abre de manhã)",
      "Ecology (abre de manhã)",
@@ -205,13 +207,11 @@
      "Natsuyake (abre de manhã)"
     ],
     "closed": [
-     "Tateyama One",
-     "Tateyama Tani",
      "Horiwari",
      "Tateyama Taira"
     ],
     "lifts": [
-     4,
+     5,
      6
     ],
     "note": null
@@ -223,7 +223,7 @@
     "2026-12-30": 65,
     "2026-12-31": 50,
     "2027-01-01": 55,
-    "2027-01-02": 70
+    "2027-01-02": 75
    }
   },
   "megahira": {
@@ -272,7 +272,7 @@
    "src": "site oficial",
    "fc": [],
    "season": {
-    "st": "一部滑走可",
+    "st": "ほぼ全面滑走可",
     "open": "2026-12-27",
     "openTxt": "2026年12月27日",
     "close": null,
@@ -432,24 +432,40 @@
    "fc": [
     {
      "d": "2027-01-02",
-     "wx": 200,
-     "max": -1,
-     "min": -5,
-     "pop": 40,
+     "wx": 204,
+     "max": -3,
+     "min": -7,
+     "pop": 60,
      "g": 999
     },
     {
      "d": "2027-01-03",
      "wx": 204,
-     "max": 0,
-     "min": -4,
+     "max": -1,
+     "min": -6,
      "pop": 60,
      "g": 999
     },
     {
      "d": "2027-01-04",
-     "wx": 204,
+     "wx": 200,
      "max": 2,
+     "min": -3,
+     "pop": 40,
+     "g": 999
+    },
+    {
+     "d": "2027-01-05",
+     "wx": 200,
+     "max": 1,
+     "min": -3,
+     "pop": 40,
+     "g": 999
+    },
+    {
+     "d": "2027-01-06",
+     "wx": 205,
+     "max": -1,
      "min": -4,
      "pop": 60,
      "g": 999
@@ -472,17 +488,17 @@
      "Chūō Pair",
      "Sengokudaira",
      "Hachi Highland",
-     "Family (parcial)"
+     "Family",
+     "Hachi Rinkan",
+     "Downhill",
+     "Ōkubo",
+     "Kids Park"
     ],
     "closed": [
      "Highland View",
      "Super Star",
-     "Hachi Rinkan",
-     "Downhill",
-     "Ōkubo",
      "The Parks",
      "Mini Dual Slalom",
-     "Kids Park",
      "Snow Land"
     ],
     "lifts": [
@@ -873,16 +889,7 @@
    "cm": 80,
    "date": "2027-01-02",
    "src": "Weathernews",
-   "fc": [
-    {
-     "d": "2027-01-02",
-     "wx": 200,
-     "max": -6,
-     "min": -15,
-     "pop": 40,
-     "g": 999
-    }
-   ],
+   "fc": [],
    "season": {
     "st": "ほぼ全面滑走可",
     "open": "2026-12-04",
@@ -915,7 +922,7 @@
    "new": {
     "cm": 26,
     "d": "2027-01-02",
-    "h": "11:14",
+    "h": "15:15",
     "win": "15h–8h"
    },
    "newh": {
@@ -941,7 +948,7 @@
     },
     "2027-01-02": {
      "cm": 26,
-     "h": "11:14",
+     "h": "15:15",
      "win": "15h–8h"
     }
    },
@@ -1100,7 +1107,7 @@
    }
   },
   "arai": {
-   "cm": 123,
+   "cm": 142,
    "date": "2027-01-02",
    "src": "Weathernews",
    "fc": [],
@@ -1118,7 +1125,7 @@
     "2026-12-30": 127,
     "2026-12-31": 123,
     "2027-01-01": 123,
-    "2027-01-02": 123
+    "2027-01-02": 142
    }
   },
   "charmant": {
@@ -1234,7 +1241,7 @@
    }
   },
   "takasu": {
-   "cm": 70,
+   "cm": 80,
    "date": "2027-01-02",
    "src": "Weathernews",
    "fc": [],
@@ -1275,7 +1282,7 @@
     "2026-12-30": 60,
     "2026-12-31": 70,
     "2027-01-01": 70,
-    "2027-01-02": 70
+    "2027-01-02": 80
    }
   },
   "dyna": {
@@ -1346,12 +1353,12 @@
    }
   },
   "washigatake": {
-   "cm": 110,
+   "cm": 120,
    "date": "2027-01-02",
    "src": "Weathernews",
    "fc": [],
    "season": {
-    "st": "ほぼ全面滑走可",
+    "st": "全面滑走可",
     "open": "2026-11-21",
     "openTxt": "2026年11月21日",
     "close": "2027-03-28",
@@ -1387,7 +1394,7 @@
     "2026-12-30": 100,
     "2026-12-31": 100,
     "2027-01-01": 100,
-    "2027-01-02": 110
+    "2027-01-02": 120
    }
   },
   "saioto": {
@@ -1403,7 +1410,7 @@
    },
    "pistas": {
     "d": "2026-01-01",
-    "h": "18:25",
+    "h": "14:20",
     "src": "site oficial",
     "open": [
      "Center",
