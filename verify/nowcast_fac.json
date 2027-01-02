@@ -1,25 +1,16 @@
 {
  "fac": {
-  "charmant": 2.0,
   "madarao": 0.91,
-  "hachikita": 1.53,
-  "takasu": 0.83,
-  "tsugaike": 4.0,
+  "charmant": 2.0,
   "hachi": 1.72,
   "iwatake": 2.73,
-  "meiho": 0.93,
-  "wakasa": 1.81,
+  "hachikita": 1.53,
   "nozawa": 1.52,
+  "tsugaike": 4.0,
+  "wakasa": 1.81,
   "happo": 2.73
  },
  "base": {
-  "charmant": [
-   {
-    "d": "2027-01-02",
-    "real": 20,
-    "medido": 5.0
-   }
-  ],
   "madarao": [
    {
     "d": "2026-12-29",
@@ -32,40 +23,11 @@
     "medido": 36.5
    }
   ],
-  "hachikita": [
-   {
-    "d": "2026-12-30",
-    "real": 10,
-    "medido": 5.0
-   },
+  "charmant": [
    {
     "d": "2027-01-02",
-    "real": 40,
-    "medido": 25.0
-   }
-  ],
-  "takasu": [
-   {
-    "d": "2027-01-02",
-    "real": 10,
-    "medido": 22.5
-   }
-  ],
-  "tsugaike": [
-   {
-    "d": "2026-12-29",
-    "real": 20,
-    "medido": 31.5
-   },
-   {
-    "d": "2026-12-30",
     "real": 20,
     "medido": 5.0
-   },
-   {
-    "d": "2027-01-02",
-    "real": 55,
-    "medido": 11.0
    }
   ],
   "hachi": [
@@ -97,28 +59,16 @@
     "medido": 11.0
    }
   ],
-  "meiho": [
-   {
-    "d": "2027-01-02",
-    "real": 10,
-    "medido": 12.5
-   }
-  ],
-  "wakasa": [
-   {
-    "d": "2026-12-27",
-    "real": 30,
-    "medido": 16.6
-   },
+  "hachikita": [
    {
     "d": "2026-12-30",
-    "real": 3,
-    "medido": 7.5
+    "real": 10,
+    "medido": 5.0
    },
    {
     "d": "2027-01-02",
-    "real": 45,
-    "medido": 18.5
+    "real": 40,
+    "medido": 25.0
    }
   ],
   "nozawa": [
@@ -136,6 +86,40 @@
     "d": "2027-01-02",
     "real": 26,
     "medido": 5.0
+   }
+  ],
+  "tsugaike": [
+   {
+    "d": "2026-12-29",
+    "real": 20,
+    "medido": 31.5
+   },
+   {
+    "d": "2026-12-30",
+    "real": 20,
+    "medido": 5.0
+   },
+   {
+    "d": "2027-01-02",
+    "real": 55,
+    "medido": 11.0
+   }
+  ],
+  "wakasa": [
+   {
+    "d": "2026-12-27",
+    "real": 30,
+    "medido": 16.6
+   },
+   {
+    "d": "2026-12-30",
+    "real": 3,
+    "medido": 7.5
+   },
+   {
+    "d": "2027-01-02",
+    "real": 45,
+    "medido": 18.5
    }
   ],
   "happo": [
